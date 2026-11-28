@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using HalfLifeModelViewer.Core.Animation;
 using HalfLifeModelViewer.Core.Mdl;
+using HalfLifeModelViewer.Core.Textures;
 using HalfLifeModelViewer.Rendering;
 using HalfLifeModelViewer_Next.Services;
 using Microsoft.UI.Xaml;
@@ -26,8 +27,9 @@ public sealed partial class SceneView : UserControl
     private SwapChainTarget? _target;
     private SmokeSceneRenderer? _smokeRenderer;
     private SceneRenderer? _modelRenderer;
+    private SceneHelperRenderer? _helpers;
     private StudioModelDocument? _document;
-    private RenderSettings _settings = RenderSettings.CreateDefault();
+    private TextureImage? _backgroundImage;    private RenderSettings _settings = RenderSettings.CreateDefault();
     private CameraState _camera = CameraState.CreateDefault();
 
     private bool _isInitialized;
@@ -144,7 +146,20 @@ public sealed partial class SceneView : UserControl
 
     /// <summary>切换身体部件的子模型。</summary>
     public void SetBodyPartSubModel(int bodyPartIndex, int subModelIndex)
-        => _modelRenderer?.SetBodyPartSubModel(bodyPartIndex, subModelIndex);
+    {
+        _modelRenderer?.SetBodyPartSubModel(bodyPartIndex, subModelIndex);
+        _helpers?.SetBodyPartSubModel(bodyPartIndex, subModelIndex);
+    }
+
+    /// <summary>辅助对象渲染器；未加载模型时为 <see langword="null"/>。</summary>
+    public SceneHelperRenderer? Helpers => _helpers;
+
+    /// <summary>设置背景图；渲染资源就绪后生效。</summary>
+    public void SetBackgroundImage(TextureImage? image)
+    {
+        _backgroundImage = image;
+        _helpers?.SetBackgroundImage(image);
+    }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -207,12 +222,16 @@ public sealed partial class SceneView : UserControl
 
         _modelRenderer?.Dispose();
         _modelRenderer = null;
+        _helpers?.Dispose();
+        _helpers = null;
         _smokeRenderer?.Dispose();
         _smokeRenderer = null;
 
         if (_document is not null)
         {
             _modelRenderer = new SceneRenderer(device, _document);
+            _helpers = new SceneHelperRenderer(device, _document);
+            _helpers.SetBackgroundImage(_backgroundImage);
             ApplyRestPose();
             return;
         }
@@ -234,6 +253,7 @@ public sealed partial class SceneView : UserControl
         var matrices = new Matrix4x4[_document.Bones.Count];
         BoneAnimator.Evaluate(_document, new PoseInputs { SequenceIndex = -1 }, matrices);
         _modelRenderer.SetPose(matrices);
+        _helpers?.SetPose(matrices);
     }
 
     private (int Width, int Height) GetPixelSize()
@@ -317,9 +337,25 @@ public sealed partial class SceneView : UserControl
 
         try
         {
-            bool presented = _modelRenderer is not null
-                ? _modelRenderer.Render(_target, _settings, _camera)
-                : _smokeRenderer?.Render(_target, _camera) ?? true;
+            bool presented;
+            if (_modelRenderer is not null)
+            {
+                var background = _settings.Background;
+                _target.Clear(new Vortice.Mathematics.Color4(
+                    background.X,
+                    background.Y,
+                    background.Z,
+                    background.W));
+                _helpers?.DrawBackground(_target, _settings);
+                _helpers?.DrawGround(_target, _settings, _camera);
+                _modelRenderer.Draw(_target, _settings, _camera);
+                _helpers?.DrawOverlays(_target, _settings, _camera);
+                presented = _target.Present();
+            }
+            else
+            {
+                presented = _smokeRenderer?.Render(_target, _camera) ?? true;
+            }
 
             if (!presented)
             {
@@ -437,6 +473,9 @@ public sealed partial class SceneView : UserControl
 
         _modelRenderer?.Dispose();
         _modelRenderer = null;
+
+        _helpers?.Dispose();
+        _helpers = null;
 
         _smokeRenderer?.Dispose();
         _smokeRenderer = null;

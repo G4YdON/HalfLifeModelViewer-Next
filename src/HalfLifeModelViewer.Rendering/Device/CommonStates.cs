@@ -11,10 +11,13 @@ internal sealed class CommonStates : IDisposable
     private readonly ID3D11RasterizerState _wireframeCull;
     private readonly ID3D11DepthStencilState _depthDefault;
     private readonly ID3D11DepthStencilState _depthReadOnly;
+    private readonly ID3D11DepthStencilState _depthNone;
     private readonly ID3D11BlendState _opaqueBlend;
     private readonly ID3D11BlendState _alphaBlend;
     private readonly ID3D11BlendState _additiveBlend;
     private readonly ID3D11SamplerState _linearWrap;
+    private readonly ID3D11SamplerState _linearClamp;
+    private readonly ID3D11SamplerState _linearMirror;
 
     public CommonStates(ID3D11Device device)
     {
@@ -36,6 +39,14 @@ internal sealed class CommonStates : IDisposable
             DepthEnable = true,
             DepthWriteMask = DepthWriteMask.Zero,
             DepthFunc = ComparisonFunction.LessEqual,
+            StencilEnable = false,
+        });
+
+        _depthNone = device.CreateDepthStencilState(new DepthStencilDescription
+        {
+            DepthEnable = false,
+            DepthWriteMask = DepthWriteMask.Zero,
+            DepthFunc = ComparisonFunction.Always,
             StencilEnable = false,
         });
 
@@ -61,18 +72,9 @@ internal sealed class CommonStates : IDisposable
         };
         _additiveBlend = device.CreateBlendState(additive);
 
-        _linearWrap = device.CreateSamplerState(new SamplerDescription
-        {
-            Filter = Filter.MinMagMipLinear,
-            AddressU = TextureAddressMode.Wrap,
-            AddressV = TextureAddressMode.Wrap,
-            AddressW = TextureAddressMode.Wrap,
-            MipLODBias = 0f,
-            MaxAnisotropy = 1,
-            ComparisonFunc = ComparisonFunction.Never,
-            MinLOD = 0f,
-            MaxLOD = float.MaxValue,
-        });
+        _linearWrap = CreateSampler(device, TextureAddressMode.Wrap);
+        _linearClamp = CreateSampler(device, TextureAddressMode.Clamp);
+        _linearMirror = CreateSampler(device, TextureAddressMode.Mirror);
     }
 
     public ID3D11RasterizerState SolidNoCull => _solidNoCull;
@@ -87,6 +89,8 @@ internal sealed class CommonStates : IDisposable
 
     public ID3D11DepthStencilState DepthReadOnly => _depthReadOnly;
 
+    public ID3D11DepthStencilState DepthNone => _depthNone;
+
     public ID3D11BlendState OpaqueBlend => _opaqueBlend;
 
     public ID3D11BlendState AlphaBlend => _alphaBlend;
@@ -94,6 +98,24 @@ internal sealed class CommonStates : IDisposable
     public ID3D11BlendState AdditiveBlend => _additiveBlend;
 
     public ID3D11SamplerState LinearWrap => _linearWrap;
+
+    public ID3D11SamplerState LinearClamp => _linearClamp;
+
+    public ID3D11SamplerState LinearMirror => _linearMirror;
+
+    private static ID3D11SamplerState CreateSampler(ID3D11Device device, TextureAddressMode addressMode)
+        => device.CreateSamplerState(new SamplerDescription
+        {
+            Filter = Filter.Anisotropic,
+            AddressU = addressMode,
+            AddressV = addressMode,
+            AddressW = addressMode,
+            MipLODBias = 0f,
+            MaxAnisotropy = 8,
+            ComparisonFunc = ComparisonFunction.Never,
+            MinLOD = 0f,
+            MaxLOD = float.MaxValue,
+        });
 
     private static ID3D11RasterizerState CreateRasterizer(ID3D11Device device, FillMode fillMode, CullMode cullMode)
         => device.CreateRasterizerState(new RasterizerDescription
@@ -109,10 +131,13 @@ internal sealed class CommonStates : IDisposable
 
     public void Dispose()
     {
+        _linearMirror.Dispose();
+        _linearClamp.Dispose();
         _linearWrap.Dispose();
         _additiveBlend.Dispose();
         _alphaBlend.Dispose();
         _opaqueBlend.Dispose();
+        _depthNone.Dispose();
         _depthReadOnly.Dispose();
         _depthDefault.Dispose();
         _wireframeCull.Dispose();

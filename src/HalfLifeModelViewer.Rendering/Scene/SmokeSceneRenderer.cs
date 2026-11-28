@@ -86,7 +86,7 @@ public sealed class SmokeSceneRenderer : IDisposable
         ArgumentNullException.ThrowIfNull(target);
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        target.Bind(Background);
+        target.Clear(Background);
 
         var context = _device.Context;
         context.IASetInputLayout(_inputLayout);

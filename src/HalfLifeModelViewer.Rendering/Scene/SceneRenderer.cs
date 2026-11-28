@@ -202,11 +202,22 @@ public sealed class SceneRenderer : IDisposable
         ArgumentNullException.ThrowIfNull(target);
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        target.Bind(new Color4(
+        target.Clear(new Color4(
             settings.Background.X,
             settings.Background.Y,
             settings.Background.Z,
             settings.Background.W));
+        Draw(target, settings, camera);
+        return target.Present();
+    }
+
+    /// <summary>
+    /// 绘制模型与投影阴影，不清屏也不呈递；供调用方插入背景、地面与其他辅助对象。
+    /// </summary>
+    public void Draw(SwapChainTarget target, in RenderSettings settings, in CameraState camera)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ObjectDisposedException.ThrowIf(_disposed, this);
 
         var context = _device.Context;
         context.IASetInputLayout(_inputLayout);
@@ -219,9 +230,12 @@ public sealed class SceneRenderer : IDisposable
 
         var aspect = target.PixelHeight > 0 ? (float)target.PixelWidth / target.PixelHeight : 1f;
         var viewProjection = camera.CreateViewMatrix() * camera.CreateProjectionMatrix(aspect);
+        var world = HelperGeometry.CreateMirror(settings.MirrorX, settings.MirrorY, settings.MirrorZ);
+        var worldViewProjection = world * viewProjection;
+
         var frame = new ModelConstants
         {
-            WorldViewProjection = Matrix4x4.Transpose(viewProjection),
+            WorldViewProjection = Matrix4x4.Transpose(worldViewProjection),
             LightDirection = new Vector4(settings.LightDirection, 0f),
             LightColor = new Vector4(settings.LightColor, 0f),
             AmbientColor = new Vector4(settings.AmbientColor, 0f),
@@ -272,7 +286,48 @@ public sealed class SceneRenderer : IDisposable
             }
         }
 
-        return target.Present();
+        if (settings.ShowShadows)
+        {
+            DrawShadow(context, settings, viewProjection, world, opacity);
+        }
+    }
+
+    /// <summary>沿光照方向把当前姿态的网格投影到地面，作为原始阴影。</summary>
+    private void DrawShadow(
+        ID3D11DeviceContext context,
+        in RenderSettings settings,
+        Matrix4x4 viewProjection,
+        Matrix4x4 world,
+        float opacity)
+    {
+        float height = settings.FixShadowZFighting ? 1.5f : 0.5f;
+        var projection = HelperGeometry.CreateShadowProjection(settings.LightDirection, height);
+        var shadowWorldViewProjection = world * projection * viewProjection;
+
+        float alpha = Math.Clamp(settings.ShadowOpacity, 0f, 1f) * opacity * 0.5f;
+        var constants = new ModelConstants
+        {
+            WorldViewProjection = Matrix4x4.Transpose(shadowWorldViewProjection),
+            LightDirection = Vector4.Zero,
+            LightColor = Vector4.Zero,
+            AmbientColor = Vector4.Zero,
+            Options = new Vector4(0f, 1f, alpha, 0f),
+            CameraPosition = Vector4.Zero,
+        };
+
+        context.RSSetState(_device.States.SolidNoCull);
+        context.OMSetDepthStencilState(_device.States.DepthReadOnly);
+        context.OMSetBlendState(_device.States.AlphaBlend);
+
+        foreach (var batch in _opaqueBatches)
+        {
+            DrawPrepared(context, batch, constants);
+        }
+
+        foreach (var batch in _maskedBatches)
+        {
+            DrawPrepared(context, batch, constants);
+        }
     }
 
     private void DrawBatch(
@@ -430,27 +485,7 @@ public sealed class SceneRenderer : IDisposable
     }
 
     private ID3D11ShaderResourceView CreateTextureView(TextureImage image)
-    {
-        var description = new Texture2DDescription
-        {
-            Width = (uint)image.Width,
-            Height = (uint)image.Height,
-            MipLevels = 0,
-            ArraySize = 1,
-            Format = Format.B8G8R8A8_UNorm,
-            SampleDescription = new SampleDescription(1, 0),
-            Usage = ResourceUsage.Default,
-            BindFlags = BindFlags.ShaderResource | BindFlags.RenderTarget,
-            CPUAccessFlags = CpuAccessFlags.None,
-            MiscFlags = ResourceOptionFlags.GenerateMips,
-        };
-
-        using var texture = _device.Device.CreateTexture2D(description);
-        _device.Context.UpdateSubresource(image.Bgra32, texture, 0, (uint)image.Width * 4, 0);
-        var view = _device.Device.CreateShaderResourceView(texture);
-        _device.Context.GenerateMips(view);
-        return view;
-    }
+        => TextureFactory.Create(_device.Device, _device.Context, image);
 
     private void ResetBoneMatrices()
     {

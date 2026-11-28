@@ -82,6 +82,18 @@ public readonly record struct RenderSettings
     /// <summary>参考线与越界区域使用的宽高比。</summary>
     public float ReferenceAspectRatio { get; init; }
 
+    /// <summary>地面纹理每边的重复次数。</summary>
+    public float GroundTiling { get; init; }
+
+    /// <summary>地面纹理使用镜像寻址。</summary>
+    public bool GroundMirror { get; init; }
+
+    /// <summary>投影阴影的不透明度。</summary>
+    public float ShadowOpacity { get; init; }
+
+    /// <summary>把阴影抬高以避免与地面 Z 冲突。</summary>
+    public bool FixShadowZFighting { get; init; }
+
     public static RenderSettings CreateDefault() => new()
     {
         Mode = RenderMode.TextureShaded,
@@ -95,5 +107,9 @@ public readonly record struct RenderSettings
         ShowGround = true,
         ShowAxes = true,
         ReferenceAspectRatio = 4f / 3f,
+        GroundTiling = 4f,
+        GroundMirror = false,
+        ShadowOpacity = 0.5f,
+        FixShadowZFighting = true,
     };
 }

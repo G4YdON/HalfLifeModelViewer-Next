@@ -1,3 +1,4 @@
+using System.IO;
 using System.Numerics;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -152,8 +153,8 @@ public sealed class SwapChainTarget : IDisposable
         CreateTargets();
     }
 
-    /// <summary>绑定渲染目标、设置视口并清屏。</summary>
-    internal void Bind(in Color4 background)
+    /// <summary>绑定渲染目标、设置视口并清屏；由调用方在绘制多趟内容前使用。</summary>
+    public void Clear(in Color4 background)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -254,6 +255,71 @@ public sealed class SwapChainTarget : IDisposable
         _backBufferView = null;
         _backBuffer?.Dispose();
         _backBuffer = null;
+    }
+
+    /// <summary>把当前后缓冲保存为 32 位 BMP；用于截图与自动验证。</summary>
+    public void SaveBackBuffer(string path)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        if (_backBuffer is null)
+        {
+            throw new InvalidOperationException("后缓冲尚未创建。");
+        }
+
+        var description = _backBuffer.Description;
+        description.Usage = ResourceUsage.Staging;
+        description.BindFlags = BindFlags.None;
+        description.CPUAccessFlags = CpuAccessFlags.Read;
+        description.MiscFlags = ResourceOptionFlags.None;
+        description.MipLevels = 1;
+        description.ArraySize = 1;
+
+        using var staging = _device.Device.CreateTexture2D(description);
+        var context = _device.Context;
+        context.CopyResource(staging, _backBuffer);
+
+        var mapped = context.Map(staging, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+        try
+        {
+            WriteBmp(path, mapped.DataPointer, (int)mapped.RowPitch, PixelWidth, PixelHeight);
+        }
+        finally
+        {
+            context.Unmap(staging, 0);
+        }
+    }
+
+    private static unsafe void WriteBmp(string path, nint data, int rowPitch, int width, int height)
+    {
+        int imageSize = width * height * 4;
+        using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
+        using var writer = new BinaryWriter(stream);
+
+        writer.Write((ushort)0x4D42);       // 'BM'
+        writer.Write(54 + imageSize);
+        writer.Write(0);
+        writer.Write(54);
+
+        writer.Write(40);                   // BITMAPINFOHEADER
+        writer.Write(width);
+        writer.Write(-height);              // 负高度表示自上而下
+        writer.Write((ushort)1);
+        writer.Write((ushort)32);
+        writer.Write(0);
+        writer.Write(imageSize);
+        writer.Write(0);
+        writer.Write(0);
+        writer.Write(0);
+        writer.Write(0);
+
+        var row = new byte[width * 4];
+        for (int y = 0; y < height; y++)
+        {
+            var source = (byte*)data + (y * rowPitch);
+            new ReadOnlySpan<byte>(source, row.Length).CopyTo(row);
+            writer.Write(row);
+        }
     }
 
     public void Dispose()
