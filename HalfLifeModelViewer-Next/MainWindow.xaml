@@ -165,6 +165,10 @@
             <TabView
                 x:Name="Tabs"
                 Grid.Column="1"
+                VerticalAlignment="Stretch"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch"
                 AddTabButtonClick="OnAddTabClick"
                 CloseButtonOverlayMode="OnPointerOver"
                 IsAddTabButtonVisible="True"

@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Input;
 
 namespace HalfLifeModelViewer_Next.Controls;
 
-/// <summary>右侧信息面板当前显示的页。</summary>
+/// <summary>侧边信息面板当前显示的页。</summary>
 public enum InspectorPage
 {
     /// <summary>模型总体信息。</summary>
@@ -19,17 +19,18 @@ public enum InspectorPage
 }
 
 /// <summary>
-/// 一个标签页的内容：渲染控制条 + 三维视图 + 右侧信息面板 + 时间轴。
+/// 一个标签页的内容：三维视图 + 侧边信息面板 + 底部时间轴。
 /// 相机、序列、帧与渲染设置保存在本实例中，切换标签时自然保留。
 /// </summary>
 public sealed partial class DocumentView : UserControl
 {
-    private const double MinInspectorWidth = 200;
+    private const double MinInspectorWidth = 220;
     private const double MaxInspectorWidth = 640;
 
     private DocumentTab? _tab;
     private InspectorPage _page = InspectorPage.ModelInfo;
     private bool _updatingTimeline;
+    private bool _updatingOptions;
     private bool _disposed;
 
     private double _splitterStartX;
@@ -69,7 +70,7 @@ public sealed partial class DocumentView : UserControl
         UpdateFrameDisplay();
     }
 
-    /// <summary>切换右侧信息面板的页。</summary>
+    /// <summary>切换侧边面板的页。</summary>
     public void ShowInspector(InspectorPage page)
     {
         _page = page;
@@ -204,7 +205,7 @@ public sealed partial class DocumentView : UserControl
 
     private void OnFrameSliderChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
-        if (_updatingTimeline)
+        if (_updatingTimeline || Scene is null)
         {
             return;
         }
@@ -215,6 +216,11 @@ public sealed partial class DocumentView : UserControl
 
     private void OnRenderModeChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_updatingOptions)
+        {
+            return;
+        }
+
         var mode = RenderModeCombo.SelectedIndex switch
         {
             1 => RenderMode.SmoothShaded,
@@ -232,10 +238,68 @@ public sealed partial class DocumentView : UserControl
     private void OnWireframeOverlayChanged(object sender, RoutedEventArgs e)
         => Scene.Settings = Scene.Settings with { WireframeOverlay = WireframeOverlayCheck.IsChecked == true };
 
+    private void OnOpacityChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (OpacityValueText is not null)
+        {
+            OpacityValueText.Text = $"{e.NewValue:F0}%";
+        }
+
+        // XAML 解析阶段就会触发一次，此时 Scene 尚未创建。
+        if (_updatingOptions || Scene is null)
+        {
+            return;
+        }
+
+        Scene.Settings = Scene.Settings with { Opacity = (float)e.NewValue / 100f };
+    }
+
+    /// <summary>把侧栏的全部显示开关写入渲染设置。</summary>
+    private void OnOptionChanged(object sender, RoutedEventArgs e)
+    {
+        if (_updatingOptions)
+        {
+            return;
+        }
+
+        Scene.Settings = Scene.Settings with
+        {
+            ShowBones = IsOn(ShowBonesCheck),
+            ShowAttachments = IsOn(ShowAttachmentsCheck),
+            ShowEyePosition = IsOn(ShowEyeCheck),
+            ShowNormals = IsOn(ShowNormalsCheck),
+            ShowGround = IsOn(ShowGroundCheck),
+            ShowAxes = IsOn(ShowAxesCheck),
+            ShowShadows = IsOn(ShowShadowsCheck),
+            FixShadowZFighting = IsOn(FixShadowCheck),
+            ShowHitboxes = IsOn(ShowHitboxesCheck),
+            ShowBoundingBox = IsOn(ShowBoxCheck),
+            ShowClippingBox = IsOn(ShowClipBoxCheck),
+            ShowPlayerHitbox = IsOn(ShowPlayerHitboxCheck),
+            MirrorX = IsOn(MirrorXCheck),
+            ShowCrosshair = IsOn(ShowCrosshairCheck),
+            ShowReferenceLines = IsOn(ShowReferenceLinesCheck),
+            ShowOutOfBounds = IsOn(ShowOutOfBoundsCheck),
+        };
+    }
+
     private void OnResetCameraClick(object sender, RoutedEventArgs e) => Scene.ResetCamera();
+
+    private static bool IsOn(CheckBox box) => box.IsChecked == true;
 
     private void BuildInspector()
     {
+        bool showInfo = _page == InspectorPage.ModelInfo;
+        InspectorTitle.Text = showInfo ? "模型信息" : "显示设置";
+        InspectorContent.Visibility = showInfo ? Visibility.Visible : Visibility.Collapsed;
+        DisplayOptionsPanel.Visibility = showInfo ? Visibility.Collapsed : Visibility.Visible;
+
+        if (!showInfo)
+        {
+            SyncDisplayOptions();
+            return;
+        }
+
         InspectorContent.Children.Clear();
         if (_tab is null)
         {
@@ -243,14 +307,46 @@ public sealed partial class DocumentView : UserControl
             return;
         }
 
-        if (_page == InspectorPage.ModelInfo)
+        BuildModelInfo();
+    }
+
+    /// <summary>用当前渲染设置回填侧栏控件，避免切换页时显示旧值。</summary>
+    private void SyncDisplayOptions()
+    {
+        var settings = Scene.Settings;
+        _updatingOptions = true;
+
+        RenderModeCombo.SelectedIndex = settings.Mode switch
         {
-            BuildModelInfo();
-        }
-        else
-        {
-            BuildDisplayOptions();
-        }
+            RenderMode.SmoothShaded => 1,
+            RenderMode.FlatShaded => 2,
+            RenderMode.Wireframe => 3,
+            _ => 0,
+        };
+
+        OpacitySlider.Value = Math.Clamp(settings.Opacity, 0f, 1f) * 100f;
+        OpacityValueText.Text = $"{OpacitySlider.Value:F0}%";
+
+        CullBackfacesCheck.IsChecked = settings.CullBackfaces;
+        WireframeOverlayCheck.IsChecked = settings.WireframeOverlay;
+        ShowBonesCheck.IsChecked = settings.ShowBones;
+        ShowAttachmentsCheck.IsChecked = settings.ShowAttachments;
+        ShowEyeCheck.IsChecked = settings.ShowEyePosition;
+        ShowNormalsCheck.IsChecked = settings.ShowNormals;
+        ShowGroundCheck.IsChecked = settings.ShowGround;
+        ShowAxesCheck.IsChecked = settings.ShowAxes;
+        ShowShadowsCheck.IsChecked = settings.ShowShadows;
+        FixShadowCheck.IsChecked = settings.FixShadowZFighting;
+        ShowHitboxesCheck.IsChecked = settings.ShowHitboxes;
+        ShowBoxCheck.IsChecked = settings.ShowBoundingBox;
+        ShowClipBoxCheck.IsChecked = settings.ShowClippingBox;
+        ShowPlayerHitboxCheck.IsChecked = settings.ShowPlayerHitbox;
+        MirrorXCheck.IsChecked = settings.MirrorX;
+        ShowCrosshairCheck.IsChecked = settings.ShowCrosshair;
+        ShowReferenceLinesCheck.IsChecked = settings.ShowReferenceLines;
+        ShowOutOfBoundsCheck.IsChecked = settings.ShowOutOfBounds;
+
+        _updatingOptions = false;
     }
 
     private void BuildModelInfo()
@@ -286,32 +382,6 @@ public sealed partial class DocumentView : UserControl
                 AddRow(diagnostic.Severity.ToString(), diagnostic.Message);
             }
         }
-    }
-
-    private void BuildDisplayOptions()
-    {
-        AddSectionHeader("骨骼与附件");
-        AddToggle("骨骼", Scene.Settings.ShowBones, value => Scene.Settings = Scene.Settings with { ShowBones = value });
-        AddToggle("附件", Scene.Settings.ShowAttachments, value => Scene.Settings = Scene.Settings with { ShowAttachments = value });
-        AddToggle("视点", Scene.Settings.ShowEyePosition, value => Scene.Settings = Scene.Settings with { ShowEyePosition = value });
-        AddToggle("法线", Scene.Settings.ShowNormals, value => Scene.Settings = Scene.Settings with { ShowNormals = value });
-
-        AddSectionHeader("包围与碰撞");
-        AddToggle("碰撞盒", Scene.Settings.ShowHitboxes, value => Scene.Settings = Scene.Settings with { ShowHitboxes = value });
-        AddToggle("包围盒", Scene.Settings.ShowBoundingBox, value => Scene.Settings = Scene.Settings with { ShowBoundingBox = value });
-        AddToggle("裁剪盒", Scene.Settings.ShowClippingBox, value => Scene.Settings = Scene.Settings with { ShowClippingBox = value });
-        AddToggle("玩家碰撞盒", Scene.Settings.ShowPlayerHitbox, value => Scene.Settings = Scene.Settings with { ShowPlayerHitbox = value });
-
-        AddSectionHeader("场景");
-        AddToggle("坐标轴", Scene.Settings.ShowAxes, value => Scene.Settings = Scene.Settings with { ShowAxes = value });
-        AddToggle("地面", Scene.Settings.ShowGround, value => Scene.Settings = Scene.Settings with { ShowGround = value });
-        AddToggle("投影阴影", Scene.Settings.ShowShadows, value => Scene.Settings = Scene.Settings with { ShowShadows = value });
-        AddToggle("镜像 X", Scene.Settings.MirrorX, value => Scene.Settings = Scene.Settings with { MirrorX = value });
-
-        AddSectionHeader("参考覆盖");
-        AddToggle("准星", Scene.Settings.ShowCrosshair, value => Scene.Settings = Scene.Settings with { ShowCrosshair = value });
-        AddToggle("参考线", Scene.Settings.ShowReferenceLines, value => Scene.Settings = Scene.Settings with { ShowReferenceLines = value });
-        AddToggle("越界区域", Scene.Settings.ShowOutOfBounds, value => Scene.Settings = Scene.Settings with { ShowOutOfBounds = value });
     }
 
     private void AddSectionHeader(string text)
@@ -351,21 +421,6 @@ public sealed partial class DocumentView : UserControl
         InspectorContent.Children.Add(grid);
     }
 
-    private void AddToggle(string header, bool value, Action<bool> changed)
-    {
-        var toggle = new ToggleSwitch
-        {
-            Header = header,
-            IsOn = value,
-            MinWidth = 0,
-            Margin = new Thickness(0, -2, 0, -2),
-        };
-
-        // 先设置初值再订阅，避免构建面板时触发设置写入。
-        toggle.Toggled += (_, _) => changed(toggle.IsOn);
-        InspectorContent.Children.Add(toggle);
-    }
-
     private static string FormatFileSize(string path)
     {
         try
@@ -396,7 +451,8 @@ public sealed partial class DocumentView : UserControl
         }
 
         double x = e.GetCurrentPoint(this).Position.X;
-        double width = Math.Clamp(_splitterStartWidth - (x - _splitterStartX), MinInspectorWidth, MaxInspectorWidth);
+        // 信息面板在左侧，向右拖动即加宽。
+        double width = Math.Clamp(_splitterStartWidth + (x - _splitterStartX), MinInspectorWidth, MaxInspectorWidth);
         InspectorColumn.Width = new GridLength(width);
     }
 

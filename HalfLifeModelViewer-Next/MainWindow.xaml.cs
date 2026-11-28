@@ -61,6 +61,10 @@ public sealed partial class MainWindow : Window
                 Header = tab.Title,
                 Content = view,
                 IsClosable = true,
+                // TabViewItem 默认垂直对齐为 Top，内容会按自身高度停在顶部，
+                // 时间轴因此不贴底；必须显式拉伸。
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Stretch,
             };
 
             Tabs.TabItems.Add(item);
