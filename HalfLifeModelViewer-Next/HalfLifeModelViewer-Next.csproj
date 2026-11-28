@@ -35,4 +35,9 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\src\HalfLifeModelViewer.Core\HalfLifeModelViewer.Core.csproj" />
+    <ProjectReference Include="..\src\HalfLifeModelViewer.Rendering\HalfLifeModelViewer.Rendering.csproj" />
+  </ItemGroup>
+
 </Project>

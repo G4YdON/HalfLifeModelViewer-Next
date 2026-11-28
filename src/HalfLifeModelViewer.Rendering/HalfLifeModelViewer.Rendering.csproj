@@ -4,6 +4,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>HalfLifeModelViewer.Rendering</RootNamespace>
     <AssemblyName>HalfLifeModelViewer.Rendering</AssemblyName>
+    <!-- ISwapChainPanelNative 与着色器字节码需要直接操作指针。 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -14,6 +16,11 @@
     <PackageReference Include="Vortice.D3DCompiler" />
     <PackageReference Include="Vortice.Direct3D11" />
     <PackageReference Include="Vortice.DXGI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 着色器作为嵌入资源编译，避免发布目录缺文件。 -->
+    <EmbeddedResource Include="Shaders\*.hlsl" />
   </ItemGroup>
 
 </Project>

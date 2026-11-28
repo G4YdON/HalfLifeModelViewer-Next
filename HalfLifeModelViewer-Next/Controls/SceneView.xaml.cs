@@ -1,0 +1,380 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using HalfLifeModelViewer.Rendering;
+using HalfLifeModelViewer_Next.Services;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+
+namespace HalfLifeModelViewer_Next.Controls;
+
+/// <summary>
+/// 三维视图宿主：把一个 <see cref="SwapChainPanel"/> 绑定到渲染层，并驱动逐帧绘制。
+/// WP3 阶段显示冒烟场景；WP6 接入多标签与模型文档。
+/// </summary>
+public sealed partial class SceneView : UserControl
+{
+    private const float OrbitSpeedRadiansPerPixel = 0.008f;
+    private const float ZoomStep = 1.15f;
+
+    private readonly Stopwatch _clock = new();
+
+    private SwapChainTarget? _target;
+    private SmokeSceneRenderer? _renderer;
+    private CameraState _camera = CameraState.CreateDefault();
+
+    private bool _isInitialized;
+    private bool _initializeRequested;
+    private bool _isRendering;
+    private bool _isDragging;
+    private double _lastPointerX;
+    private double _lastPointerY;
+
+    private TimeSpan _fpsWindowStart;
+    private int _framesInWindow;
+    private float _framesPerSecond;
+
+    public SceneView()
+    {
+        InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+
+        Panel.SizeChanged += OnPanelSizeChanged;
+        Panel.CompositionScaleChanged += OnCompositionScaleChanged;
+        InputSurface.PointerPressed += OnPointerPressed;
+        InputSurface.PointerMoved += OnPointerMoved;
+        InputSurface.PointerReleased += OnPointerReleased;
+        InputSurface.PointerCaptureLost += OnPointerCaptureLost;
+        InputSurface.PointerWheelChanged += OnPointerWheelChanged;
+    }
+
+    /// <summary>多重采样数；改变后需重新加载视图。</summary>
+    public int SampleCount { get; set; } = 4;
+
+    /// <summary>
+    /// 垂直同步。合成交换链由 XAML 合成器按刷新率节奏呈现，
+    /// 该值只影响 Present 的同步间隔提示。
+    /// </summary>
+    public bool Vsync
+    {
+        get => _target?.Vsync ?? true;
+        set
+        {
+            if (_target is not null)
+            {
+                _target.Vsync = value;
+            }
+        }
+    }
+
+    public bool ShowReferenceGeometry
+    {
+        get => _renderer?.ShowReferenceGeometry ?? true;
+        set
+        {
+            if (_renderer is not null)
+            {
+                _renderer.ShowReferenceGeometry = value;
+            }
+        }
+    }
+
+    public bool ShowTestCube
+    {
+        get => _renderer?.ShowTestCube ?? true;
+        set
+        {
+            if (_renderer is not null)
+            {
+                _renderer.ShowTestCube = value;
+            }
+        }
+    }
+
+    public bool Wireframe
+    {
+        get => _renderer?.Wireframe ?? false;
+        set
+        {
+            if (_renderer is not null)
+            {
+                _renderer.Wireframe = value;
+            }
+        }
+    }
+
+    /// <summary>当前相机状态，供控制条与状态栏读取。</summary>
+    public CameraState Camera => _camera;
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_isInitialized || _initializeRequested)
+        {
+            return;
+        }
+
+        // SwapChainPanel 在布局完成前绑定交换链会阻塞 UI 线程，因此推迟到下一次消息循环。
+        _initializeRequested = true;
+        if (!DispatcherQueue.TryEnqueue(InitializeAndStart))
+        {
+            InitializeAndStart();
+        }
+    }
+
+    private void InitializeAndStart()
+    {
+        _initializeRequested = false;
+        if (_isInitialized)
+        {
+            return;
+        }
+
+        try
+        {
+            InitializeGraphics();
+        }
+        catch (Exception ex)
+        {
+            StatsText.Text = $"图形初始化失败：{ex.Message}";
+            return;
+        }
+
+        _clock.Restart();
+        _fpsWindowStart = _clock.Elapsed;
+        _framesInWindow = 0;
+        CompositionTarget.Rendering += OnRendering;
+        _isRendering = true;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e) => Shutdown();
+
+    private void InitializeGraphics()
+    {
+        var device = GraphicsService.Current.Device;
+
+        var (pixelWidth, pixelHeight) = GetPixelSize();
+        _target = SwapChainTarget.Create(device, pixelWidth, pixelHeight, SampleCount);
+        BindToPanel(_target);
+        _target.SetCompositionScale(Panel.CompositionScaleX, Panel.CompositionScaleY);
+        _renderer = new SmokeSceneRenderer(device);
+        _isInitialized = true;
+    }
+
+    private (int Width, int Height) GetPixelSize()
+    {
+        var scaleX = Panel.CompositionScaleX > 0f ? Panel.CompositionScaleX : 1f;
+        var scaleY = Panel.CompositionScaleY > 0f ? Panel.CompositionScaleY : 1f;
+        var width = (int)MathF.Round((float)Panel.ActualWidth * scaleX);
+        var height = (int)MathF.Round((float)Panel.ActualHeight * scaleY);
+        return (Math.Max(1, width), Math.Max(1, height));
+    }
+
+    private void OnPanelSizeChanged(object sender, SizeChangedEventArgs e) => ResizeTarget();
+
+    private void OnCompositionScaleChanged(SwapChainPanel sender, object args)
+    {
+        if (_target is null)
+        {
+            return;
+        }
+
+        _target.SetCompositionScale(Panel.CompositionScaleX, Panel.CompositionScaleY);
+        ResizeTarget();
+    }
+
+    private void BindToPanel(SwapChainTarget target)
+    {
+        var hr = GetPanelNative().SetSwapChain(target.NativeSwapChain);
+        if (hr < 0)
+        {
+            throw new InvalidOperationException($"把交换链绑定到 SwapChainPanel 失败（HRESULT 0x{hr:X8}）。");
+        }
+    }
+
+    /// <summary>
+    /// 取面板的 ISwapChainPanelNative。经典 COM 互操作：先 QI，再交给运行时创建 RCW，
+    /// 避免手工函数指针调用。
+    /// </summary>
+    private ISwapChainPanelNative GetPanelNative()
+    {
+        var iid = typeof(ISwapChainPanelNative).GUID;
+        var unknown = ((WinRT.IWinRTObject)Panel).NativeObject.ThisPtr;
+        var hr = Marshal.QueryInterface(unknown, ref iid, out var nativePointer);
+        if (hr < 0)
+        {
+            throw new InvalidOperationException($"SwapChainPanel 不支持 ISwapChainPanelNative（HRESULT 0x{hr:X8}）。");
+        }
+
+        try
+        {
+            return (ISwapChainPanelNative)Marshal.GetObjectForIUnknown(nativePointer);
+        }
+        finally
+        {
+            Marshal.Release(nativePointer);
+        }
+    }
+
+    private void ResizeTarget()
+    {
+        if (_target is null)
+        {
+            return;
+        }
+
+        var (width, height) = GetPixelSize();
+        _target.Resize(width, height);
+    }
+
+    private void OnRendering(object? sender, object e)
+    {
+        if (!_isRendering || _target is null || _renderer is null)
+        {
+            return;
+        }
+
+        // 最小化或标签隐藏时停止渲染，避免无意义的 GPU 开销。
+        if (Visibility != Visibility.Visible || Panel.ActualWidth <= 0 || Panel.ActualHeight <= 0)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!_renderer.Render(_target, _camera))
+            {
+                StopRendering("图形设备已失效，请重新打开视图。");
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            StopRendering($"渲染失败：{ex.Message}");
+            return;
+        }
+
+        UpdateStatistics();
+    }
+
+    private void UpdateStatistics()
+    {
+        _framesInWindow++;
+        var elapsed = _clock.Elapsed - _fpsWindowStart;
+        if (elapsed < TimeSpan.FromMilliseconds(500))
+        {
+            return;
+        }
+
+        _framesPerSecond = (float)(_framesInWindow / elapsed.TotalSeconds);
+        _framesInWindow = 0;
+        _fpsWindowStart = _clock.Elapsed;
+
+        var size = _target is null ? "—" : $"{_target.PixelWidth}×{_target.PixelHeight} MSAA {_target.SampleCount}x";
+        StatsText.Text = $"{_framesPerSecond:F0} FPS · {size}";
+    }
+
+    private void StopRendering(string message)
+    {
+        _isRendering = false;
+        CompositionTarget.Rendering -= OnRendering;
+        StatsText.Text = message;
+    }
+
+    private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        var point = e.GetCurrentPoint(Panel);
+        if (!point.Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        _isDragging = InputSurface.CapturePointer(e.Pointer);
+        _lastPointerX = point.Position.X;
+        _lastPointerY = point.Position.Y;
+    }
+
+    private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_isDragging)
+        {
+            return;
+        }
+
+        var point = e.GetCurrentPoint(Panel);
+        var deltaX = point.Position.X - _lastPointerX;
+        var deltaY = point.Position.Y - _lastPointerY;
+        _lastPointerX = point.Position.X;
+        _lastPointerY = point.Position.Y;
+
+        _camera = _camera.Orbit(
+            (float)-deltaX * OrbitSpeedRadiansPerPixel,
+            (float)deltaY * OrbitSpeedRadiansPerPixel);
+    }
+
+    private void OnPointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_isDragging)
+        {
+            return;
+        }
+
+        _isDragging = false;
+        InputSurface.ReleasePointerCapture(e.Pointer);
+    }
+
+    private void OnPointerCaptureLost(object sender, PointerRoutedEventArgs e) => _isDragging = false;
+
+    private void OnPointerWheelChanged(object sender, PointerRoutedEventArgs e)
+    {
+        var delta = e.GetCurrentPoint(Panel).Properties.MouseWheelDelta;
+        if (delta == 0)
+        {
+            return;
+        }
+
+        _camera = _camera.Zoom(delta > 0 ? ZoomStep : 1f / ZoomStep);
+    }
+
+    private void Shutdown()
+    {
+        _isRendering = false;
+        CompositionTarget.Rendering -= OnRendering;
+        _clock.Stop();
+
+        // 解绑后 SwapChainPanel 才会释放对交换链与设备的引用。
+        if (_target is not null)
+        {
+            try
+            {
+                GetPanelNative().SetSwapChain(0);
+            }
+            catch (Exception)
+            {
+                // 关闭阶段解绑失败不影响后续释放。
+            }
+        }
+
+        _renderer?.Dispose();
+        _renderer = null;
+
+        _target?.Dispose();
+        _target = null;
+
+        _isInitialized = false;
+    }
+}
+
+/// <summary>
+/// SwapChainPanel 的原生绑定接口。WinUI 3 没有把它投影成 WinRT 类型，
+/// 只能按经典 COM 接口查询。
+/// </summary>
+[ComImport]
+[Guid("63aad0b8-7c24-40ff-85a8-640d944cc325")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface ISwapChainPanelNative
+{
+    [PreserveSig]
+    int SetSwapChain(nint swapChain);
+}
