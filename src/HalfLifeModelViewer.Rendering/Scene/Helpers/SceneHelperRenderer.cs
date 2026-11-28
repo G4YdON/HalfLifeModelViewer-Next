@@ -4,6 +4,7 @@ using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer.Core.Textures;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
+using Vortice.Mathematics;
 
 namespace HalfLifeModelViewer.Rendering;
 
@@ -562,7 +563,7 @@ public sealed class SceneHelperRenderer : IDisposable
         _overlayTriangles.Add(new LineVertex(new Vector3(left, top, 0f), color));
     }
 
-    private void DrawLineList(
+    private unsafe void DrawLineList(
         ID3D11DeviceContext context,
         List<LineVertex> vertices,
         Matrix4x4 viewProjection,
@@ -587,9 +588,32 @@ public sealed class SceneHelperRenderer : IDisposable
         context.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.LineList);
 
         var buffer = EnsureBuffer(vertices.Count, ref _lineBuffer, ref _lineCapacity);
-        context.UpdateSubresource(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(vertices), buffer);
+        UploadVertices(context, buffer, CollectionsMarshal.AsSpan(vertices));
         context.IASetVertexBuffer(0, buffer, LineVertex.SizeInBytes, 0);
         context.Draw((uint)vertices.Count, 0);
+    }
+
+    /// <summary>
+    /// 上传顶点数据。D3D11 在 Box 为空时按整个资源大小从源指针复制，
+    /// 而缓冲区有增长余量，必须显式限定本次写入的字节范围，否则会越界读取。
+    /// </summary>
+    private static unsafe void UploadVertices<T>(
+        ID3D11DeviceContext context,
+        ID3D11Buffer buffer,
+        ReadOnlySpan<T> vertices)
+        where T : unmanaged
+    {
+        if (vertices.IsEmpty)
+        {
+            return;
+        }
+
+        int bytes = vertices.Length * sizeof(T);
+        fixed (T* pointer = vertices)
+        {
+            var box = new Box(0, 0, 0, bytes, 1, 1);
+            context.UpdateSubresource(buffer, 0, box, (nint)pointer, 0, 0);
+        }
     }
 
     private void DrawOverlayTriangles(ID3D11DeviceContext context)
@@ -612,7 +636,7 @@ public sealed class SceneHelperRenderer : IDisposable
         context.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 
         var buffer = EnsureBuffer(_overlayTriangles.Count, ref _overlayBuffer, ref _overlayCapacity);
-        context.UpdateSubresource(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_overlayTriangles), buffer);
+        UploadVertices(context, buffer, CollectionsMarshal.AsSpan(_overlayTriangles));
         context.IASetVertexBuffer(0, buffer, LineVertex.SizeInBytes, 0);
         context.Draw((uint)_overlayTriangles.Count, 0);
     }

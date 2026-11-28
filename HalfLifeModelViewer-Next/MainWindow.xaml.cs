@@ -1,40 +1,269 @@
 using System.IO;
 using HalfLifeModelViewer.Core.Mdl;
+using HalfLifeModelViewer_Next.Controls;
+using HalfLifeModelViewer_Next.Models;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
+using Windows.Storage.Pickers;
+using WinRT.Interop;
 
 namespace HalfLifeModelViewer_Next;
 
-/// <summary>主窗口。WP6 替换为 MenuBar + TabView 外壳；当前承载单个场景视图。</summary>
+/// <summary>
+/// 主窗口外壳：菜单栏、命令栏、多标签视图、左侧面板切换与状态栏。
+/// 每个标签的内容是一个 <see cref="DocumentView"/>，独立持有相机、序列、帧与渲染设置。
+/// </summary>
 public sealed partial class MainWindow : Window
 {
+    private bool _isFullScreen;
+
     public MainWindow()
     {
         InitializeComponent();
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 800));
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
 
-        var path = App.Options.Files.Count > 0 ? App.Options.Files[0] : null;
-        if (!string.IsNullOrEmpty(path))
+        foreach (var path in App.Options.Files)
         {
-            TryLoadModel(path);
+            OpenModel(path);
+        }
+
+        if (Tabs.TabItems.Count == 0)
+        {
+            StatusText.Text = "打开或拖入 .mdl 模型开始（Ctrl+O 打开，F10 截图，F11 全屏）。";
         }
     }
 
-    private void TryLoadModel(string path)
+    private DocumentView? ActiveView => (Tabs.SelectedItem as TabViewItem)?.Content as DocumentView;
+
+    /// <summary>加载模型并在新标签中打开；失败时在状态栏提示，不抛出。</summary>
+    private void OpenModel(string path)
     {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
         try
         {
             var result = StudioModelLoader.Load(path);
-            Scene.LoadDocument(result.Document);
+            var tab = new DocumentTab(path, result.Document, result.Diagnostics);
 
-            var document = result.Document;
-            var warnings = result.Diagnostics.Count(d => d.Severity >= DiagnosticSeverity.Warning);
-            StatusText.Text = $"{Path.GetFileName(path)} · {document.Bones.Count} 骨骼 · "
-                + $"{document.Sequences.Count} 序列 · {document.Textures.Count} 纹理"
-                + (warnings > 0 ? $" · {warnings} 条诊断" : string.Empty);
+            var view = new DocumentView();
+            view.Load(tab);
+            view.StatisticsUpdated += OnStatisticsUpdated;
+
+            var item = new TabViewItem
+            {
+                Header = tab.Title,
+                Content = view,
+                IsClosable = true,
+            };
+
+            Tabs.TabItems.Add(item);
+            Tabs.SelectedItem = item;
+
+            ApplyInspectorPage();
+            StatusText.Text = Describe(tab);
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"打开失败：{ex.Message}";
+            StatusText.Text = $"打开失败（{Path.GetFileName(path)}）：{ex.Message}";
+        }
+    }
+
+    private static string Describe(DocumentTab tab)
+    {
+        var document = tab.Document;
+        var text = $"{tab.Title} · {document.Bones.Count} 骨骼 · "
+            + $"{document.Sequences.Count} 序列 · {document.Textures.Count} 纹理";
+        return tab.DiagnosticCount > 0 ? $"{text} · {tab.DiagnosticCount} 条诊断" : text;
+    }
+
+    private void OnStatisticsUpdated(object? sender, SceneStatistics statistics)
+    {
+        StatusText.Text = $"{statistics.SequenceName} · 帧 {statistics.Frame:F1}/"
+            + $"{Math.Max(0, statistics.FrameCount - 1)} · {statistics.TriangleCount} 三角形 · "
+            + $"距离 {statistics.CameraDistance:F0} · {statistics.FramesPerSecond:F0} FPS";
+    }
+
+    private async Task OpenViaPickerAsync()
+    {
+        var picker = new FileOpenPicker();
+        picker.FileTypeFilter.Add(".mdl");
+        picker.SuggestedStartLocation = PickerLocationId.ComputerFolder;
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+
+        var files = await picker.PickMultipleFilesAsync();
+        foreach (var file in files)
+        {
+            OpenModel(file.Path);
+        }
+    }
+
+    private void CloseTab(TabViewItem item)
+    {
+        if (item.Content is DocumentView view)
+        {
+            view.StatisticsUpdated -= OnStatisticsUpdated;
+            view.Dispose();
+        }
+
+        Tabs.TabItems.Remove(item);
+
+        if (Tabs.TabItems.Count == 0)
+        {
+            StatusText.Text = "已关闭全部标签。";
+        }
+    }
+
+    private void ApplyInspectorPage()
+    {
+        var page = (Sections.SelectedItem as NavigationViewItem)?.Tag as string == "DisplayOptions"
+            ? InspectorPage.DisplayOptions
+            : InspectorPage.ModelInfo;
+
+        foreach (var item in Tabs.TabItems.OfType<TabViewItem>())
+        {
+            if (item.Content is DocumentView view)
+            {
+                view.ShowInspector(page);
+            }
+        }
+    }
+
+    private void OnSectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+        => ApplyInspectorPage();
+
+    private async void OnAddTabClick(TabView sender, object args) => await OpenViaPickerAsync();
+
+    private void OnTabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args)
+        => CloseTab(args.Tab);
+
+    private void OnTabSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ActiveView?.Tab is { } tab)
+        {
+            StatusText.Text = Describe(tab);
+        }
+    }
+
+    private async void OnOpenClick(object sender, RoutedEventArgs e) => await OpenViaPickerAsync();
+
+    private void OnCloseTabClick(object sender, RoutedEventArgs e)
+    {
+        if (Tabs.SelectedItem is TabViewItem item)
+        {
+            CloseTab(item);
+        }
+    }
+
+    private void OnExitClick(object sender, RoutedEventArgs e) => Close();
+
+    private void OnScreenshotClick(object sender, RoutedEventArgs e) => TakeScreenshot();
+
+    private void OnFullScreenClick(object sender, RoutedEventArgs e) => ToggleFullScreen();
+
+    private void TakeScreenshot()
+    {
+        var view = ActiveView;
+        if (view is null)
+        {
+            StatusText.Text = "没有打开的模型，无法截图。";
+            return;
+        }
+
+        try
+        {
+            StatusText.Text = $"已保存截图：{view.TakeScreenshot()}";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"截图失败：{ex.Message}";
+        }
+    }
+
+    private void ToggleFullScreen()
+    {
+        _isFullScreen = !_isFullScreen;
+        AppWindow.SetPresenter(_isFullScreen ? AppWindowPresenterKind.FullScreen : AppWindowPresenterKind.Overlapped);
+    }
+
+    private async void OnAboutClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Root.XamlRoot,
+            Title = "HalfLifeModelViewer-Next",
+            Content = "GoldSrc StudioModel（IDST v10）查看器。\n只读工具：不会写回 .mdl 文件。",
+            CloseButtonText = "关闭",
+        };
+
+        await dialog.ShowAsync();
+    }
+
+    private void OnOpenAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        _ = OpenViaPickerAsync();
+    }
+
+    private void OnCloseTabAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (Tabs.SelectedItem is TabViewItem item)
+        {
+            CloseTab(item);
+        }
+    }
+
+    private void OnPlayPauseAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ActiveView?.PlayPause();
+    }
+
+    private void OnScreenshotAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        TakeScreenshot();
+    }
+
+    private void OnFullScreenAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ToggleFullScreen();
+    }
+
+    private void OnRootDragOver(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            return;
+        }
+
+        e.AcceptedOperation = DataPackageOperation.Copy;
+        e.DragUIOverride.IsCaptionVisible = true;
+        e.DragUIOverride.Caption = "打开模型";
+    }
+
+    private async void OnRootDrop(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            return;
+        }
+
+        var items = await e.DataView.GetStorageItemsAsync();
+        foreach (var file in items.OfType<StorageFile>())
+        {
+            if (string.Equals(file.FileType, ".mdl", StringComparison.OrdinalIgnoreCase))
+            {
+                OpenModel(file.Path);
+            }
         }
     }
 }

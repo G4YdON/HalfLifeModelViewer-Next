@@ -29,8 +29,17 @@ public sealed partial class SceneView : UserControl
     private SceneRenderer? _modelRenderer;
     private SceneHelperRenderer? _helpers;
     private StudioModelDocument? _document;
-    private TextureImage? _backgroundImage;    private RenderSettings _settings = RenderSettings.CreateDefault();
+    private TextureImage? _backgroundImage;
+    private RenderSettings _settings = RenderSettings.CreateDefault();
     private CameraState _camera = CameraState.CreateDefault();
+
+    private Matrix4x4[] _boneMatrices = Array.Empty<Matrix4x4>();
+    private int _sequenceIndex = -1;
+    private float _frame;
+    private bool _isPlaying;
+    private int _appliedSequence = int.MinValue;
+    private float _appliedFrame = float.NaN;
+    private int _lastReportedFrame = -1;
 
     private bool _isInitialized;
     private bool _initializeRequested;
@@ -40,6 +49,7 @@ public sealed partial class SceneView : UserControl
     private double _lastPointerY;
 
     private TimeSpan _fpsWindowStart;
+    private TimeSpan _lastFrameTime;
     private int _framesInWindow;
     private float _framesPerSecond;
 
@@ -127,12 +137,111 @@ public sealed partial class SceneView : UserControl
     /// <summary>当前相机状态，供控制条与状态栏读取。</summary>
     public CameraState Camera => _camera;
 
+    /// <summary>整数帧号变化时触发，供时间轴跟随。</summary>
+    public event EventHandler? FrameChanged;
+
+    /// <summary>统计信息刷新时触发，约每秒两次。</summary>
+    public event EventHandler<SceneStatistics>? StatisticsUpdated;
+
+    /// <summary>当前序列序号；-1 表示骨骼静止姿态。</summary>
+    public int SequenceIndex
+    {
+        get => _sequenceIndex;
+        set
+        {
+            int index = _document is null ? -1 : Math.Clamp(value, -1, _document.Sequences.Count - 1);
+            if (_sequenceIndex == index)
+            {
+                return;
+            }
+
+            _sequenceIndex = index;
+            _frame = 0f;
+            ApplyPose(force: true);
+            _lastReportedFrame = (int)_frame;
+            FrameChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>当前帧号；小数部分参与插值。</summary>
+    public float Frame
+    {
+        get => _frame;
+        set
+        {
+            float frame = ClampFrame(value);
+            if (MathF.Abs(_frame - frame) < 1e-5f)
+            {
+                return;
+            }
+
+            _frame = frame;
+            ApplyPose(force: true);
+            _lastReportedFrame = (int)_frame;
+            FrameChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>是否正在播放当前序列；没有序列时开启播放会切到第一个序列。</summary>
+    public bool IsPlaying
+    {
+        get => _isPlaying;
+        set
+        {
+            if (value && _document is { Sequences.Count: > 0 } && _sequenceIndex < 0)
+            {
+                SequenceIndex = 0;
+            }
+
+            _isPlaying = value;
+        }
+    }
+
+    /// <summary>播放倍率，1 为序列原始帧率。</summary>
+    public float PlaybackSpeed { get; set; } = 1f;
+
+    /// <summary>当前序列的帧率；没有序列时为 0。</summary>
+    public float SequenceFps
+    {
+        get
+        {
+            if (_document is null || _sequenceIndex < 0 || _sequenceIndex >= _document.Sequences.Count)
+            {
+                return 0f;
+            }
+
+            float fps = _document.Sequences[_sequenceIndex].Fps;
+            return fps > 0f ? fps : 30f;
+        }
+    }
+
+    /// <summary>当前序列的帧数；没有序列时为 0。</summary>
+    public int SequenceFrameCount
+    {
+        get
+        {
+            if (_document is null || _sequenceIndex < 0 || _sequenceIndex >= _document.Sequences.Count)
+            {
+                return 0;
+            }
+
+            return Math.Max(1, _document.Sequences[_sequenceIndex].FrameCount);
+        }
+    }
+
     /// <summary>加载模型文档；渲染资源在视图初始化后创建。</summary>
     public void LoadDocument(StudioModelDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
 
         _document = document;
+        _boneMatrices = new Matrix4x4[Math.Max(1, document.Bones.Count)];
+        _sequenceIndex = -1;
+        _frame = 0f;
+        _isPlaying = false;
+        _appliedSequence = int.MinValue;
+        _appliedFrame = float.NaN;
+
         if (!_isInitialized)
         {
             return;
@@ -140,6 +249,24 @@ public sealed partial class SceneView : UserControl
 
         CreateSceneRenderer();
     }
+
+    /// <summary>把相机恢复到默认轨道视角。</summary>
+    public void ResetCamera() => _camera = CameraState.CreateDefault();
+
+    /// <summary>把当前后缓冲存为 BMP；失败时抛出异常。</summary>
+    public void SaveScreenshot(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+        if (_target is null)
+        {
+            throw new InvalidOperationException("视图尚未初始化，无法截图。");
+        }
+
+        _target.SaveBackBuffer(path);
+    }
+
+    /// <summary>立即释放交换链与渲染资源；标签关闭时调用。</summary>
+    public void ReleaseResources() => Shutdown();
 
     /// <summary>切换皮肤族。</summary>
     public void SetSkin(int skinIndex) => _modelRenderer?.SetSkin(skinIndex);
@@ -196,6 +323,7 @@ public sealed partial class SceneView : UserControl
 
         _clock.Restart();
         _fpsWindowStart = _clock.Elapsed;
+        _lastFrameTime = _clock.Elapsed;
         _framesInWindow = 0;
         CompositionTarget.Rendering += OnRendering;
         _isRendering = true;
@@ -232,7 +360,7 @@ public sealed partial class SceneView : UserControl
             _modelRenderer = new SceneRenderer(device, _document);
             _helpers = new SceneHelperRenderer(device, _document);
             _helpers.SetBackgroundImage(_backgroundImage);
-            ApplyRestPose();
+            ApplyPose(force: true);
             return;
         }
 
@@ -242,18 +370,82 @@ public sealed partial class SceneView : UserControl
         };
     }
 
-    /// <summary>没有动画输入时显示骨骼静止姿态，避免顶点停在原点。</summary>
-    private void ApplyRestPose()
+    /// <summary>按当前序列与帧计算骨骼矩阵；帧未变化时跳过。</summary>
+    private void ApplyPose(bool force)
     {
         if (_document is null || _modelRenderer is null)
         {
             return;
         }
 
-        var matrices = new Matrix4x4[_document.Bones.Count];
-        BoneAnimator.Evaluate(_document, new PoseInputs { SequenceIndex = -1 }, matrices);
-        _modelRenderer.SetPose(matrices);
-        _helpers?.SetPose(matrices);
+        if (!force
+            && _appliedSequence == _sequenceIndex
+            && MathF.Abs(_appliedFrame - _frame) < 1e-4f)
+        {
+            return;
+        }
+
+        if (_boneMatrices.Length < _document.Bones.Count)
+        {
+            _boneMatrices = new Matrix4x4[Math.Max(1, _document.Bones.Count)];
+        }
+
+        BoneAnimator.Evaluate(
+            _document,
+            new PoseInputs { SequenceIndex = _sequenceIndex, Frame = _frame },
+            _boneMatrices);
+        _modelRenderer.SetPose(_boneMatrices);
+        _helpers?.SetPose(_boneMatrices);
+
+        _appliedSequence = _sequenceIndex;
+        _appliedFrame = _frame;
+    }
+
+    private float ClampFrame(float frame)
+    {
+        if (_document is null || _sequenceIndex < 0 || _sequenceIndex >= _document.Sequences.Count)
+        {
+            return 0f;
+        }
+
+        float max = Math.Max(0f, _document.Sequences[_sequenceIndex].FrameCount - 1);
+        return Math.Clamp(frame, 0f, max);
+    }
+
+    /// <summary>按经过时间推进帧号；循环序列回绕，非循环序列停在末帧。</summary>
+    private void AdvancePlayback(TimeSpan elapsed)
+    {
+        if (!_isPlaying || _document is null || _sequenceIndex < 0 || _sequenceIndex >= _document.Sequences.Count)
+        {
+            return;
+        }
+
+        var sequence = _document.Sequences[_sequenceIndex];
+        float fps = sequence.Fps > 0f ? sequence.Fps : 30f;
+        float lastFrame = Math.Max(0f, sequence.FrameCount - 1);
+
+        _frame += (float)elapsed.TotalSeconds * fps * PlaybackSpeed;
+        if (_frame > lastFrame)
+        {
+            if ((sequence.Flags & StudioSequenceFlags.Looping) != 0 && lastFrame > 0f)
+            {
+                _frame %= lastFrame;
+            }
+            else
+            {
+                _frame = lastFrame;
+                _isPlaying = false;
+            }
+        }
+
+        ApplyPose(force: false);
+
+        int currentFrame = (int)_frame;
+        if (currentFrame != _lastReportedFrame)
+        {
+            _lastReportedFrame = currentFrame;
+            FrameChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private (int Width, int Height) GetPixelSize()
@@ -332,8 +524,15 @@ public sealed partial class SceneView : UserControl
         // 最小化或标签隐藏时停止渲染，避免无意义的 GPU 开销。
         if (Visibility != Visibility.Visible || Panel.ActualWidth <= 0 || Panel.ActualHeight <= 0)
         {
+            _lastFrameTime = _clock.Elapsed;
             return;
         }
+
+        var now = _clock.Elapsed;
+        var elapsed = now - _lastFrameTime;
+        _lastFrameTime = now;
+
+        AdvancePlayback(elapsed);
 
         try
         {
@@ -388,6 +587,20 @@ public sealed partial class SceneView : UserControl
         var size = _target is null ? "—" : $"{_target.PixelWidth}×{_target.PixelHeight} MSAA {_target.SampleCount}x";
         var model = _modelRenderer is null ? string.Empty : $" · {_modelRenderer.TriangleCount} 三角形";
         StatsText.Text = $"{_framesPerSecond:F0} FPS · {size}{model}";
+
+        var sequenceName = _document is not null && _sequenceIndex >= 0
+            ? _document.Sequences[_sequenceIndex].Name
+            : "骨骼姿态";
+        StatisticsUpdated?.Invoke(this, new SceneStatistics(
+            _framesPerSecond,
+            _modelRenderer?.TriangleCount ?? 0,
+            _camera.Distance,
+            _sequenceIndex,
+            sequenceName,
+            _frame,
+            SequenceFrameCount,
+            _target?.PixelWidth ?? 0,
+            _target?.PixelHeight ?? 0));
     }
 
     private void StopRendering(string message)
