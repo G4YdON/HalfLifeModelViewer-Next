@@ -1,0 +1,287 @@
+using HalfLifeModelViewer.Core.Mdl;
+using Xunit;
+
+namespace HalfLifeModelViewer.Core.Tests;
+
+public sealed class MdlLoaderTests
+{
+    [Fact]
+    public void PlayerModel_HasBaselineCounts()
+    {
+        LoadResult result = StudioModelLoader.Load(TestPaths.PlayerModel);
+        StudioModelDocument document = result.Document;
+
+        Assert.Equal("player.mdl", document.Header.Name);
+        Assert.Equal(10, document.Header.Version);
+        Assert.Equal(1_504_160, document.Header.Length);
+
+        Assert.Equal(34, document.Bones.Count);
+        Assert.Equal(4, document.BoneControllers.Count);
+        Assert.Equal(20, document.Hitboxes.Count);
+        Assert.Equal(191, document.Sequences.Count);
+        Assert.Single(document.SequenceGroups);
+        Assert.Equal(11, document.Textures.Count);
+        Assert.Single(document.SkinFamilies);
+        Assert.Equal(11, document.SkinFamilies[0].TextureIndices.Count);
+        Assert.Equal(2, document.BodyParts.Count);
+        Assert.Equal(4, document.Attachments.Count);
+        Assert.Empty(document.Transitions);
+
+        Assert.Empty(result.Diagnostics);
+        Assert.False(document.IsModified);
+        Assert.Equal(new FileInfo(TestPaths.PlayerModel).Length, document.RawData.Length);
+    }
+
+    [Fact]
+    public void PlayerModel_HeaderCountsMatchCollections()
+    {
+        StudioModelDocument document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
+
+        Assert.Equal(document.Header.NumBones, document.Bones.Count);
+        Assert.Equal(document.Header.NumBoneControllers, document.BoneControllers.Count);
+        Assert.Equal(document.Header.NumHitboxes, document.Hitboxes.Count);
+        Assert.Equal(document.Header.NumSequences, document.Sequences.Count);
+        Assert.Equal(document.Header.NumSequenceGroups, document.SequenceGroups.Count);
+        Assert.Equal(document.Header.NumTextures, document.Textures.Count);
+        Assert.Equal(document.Header.NumSkinFamilies, document.SkinFamilies.Count);
+        Assert.Equal(document.Header.NumBodyParts, document.BodyParts.Count);
+        Assert.Equal(document.Header.NumAttachments, document.Attachments.Count);
+        Assert.Equal(document.Header.NumTransitions, document.Transitions.Count);
+    }
+
+    [Fact]
+    public void PlayerModel_BonesAndAttachments_ReferenceValidBones()
+    {
+        StudioModelDocument document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
+
+        Assert.All(document.Bones, bone =>
+        {
+            Assert.NotEmpty(bone.Name);
+            Assert.InRange(bone.ParentIndex, -1, document.Bones.Count - 1);
+            Assert.Equal(bone.ParentIndex == -1, bone.Parent is null);
+        });
+
+        Assert.All(document.Hitboxes, hitbox => Assert.Same(document.Bones[hitbox.BoneIndex], hitbox.Bone));
+        Assert.All(document.Attachments, attachment => Assert.Same(
+            document.Bones[attachment.BoneIndex], attachment.Bone));
+    }
+
+    [Fact]
+    public void PlayerModel_Meshes_HaveValidTriangleCommandStreams()
+    {
+        StudioModelDocument document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
+
+        int meshCount = 0;
+        int commandCount = 0;
+
+        foreach (StudioBodyPart bodyPart in document.BodyParts)
+        {
+            foreach (StudioSubModel subModel in bodyPart.SubModels)
+            {
+                Assert.NotEmpty(subModel.Vertices);
+                Assert.NotEmpty(subModel.Normals);
+
+                foreach (StudioMesh mesh in subModel.Meshes)
+                {
+                    meshCount++;
+                    ReadOnlySpan<short> commands = mesh.TriangleCommands.Span;
+                    Assert.False(commands.IsEmpty);
+                    Assert.Equal(0, commands[^1]);
+
+                    int cursor = 0;
+                    while (cursor < commands.Length)
+                    {
+                        int count = commands[cursor++];
+
+                        if (count == 0)
+                        {
+                            break;
+                        }
+
+                        int vertices = Math.Abs(count);
+                        Assert.True(cursor + vertices * 4 <= commands.Length);
+                        commandCount++;
+
+                        for (int v = 0; v < vertices; v++)
+                        {
+                            int vertexIndex = commands[cursor + v * 4];
+                            int normalIndex = commands[cursor + v * 4 + 1];
+
+                            Assert.InRange(vertexIndex, 0, subModel.Vertices.Count - 1);
+                            Assert.InRange(normalIndex, 0, subModel.Normals.Count - 1);
+                        }
+
+                        cursor += vertices * 4;
+                    }
+                }
+            }
+        }
+
+        Assert.True(meshCount > 0);
+        Assert.True(commandCount > 0);
+    }
+
+    [Fact]
+    public void PlayerModel_Textures_HavePixelsAndPalette()
+    {
+        StudioModelDocument document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
+
+        Assert.All(document.Textures, texture =>
+        {
+            Assert.NotEmpty(texture.Name);
+            Assert.True(texture.Width > 0);
+            Assert.True(texture.Height > 0);
+            Assert.Equal(texture.Width * texture.Height, texture.Pixels.Length);
+            Assert.Equal(768, texture.Palette.Length);
+            Assert.False(texture.IsExternal);
+        });
+    }
+
+    [Fact]
+    public void PlayerModel_Sequences_HaveEventsAndAnimationData()
+    {
+        StudioModelDocument document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
+
+        Assert.All(document.Sequences, sequence =>
+        {
+            Assert.NotEmpty(sequence.Name);
+            Assert.True(sequence.FrameCount > 0);
+            Assert.InRange(sequence.SequenceGroup, 0, document.SequenceGroups.Count - 1);
+            Assert.All(sequence.Events, sequenceEvent =>
+                Assert.InRange(sequenceEvent.Frame, 0, sequence.FrameCount));
+            Assert.Equal(2, sequence.Blends.Count);
+        });
+
+        StudioSequenceGroup group = document.SequenceGroups[0];
+        Assert.True(group.IsLoaded);
+        Assert.Equal(TestPaths.PlayerModel, group.FilePath, ignoreCase: true);
+    }
+
+    [Fact]
+    public void TruncatedFile_Throws()
+    {
+        byte[] bytes = File.ReadAllBytes(TestPaths.PlayerModel);
+        string directory = TestPaths.CreateTempDirectory();
+        string path = Path.Combine(directory, "truncated.mdl");
+        File.WriteAllBytes(path, bytes.AsSpan(0, 1024).ToArray());
+
+        var exception = Assert.Throws<MdlFormatException>(() => StudioModelLoader.Load(path));
+        Assert.Contains("截断", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WrongId_Throws()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string path = CreatePatchedModel(directory, "badid.mdl", (0, "JUNK"u8.ToArray()));
+
+        var exception = Assert.Throws<MdlFormatException>(() => StudioModelLoader.Load(path));
+        Assert.Contains("JUNK", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WrongVersion_Throws()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string path = CreatePatchedModel(directory, "badversion.mdl", (4, BitConverter.GetBytes(11)));
+
+        var exception = Assert.Throws<MdlFormatException>(() => StudioModelLoader.Load(path));
+        Assert.Contains("11", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MissingExternalTexture_ProducesWarning()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string path = CreatePatchedModel(directory, "notexture.mdl", (184, BitConverter.GetBytes(0)));
+
+        LoadResult result = StudioModelLoader.Load(path);
+
+        Assert.Empty(result.Document.Textures);
+        Assert.Empty(result.Document.SkinFamilies);
+        Assert.Contains(result.Diagnostics, diagnostic =>
+            diagnostic.Severity == DiagnosticSeverity.Warning
+            && diagnostic.Message.Contains("notextureT.mdl", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ExternalTexture_IsLoadedFromCaseInsensitiveFileName()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string path = CreatePatchedModel(directory, "exttex.mdl", (184, BitConverter.GetBytes(0)));
+
+        string texturePath = Path.Combine(directory, "exttext.mdl");
+        File.WriteAllBytes(texturePath, File.ReadAllBytes(TestPaths.PlayerModel));
+
+        LoadResult result = StudioModelLoader.Load(path);
+
+        Assert.Equal(11, result.Document.Textures.Count);
+        Assert.All(result.Document.Textures, texture => Assert.True(texture.IsExternal));
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning);
+    }
+
+    [Fact]
+    public void MissingSequenceGroup_ProducesWarning()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string path = CreatePatchedModel(directory, "nogroup.mdl", (172, BitConverter.GetBytes(2)));
+
+        LoadResult result = StudioModelLoader.Load(path);
+
+        Assert.Equal(2, result.Document.SequenceGroups.Count);
+        Assert.False(result.Document.SequenceGroups[1].IsLoaded);
+        Assert.Contains(result.Diagnostics, diagnostic =>
+            diagnostic.Severity == DiagnosticSeverity.Warning
+            && diagnostic.Message.Contains("nogroup01.mdl", StringComparison.Ordinal));
+    }
+
+    private static string CreatePatchedModel(
+        string directory,
+        string fileName,
+        params (int Offset, byte[] Value)[] patches)
+    {
+        byte[] bytes = File.ReadAllBytes(TestPaths.PlayerModel);
+
+        foreach ((int offset, byte[] value) in patches)
+        {
+            value.CopyTo(bytes, offset);
+        }
+
+        string path = Path.Combine(directory, fileName);
+        File.WriteAllBytes(path, bytes);
+        return path;
+    }
+}
+
+internal static class TestPaths
+{
+    public static string RepositoryRoot { get; } = FindRepositoryRoot();
+
+    public static string PlayerModel => Path.Combine(RepositoryRoot, "player.mdl");
+
+    public static string CreateTempDirectory()
+    {
+        string directory = Path.Combine(
+            Path.GetTempPath(), "hlmv-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        return directory;
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "player.mdl"))
+                && Directory.Exists(Path.Combine(directory.FullName, "docs")))
+            {
+                return directory.FullName;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException("找不到包含 player.mdl 的仓库根目录。");
+    }
+}
