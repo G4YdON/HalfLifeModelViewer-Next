@@ -32,6 +32,7 @@ public sealed partial class SceneView : UserControl
     private TextureImage? _backgroundImage;
     private RenderSettings _settings = RenderSettings.CreateDefault();
     private CameraState _camera = CameraState.CreateDefault();
+    private CameraState _defaultCamera = CameraState.CreateDefault();
 
     private Matrix4x4[] _boneMatrices = Array.Empty<Matrix4x4>();
     private int _sequenceIndex = -1;
@@ -45,6 +46,7 @@ public sealed partial class SceneView : UserControl
     private bool _initializeRequested;
     private bool _isRendering;
     private bool _isDragging;
+    private bool _isPanning;
     private double _lastPointerX;
     private double _lastPointerY;
 
@@ -235,6 +237,8 @@ public sealed partial class SceneView : UserControl
         ArgumentNullException.ThrowIfNull(document);
 
         _document = document;
+        FrameCameraOnDocument(document);
+
         _boneMatrices = new Matrix4x4[Math.Max(1, document.Bones.Count)];
         _sequenceIndex = -1;
         _frame = 0f;
@@ -251,7 +255,54 @@ public sealed partial class SceneView : UserControl
     }
 
     /// <summary>把相机恢复到默认轨道视角。</summary>
-    public void ResetCamera() => _camera = CameraState.CreateDefault();
+    public void ResetCamera() => _camera = _defaultCamera;
+
+    /// <summary>
+    /// 按模型静止姿态的顶点包围盒设置轨道中心与距离，使任意尺寸的模型都能完整入镜。
+    /// 顶点位置在骨骼局部空间，需先用静止姿态矩阵变换到模型空间，再转到 D3D。
+    /// </summary>
+    private void FrameCameraOnDocument(StudioModelDocument document)
+    {
+        var restPose = new Matrix4x4[Math.Max(1, document.Bones.Count)];
+        BoneAnimator.Evaluate(document, new PoseInputs { SequenceIndex = -1 }, restPose);
+
+        var min = new Vector3(float.MaxValue);
+        var max = new Vector3(float.MinValue);
+        foreach (var bodyPart in document.BodyParts)
+        {
+            foreach (var subModel in bodyPart.SubModels)
+            {
+                foreach (var vertex in subModel.Vertices)
+                {
+                    int boneIndex = vertex.Bone?.Index ?? -1;
+                    var matrix = (uint)boneIndex < (uint)restPose.Length
+                        ? restPose[boneIndex]
+                        : Matrix4x4.Identity;
+
+                    var position = Vector3.Transform(vertex.Position, matrix);
+                    min = Vector3.Min(min, position);
+                    max = Vector3.Max(max, position);
+                }
+            }
+        }
+
+        if (min.X > max.X)
+        {
+            _defaultCamera = CameraState.CreateDefault();
+            _camera = _defaultCamera;
+            return;
+        }
+
+        var center = TriangleDecoder.ToD3D((min + max) * 0.5f);
+        float radius = Vector3.Distance(min, max) * 0.5f;
+        float distance = Math.Clamp(
+            radius / MathF.Tan(CameraState.CreateDefault().FieldOfView * 0.5f) * 1.35f,
+            12f,
+            8192f);
+
+        _defaultCamera = CameraState.CreateDefault() with { OrbitCenter = center, Distance = distance };
+        _camera = _defaultCamera;
+    }
 
     /// <summary>把当前后缓冲存为 BMP；失败时抛出异常。</summary>
     public void SaveScreenshot(string path)
@@ -613,12 +664,14 @@ public sealed partial class SceneView : UserControl
     private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
     {
         var point = e.GetCurrentPoint(Panel);
-        if (!point.Properties.IsLeftButtonPressed)
+        bool pan = point.Properties.IsRightButtonPressed;
+        if (!pan && !point.Properties.IsLeftButtonPressed)
         {
             return;
         }
 
         _isDragging = InputSurface.CapturePointer(e.Pointer);
+        _isPanning = pan;
         _lastPointerX = point.Position.X;
         _lastPointerY = point.Position.Y;
     }
@@ -636,8 +689,20 @@ public sealed partial class SceneView : UserControl
         _lastPointerX = point.Position.X;
         _lastPointerY = point.Position.Y;
 
+        if (_isPanning)
+        {
+            // 平移量与视口在该距离下的世界尺度一致：拖动一像素对应屏幕上相同位移。
+            float worldPerPixel = 2f * _camera.Distance
+                * MathF.Tan(_camera.FieldOfView * 0.5f)
+                / MathF.Max(1f, (float)Panel.ActualHeight);
+            _camera = _camera.Pan(
+                (float)-deltaX * worldPerPixel,
+                (float)deltaY * worldPerPixel);
+            return;
+        }
+
         _camera = _camera.Orbit(
-            (float)-deltaX * OrbitSpeedRadiansPerPixel,
+            (float)deltaX * OrbitSpeedRadiansPerPixel,
             (float)deltaY * OrbitSpeedRadiansPerPixel);
     }
 
@@ -649,10 +714,15 @@ public sealed partial class SceneView : UserControl
         }
 
         _isDragging = false;
+        _isPanning = false;
         InputSurface.ReleasePointerCapture(e.Pointer);
     }
 
-    private void OnPointerCaptureLost(object sender, PointerRoutedEventArgs e) => _isDragging = false;
+    private void OnPointerCaptureLost(object sender, PointerRoutedEventArgs e)
+    {
+        _isDragging = false;
+        _isPanning = false;
+    }
 
     private void OnPointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
