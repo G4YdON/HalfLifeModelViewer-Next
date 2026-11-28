@@ -409,10 +409,11 @@ public sealed class SceneRenderer : IDisposable
             }
 
             // 蒙皮在 GoldSrc 坐标系完成，最后一次性转到 D3D 左手系。
+            // UV 必须在此处同样归一化，否则会把纹素坐标重新写回顶点缓冲。
             target[i] = new PackedVertex(
                 TriangleDecoder.ToD3D(position),
                 TriangleDecoder.ToD3D(normal),
-                vertex.TexCoord);
+                new Vector2(vertex.TexCoord.X * batch.UvScale.X, vertex.TexCoord.Y * batch.UvScale.Y));
         }
     }
 
@@ -427,6 +428,7 @@ public sealed class SceneRenderer : IDisposable
 
         var source = mesh.Vertices;
         var skinned = new PackedVertex[source.Length];
+        var uvScale = new Vector2(scaleX, scaleY);
         for (int i = 0; i < source.Length; i++)
         {
             var vertex = source[i];
@@ -441,6 +443,7 @@ public sealed class SceneRenderer : IDisposable
         {
             SourceVertices = source,
             SkinnedVertices = skinned,
+            UvScale = uvScale,
             VertexBuffer = device.CreateBuffer<PackedVertex>(skinned, BindFlags.VertexBuffer),
             IndexBuffer = device.CreateBuffer<uint>(mesh.Indices, BindFlags.IndexBuffer),
             IndexCount = mesh.Indices.Length,
@@ -552,6 +555,9 @@ public sealed class SceneRenderer : IDisposable
         public required ModelVertex[] SourceVertices { get; init; }
 
         public required PackedVertex[] SkinnedVertices { get; init; }
+
+        /// <summary>纹素坐标除以纹理尺寸后的缩放，蒙皮时与创建时共用，避免两者不一致。</summary>
+        public required Vector2 UvScale { get; init; }
 
         public required ID3D11Buffer VertexBuffer { get; init; }
 

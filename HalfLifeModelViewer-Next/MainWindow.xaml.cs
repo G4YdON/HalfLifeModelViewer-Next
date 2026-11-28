@@ -33,7 +33,7 @@ public sealed partial class MainWindow : Window
 
         if (Tabs.TabItems.Count == 0)
         {
-            StatusText.Text = "打开或拖入 .mdl 模型开始（Ctrl+O 打开，F10 截图，F11 全屏）。";
+            StatusText.Text = "打开或拖入 .mdl 模型开始。";
         }
     }
 

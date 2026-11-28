@@ -49,7 +49,6 @@
                 <MenuBarItem Title="文件">
                     <MenuFlyoutItem
                         Click="OnOpenClick"
-                        KeyboardAcceleratorTextOverride="Ctrl+O"
                         Text="打开…" />
                     <MenuFlyoutItem
                         Click="OnCloseTabClick"
@@ -83,7 +82,7 @@
                     Background="Transparent"
                     BorderThickness="0"
                     Click="OnOpenClick"
-                    ToolTipService.ToolTip="打开模型（Ctrl+O）">
+                    ToolTipService.ToolTip="打开模型">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE8E5;" />
                         <TextBlock VerticalAlignment="Center" FontSize="12" Text="打开" />
