@@ -24,7 +24,7 @@ public sealed class DecodedMesh
 
 /// <summary>
 /// 解码前的模型顶点：位置与法线保持在 GoldSrc 坐标系，蒙皮完成后再转换到 D3D；
-/// UV 以纹素为单位（s、t 各除以 64），由渲染器按纹理尺寸归一化。
+/// UV 为纹素坐标（与参考实现一致，不再按 1/64 缩放），由渲染器除以纹理尺寸归一化。
 /// </summary>
 public readonly record struct ModelVertex(Vector3 Position, Vector3 Normal, Vector2 TexCoord, int BoneIndex);
 
@@ -40,9 +40,6 @@ public readonly record struct PackedVertex(Vector3 Position, Vector3 Normal, Vec
 /// </summary>
 public static class TriangleDecoder
 {
-    /// <summary>GoldSrc 的 UV 以 1/64 纹素为单位。</summary>
-    public const float TexCoordScale = 1f / 64f;
-
     public static DecodedMesh Decode(StudioSubModel subModel, StudioMesh mesh)
     {
         ArgumentNullException.ThrowIfNull(subModel);
@@ -79,8 +76,8 @@ public static class TriangleDecoder
                 int offset = cursor + (i * 4);
                 int vertexIndex = commands[offset];
                 int normalIndex = commands[offset + 1];
-                float s = commands[offset + 2] * TexCoordScale;
-                float t = commands[offset + 3] * TexCoordScale;
+                float s = commands[offset + 2];
+                float t = commands[offset + 3];
 
                 if ((uint)vertexIndex >= (uint)subModel.Vertices.Count
                     || (uint)normalIndex >= (uint)subModel.Normals.Count)

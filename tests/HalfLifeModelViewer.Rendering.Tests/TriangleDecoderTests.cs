@@ -28,8 +28,8 @@ public sealed class TriangleDecoderTests
         // 解码保留 GoldSrc 坐标；转换在蒙皮之后由 ToD3D 完成。
         Assert.Equal(new Vector3(0f, 1f, 2f), decoded.Vertices[0].Position);
         Assert.Equal(new Vector3(-2f, 3f, 1f), TriangleDecoder.ToD3D(new Vector3(1f, 2f, 3f)));
-        // UV 以纹素为单位：short / 64。
-        Assert.Equal(new Vector2(0f, 1f), decoded.Vertices[2].TexCoord);
+        // UV 与参考实现一致，直接使用纹素坐标。
+        Assert.Equal(new Vector2(0f, 64f), decoded.Vertices[2].TexCoord);
         Assert.Equal(-1, decoded.Vertices[0].BoneIndex);
     }
 
@@ -72,6 +72,31 @@ public sealed class TriangleDecoderTests
         }
 
         Assert.True(total > 0);
+    }
+
+    [Fact]
+    public void PlayerModel_UvCoordinates_FitTextureBounds()
+    {
+        var document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
+        var skin = document.SkinFamilies[0];
+
+        foreach (var bodyPart in document.BodyParts)
+        {
+            foreach (var subModel in bodyPart.SubModels)
+            {
+                foreach (var mesh in subModel.Meshes)
+                {
+                    var texture = document.Textures[skin.TextureIndices[mesh.SkinRef]];
+                    var decoded = TriangleDecoder.Decode(subModel, mesh);
+
+                    foreach (var vertex in decoded.Vertices)
+                    {
+                        Assert.InRange(vertex.TexCoord.X, 0f, texture.Width);
+                        Assert.InRange(vertex.TexCoord.Y, 0f, texture.Height);
+                    }
+                }
+            }
+        }
     }
 
     private static StudioSubModel CreateSubModel(int vertexCount)
