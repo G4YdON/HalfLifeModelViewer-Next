@@ -229,7 +229,8 @@ public sealed class SceneRenderer : IDisposable
         context.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
 
         var aspect = target.PixelHeight > 0 ? (float)target.PixelWidth / target.PixelHeight : 1f;
-        var viewProjection = camera.CreateViewMatrix() * camera.CreateProjectionMatrix(aspect);
+        var view = camera.CreateViewMatrix();
+        var viewProjection = view * camera.CreateProjectionMatrix(aspect);
         var world = HelperGeometry.CreateMirror(settings.MirrorX, settings.MirrorY, settings.MirrorZ);
         var worldViewProjection = world * viewProjection;
 
@@ -240,6 +241,7 @@ public sealed class SceneRenderer : IDisposable
             LightColor = new Vector4(settings.LightColor, 0f),
             AmbientColor = new Vector4(settings.AmbientColor, 0f),
             CameraPosition = new Vector4(camera.GetEyePosition(), 1f),
+            WorldView = Matrix4x4.Transpose(world * view),
         };
 
         float opacity = Math.Clamp(settings.Opacity, 0f, 1f);
@@ -360,6 +362,7 @@ public sealed class SceneRenderer : IDisposable
         float alphaTest = batch.Masked ? 0.5f : 0f;
 
         frame.Options = new Vector4(useTexture ? 1f : 0f, flatShade ? 1f : 0f, opacity, alphaTest);
+        frame.ChromeOptions = new Vector4(batch.Chrome ? 1f : 0f, 0f, 0f, 0f);
         DrawPrepared(context, batch, frame);
     }
 
@@ -445,6 +448,7 @@ public sealed class SceneRenderer : IDisposable
                 ? textureIndex
                 : -1,
             Masked = texture is not null && (texture.Flags & StudioTextureFlags.Masked) != 0,
+            Chrome = texture is not null && (texture.Flags & StudioTextureFlags.Chrome) != 0,
             FitsFlatShade = texture is not null && (texture.Flags & StudioTextureFlags.FlatShade) != 0,
         };
     }
@@ -539,6 +543,8 @@ public sealed class SceneRenderer : IDisposable
         public Vector4 AmbientColor;
         public Vector4 Options;
         public Vector4 CameraPosition;
+        public Matrix4x4 WorldView;
+        public Vector4 ChromeOptions;
     }
 
     private sealed class MeshBatch : IDisposable
@@ -556,6 +562,9 @@ public sealed class SceneRenderer : IDisposable
         public required int TextureIndex { get; init; }
 
         public required bool Masked { get; init; }
+
+        /// <summary>铬面纹理：UV 由视线相关的球面映射在像素着色器中生成。</summary>
+        public required bool Chrome { get; init; }
 
         public required bool FitsFlatShade { get; init; }
 

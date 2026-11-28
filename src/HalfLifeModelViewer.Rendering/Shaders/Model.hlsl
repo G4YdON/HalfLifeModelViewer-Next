@@ -1,4 +1,6 @@
 // WP4 模型着色：纹理/平面/平滑三种着色路径共用一个像素着色器。
+// Chrome 纹理不使用三角形命令里的 UV，而按视线相关的球面映射采样
+// （与参考实现的 Chrome() 一致），否则所有铬面只取到同一个纹素。
 // 常量缓冲来自 System.Numerics，上传前已转置，因此按默认列主序使用 mul(v, M)。
 
 cbuffer FrameConstants : register(b0)
@@ -9,6 +11,8 @@ cbuffer FrameConstants : register(b0)
     float4 AmbientColor;
     float4 Options;          // x 使用纹理，y 平面着色，z 不透明度，w 遮罩阈值
     float4 CameraPosition;
+    float4x4 WorldView;      // 模型空间 → 视图空间，用于铬面法线
+    float4 ChromeOptions;    // x：是否铬面
 };
 
 Texture2D DiffuseTexture : register(t0);
@@ -42,7 +46,16 @@ PSInput VSMain(VSInput input)
 float4 PSMain(PSInput input) : SV_TARGET
 {
     float3 normal;
-    if (Options.y > 0.5f)
+    float2 texCoord = input.TexCoord;
+
+    if (ChromeOptions.x > 0.5f)
+    {
+        // 球面映射：视图空间法线的 x/y 直接作为 s/t。v 取反以匹配纹理行序。
+        float3 viewNormal = normalize(mul(float4(input.Normal, 0.0f), WorldView).xyz);
+        texCoord = float2(viewNormal.x, -viewNormal.y) * 0.5f + 0.5f;
+        normal = normalize(input.Normal);
+    }
+    else if (Options.y > 0.5f)
     {
         // 平面着色：用屏幕空间导数还原面法线，并用视线方向统一朝向相机。
         normal = normalize(cross(ddx(input.WorldPosition), ddy(input.WorldPosition)));
@@ -56,7 +69,7 @@ float4 PSMain(PSInput input) : SV_TARGET
     normal = faceforward(normal, -viewDirection, normal);
 
     float4 baseColor = Options.x > 0.5f
-        ? DiffuseTexture.Sample(DiffuseSampler, input.TexCoord)
+        ? DiffuseTexture.Sample(DiffuseSampler, texCoord)
         : float4(1.0f, 1.0f, 1.0f, 1.0f);
 
     if (Options.w > 0.0f && baseColor.a < Options.w)
@@ -64,7 +77,7 @@ float4 PSMain(PSInput input) : SV_TARGET
         discard;
     }
 
-    float lambert = saturate(dot(normal, normalize(-LightDirection.xyz)));
+    float lambert = saturate(dot(normal, normalize(LightDirection.xyz)));
     float3 lit = baseColor.rgb * (AmbientColor.rgb + (LightColor.rgb * lambert));
 
     // 输出直通颜色：实心混合按 SrcAlpha 调制，加法混合同样按 SrcAlpha 累加。
