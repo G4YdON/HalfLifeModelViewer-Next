@@ -33,67 +33,104 @@
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <MenuBar Grid.Row="0">
-            <MenuBarItem Title="文件">
-                <MenuFlyoutItem
+        <!-- 菜单与快捷按钮同处一行，右侧对齐，避免菜单栏与命令栏之间出现空白。 -->
+        <Grid Grid.Row="0" Padding="2,0,6,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <MenuBar Grid.Column="0" VerticalAlignment="Center">
+                <MenuBarItem Title="文件">
+                    <MenuFlyoutItem
+                        Click="OnOpenClick"
+                        KeyboardAcceleratorTextOverride="Ctrl+O"
+                        Text="打开…" />
+                    <MenuFlyoutItem
+                        Click="OnCloseTabClick"
+                        KeyboardAcceleratorTextOverride="Ctrl+W"
+                        Text="关闭标签" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem Click="OnExitClick" Text="退出" />
+                </MenuBarItem>
+                <MenuBarItem Title="视图">
+                    <MenuFlyoutItem
+                        Click="OnFullScreenClick"
+                        KeyboardAcceleratorTextOverride="F11"
+                        Text="全屏" />
+                    <MenuFlyoutItem
+                        Click="OnScreenshotClick"
+                        KeyboardAcceleratorTextOverride="F10"
+                        Text="截图" />
+                </MenuBarItem>
+                <MenuBarItem Title="帮助">
+                    <MenuFlyoutItem Click="OnAboutClick" Text="关于" />
+                </MenuBarItem>
+            </MenuBar>
+
+            <StackPanel
+                Grid.Column="2"
+                Orientation="Horizontal"
+                Spacing="2"
+                VerticalAlignment="Center">
+                <Button
+                    Padding="10,5"
+                    Background="Transparent"
+                    BorderThickness="0"
                     Click="OnOpenClick"
-                    KeyboardAcceleratorTextOverride="Ctrl+O"
-                    Text="打开…" />
-                <MenuFlyoutItem
+                    ToolTipService.ToolTip="打开模型（Ctrl+O）">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE8E5;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="打开" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    Padding="10,5"
+                    Background="Transparent"
+                    BorderThickness="0"
                     Click="OnCloseTabClick"
-                    KeyboardAcceleratorTextOverride="Ctrl+W"
-                    Text="关闭标签" />
-                <MenuFlyoutSeparator />
-                <MenuFlyoutItem Click="OnExitClick" Text="退出" />
-            </MenuBarItem>
-            <MenuBarItem Title="视图">
-                <MenuFlyoutItem
-                    Click="OnFullScreenClick"
-                    KeyboardAcceleratorTextOverride="F11"
-                    Text="全屏" />
-                <MenuFlyoutItem
+                    ToolTipService.ToolTip="关闭当前标签（Ctrl+W）">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE711;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="关闭" />
+                    </StackPanel>
+                </Button>
+                <Border
+                    Width="1"
+                    Height="16"
+                    Margin="6,0"
+                    Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                <Button
+                    Padding="10,5"
+                    Background="Transparent"
+                    BorderThickness="0"
                     Click="OnScreenshotClick"
-                    KeyboardAcceleratorTextOverride="F10"
-                    Text="截图" />
-            </MenuBarItem>
-            <MenuBarItem Title="帮助">
-                <MenuFlyoutItem Click="OnAboutClick" Text="关于" />
-            </MenuBarItem>
-        </MenuBar>
+                    ToolTipService.ToolTip="保存截图（F10）">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE722;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="截图" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    Padding="10,5"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="OnFullScreenClick"
+                    ToolTipService.ToolTip="切换全屏（F11）">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE740;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="全屏" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
 
-        <CommandBar
-            Grid.Row="1"
-            DefaultLabelPosition="Right"
-            IsOpen="False">
-            <AppBarButton Click="OnOpenClick" Label="打开">
-                <AppBarButton.Icon>
-                    <FontIcon Glyph="&#xE8E5;" />
-                </AppBarButton.Icon>
-            </AppBarButton>
-            <AppBarButton Click="OnCloseTabClick" Label="关闭">
-                <AppBarButton.Icon>
-                    <FontIcon Glyph="&#xE711;" />
-                </AppBarButton.Icon>
-            </AppBarButton>
-            <AppBarSeparator />
-            <AppBarButton Click="OnScreenshotClick" Label="截图">
-                <AppBarButton.Icon>
-                    <FontIcon Glyph="&#xE722;" />
-                </AppBarButton.Icon>
-            </AppBarButton>
-            <AppBarButton Click="OnFullScreenClick" Label="全屏">
-                <AppBarButton.Icon>
-                    <FontIcon Glyph="&#xE740;" />
-                </AppBarButton.Icon>
-            </AppBarButton>
-        </CommandBar>
-
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -133,20 +170,11 @@
                 IsAddTabButtonVisible="True"
                 SelectionChanged="OnTabSelectionChanged"
                 TabCloseRequested="OnTabCloseRequested"
-                TabWidthMode="SizeToContent">
-                <TabView.TabStripHeader>
-                    <TextBlock
-                        Margin="12,0,0,0"
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Opacity="0.7"
-                        Text="把 .mdl 拖到窗口即可打开" />
-                </TabView.TabStripHeader>
-            </TabView>
+                TabWidthMode="SizeToContent" />
         </Grid>
 
         <Border
-            Grid.Row="3"
+            Grid.Row="2"
             Padding="12,6"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
