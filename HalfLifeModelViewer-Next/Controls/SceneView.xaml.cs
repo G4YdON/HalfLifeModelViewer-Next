@@ -1,5 +1,8 @@
 using System.Diagnostics;
+using System.Numerics;
 using System.Runtime.InteropServices;
+using HalfLifeModelViewer.Core.Animation;
+using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer.Rendering;
 using HalfLifeModelViewer_Next.Services;
 using Microsoft.UI.Xaml;
@@ -11,7 +14,7 @@ namespace HalfLifeModelViewer_Next.Controls;
 
 /// <summary>
 /// 三维视图宿主：把一个 <see cref="SwapChainPanel"/> 绑定到渲染层，并驱动逐帧绘制。
-/// WP3 阶段显示冒烟场景；WP6 接入多标签与模型文档。
+/// 没有加载模型时显示 WP3 的冒烟场景。
 /// </summary>
 public sealed partial class SceneView : UserControl
 {
@@ -21,7 +24,10 @@ public sealed partial class SceneView : UserControl
     private readonly Stopwatch _clock = new();
 
     private SwapChainTarget? _target;
-    private SmokeSceneRenderer? _renderer;
+    private SmokeSceneRenderer? _smokeRenderer;
+    private SceneRenderer? _modelRenderer;
+    private StudioModelDocument? _document;
+    private RenderSettings _settings = RenderSettings.CreateDefault();
     private CameraState _camera = CameraState.CreateDefault();
 
     private bool _isInitialized;
@@ -71,42 +77,74 @@ public sealed partial class SceneView : UserControl
 
     public bool ShowReferenceGeometry
     {
-        get => _renderer?.ShowReferenceGeometry ?? true;
+        get => _smokeRenderer?.ShowReferenceGeometry ?? true;
         set
         {
-            if (_renderer is not null)
+            if (_smokeRenderer is not null)
             {
-                _renderer.ShowReferenceGeometry = value;
+                _smokeRenderer.ShowReferenceGeometry = value;
             }
         }
     }
 
     public bool ShowTestCube
     {
-        get => _renderer?.ShowTestCube ?? true;
+        get => _smokeRenderer?.ShowTestCube ?? true;
         set
         {
-            if (_renderer is not null)
+            if (_smokeRenderer is not null)
             {
-                _renderer.ShowTestCube = value;
+                _smokeRenderer.ShowTestCube = value;
             }
         }
     }
 
     public bool Wireframe
     {
-        get => _renderer?.Wireframe ?? false;
+        get => _settings.Mode == RenderMode.Wireframe;
+        set => Settings = _settings with { Mode = value ? RenderMode.Wireframe : RenderMode.TextureShaded };
+    }
+
+    /// <summary>模型渲染设置；未加载模型时只影响冒烟场景的线框开关。</summary>
+    public RenderSettings Settings
+    {
+        get => _settings;
         set
         {
-            if (_renderer is not null)
+            _settings = value;
+            if (_smokeRenderer is not null)
             {
-                _renderer.Wireframe = value;
+                _smokeRenderer.Wireframe = value.Mode == RenderMode.Wireframe;
             }
         }
     }
 
+    /// <summary>当前文档；未加载模型时为 <see langword="null"/>。</summary>
+    public StudioModelDocument? Document => _document;
+
     /// <summary>当前相机状态，供控制条与状态栏读取。</summary>
     public CameraState Camera => _camera;
+
+    /// <summary>加载模型文档；渲染资源在视图初始化后创建。</summary>
+    public void LoadDocument(StudioModelDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+
+        _document = document;
+        if (!_isInitialized)
+        {
+            return;
+        }
+
+        CreateSceneRenderer();
+    }
+
+    /// <summary>切换皮肤族。</summary>
+    public void SetSkin(int skinIndex) => _modelRenderer?.SetSkin(skinIndex);
+
+    /// <summary>切换身体部件的子模型。</summary>
+    public void SetBodyPartSubModel(int bodyPartIndex, int subModelIndex)
+        => _modelRenderer?.SetBodyPartSubModel(bodyPartIndex, subModelIndex);
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -158,8 +196,44 @@ public sealed partial class SceneView : UserControl
         _target = SwapChainTarget.Create(device, pixelWidth, pixelHeight, SampleCount);
         BindToPanel(_target);
         _target.SetCompositionScale(Panel.CompositionScaleX, Panel.CompositionScaleY);
-        _renderer = new SmokeSceneRenderer(device);
+        CreateSceneRenderer();
         _isInitialized = true;
+    }
+
+    /// <summary>按是否加载文档选择模型渲染器或冒烟场景。</summary>
+    private void CreateSceneRenderer()
+    {
+        var device = GraphicsService.Current.Device;
+
+        _modelRenderer?.Dispose();
+        _modelRenderer = null;
+        _smokeRenderer?.Dispose();
+        _smokeRenderer = null;
+
+        if (_document is not null)
+        {
+            _modelRenderer = new SceneRenderer(device, _document);
+            ApplyRestPose();
+            return;
+        }
+
+        _smokeRenderer = new SmokeSceneRenderer(device)
+        {
+            Wireframe = _settings.Mode == RenderMode.Wireframe,
+        };
+    }
+
+    /// <summary>没有动画输入时显示骨骼静止姿态，避免顶点停在原点。</summary>
+    private void ApplyRestPose()
+    {
+        if (_document is null || _modelRenderer is null)
+        {
+            return;
+        }
+
+        var matrices = new Matrix4x4[_document.Bones.Count];
+        BoneAnimator.Evaluate(_document, new PoseInputs { SequenceIndex = -1 }, matrices);
+        _modelRenderer.SetPose(matrices);
     }
 
     private (int Width, int Height) GetPixelSize()
@@ -230,7 +304,7 @@ public sealed partial class SceneView : UserControl
 
     private void OnRendering(object? sender, object e)
     {
-        if (!_isRendering || _target is null || _renderer is null)
+        if (!_isRendering || _target is null)
         {
             return;
         }
@@ -243,7 +317,11 @@ public sealed partial class SceneView : UserControl
 
         try
         {
-            if (!_renderer.Render(_target, _camera))
+            bool presented = _modelRenderer is not null
+                ? _modelRenderer.Render(_target, _settings, _camera)
+                : _smokeRenderer?.Render(_target, _camera) ?? true;
+
+            if (!presented)
             {
                 StopRendering("图形设备已失效，请重新打开视图。");
                 return;
@@ -272,7 +350,8 @@ public sealed partial class SceneView : UserControl
         _fpsWindowStart = _clock.Elapsed;
 
         var size = _target is null ? "—" : $"{_target.PixelWidth}×{_target.PixelHeight} MSAA {_target.SampleCount}x";
-        StatsText.Text = $"{_framesPerSecond:F0} FPS · {size}";
+        var model = _modelRenderer is null ? string.Empty : $" · {_modelRenderer.TriangleCount} 三角形";
+        StatsText.Text = $"{_framesPerSecond:F0} FPS · {size}{model}";
     }
 
     private void StopRendering(string message)
@@ -356,8 +435,11 @@ public sealed partial class SceneView : UserControl
             }
         }
 
-        _renderer?.Dispose();
-        _renderer = null;
+        _modelRenderer?.Dispose();
+        _modelRenderer = null;
+
+        _smokeRenderer?.Dispose();
+        _smokeRenderer = null;
 
         _target?.Dispose();
         _target = null;

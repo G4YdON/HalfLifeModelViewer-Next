@@ -1,0 +1,535 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using HalfLifeModelViewer.Core.Mdl;
+using HalfLifeModelViewer.Core.Textures;
+using Vortice.Direct3D11;
+using Vortice.DXGI;
+using Vortice.Mathematics;
+
+namespace HalfLifeModelViewer.Rendering;
+
+/// <summary>
+/// 模型渲染器：解码三角形命令、按皮肤选纹理、每帧 CPU 蒙皮并绘制。
+/// 每个标签页一个实例；设备由 <see cref="GraphicsDevice"/> 共享。
+/// </summary>
+public sealed class SceneRenderer : IDisposable
+{
+    private const string ShaderFile = "Model.hlsl";
+
+    private static readonly InputElementDescription[] InputElements =
+    [
+        new("POSITION", 0, Format.R32G32B32_Float, 0, 0),
+        new("NORMAL", 0, Format.R32G32B32_Float, 12, 0),
+        new("TEXCOORD", 0, Format.R32G32_Float, 24, 0),
+    ];
+
+    private readonly GraphicsDevice _device;
+    private readonly StudioModelDocument _document;
+    private readonly ID3D11VertexShader _vertexShader;
+    private readonly ID3D11PixelShader _pixelShader;
+    private readonly ID3D11InputLayout _inputLayout;
+    private readonly ID3D11Buffer _constantBuffer;
+
+    private readonly ID3D11ShaderResourceView?[] _textures;
+    private readonly int[] _subModelSelection;
+    private readonly List<MeshBatch> _opaqueBatches = [];
+    private readonly List<MeshBatch> _maskedBatches = [];
+    private readonly List<MeshBatch> _additiveBatches = [];
+    private readonly Matrix4x4[] _boneMatrices;
+
+    private int _skinIndex;
+    private bool _disposed;
+
+    public SceneRenderer(GraphicsDevice device, StudioModelDocument document)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        ArgumentNullException.ThrowIfNull(document);
+
+        _device = device;
+        _document = document;
+
+        (_vertexShader, _inputLayout) = ShaderLibrary.CreateVertexShader(
+            device.Device,
+            ShaderFile,
+            "VSMain",
+            "vs_5_0",
+            InputElements);
+        _pixelShader = ShaderLibrary.CreatePixelShader(device.Device, ShaderFile, "PSMain", "ps_5_0");
+        _constantBuffer = device.Device.CreateBuffer<ModelConstants>(
+            new[] { default(ModelConstants) },
+            BindFlags.ConstantBuffer);
+
+        _textures = new ID3D11ShaderResourceView?[document.Textures.Count];
+        for (int i = 0; i < document.Textures.Count; i++)
+        {
+            _textures[i] = TryCreateTextureView(document.Textures[i]);
+        }
+
+        _subModelSelection = new int[document.BodyParts.Count];
+        _boneMatrices = new Matrix4x4[Math.Max(1, document.Bones.Count)];
+        ResetBoneMatrices();
+
+        RebuildGeometry();
+    }
+
+    /// <summary>当前可见网格的三角形总数。</summary>
+    public int TriangleCount { get; private set; }
+
+    public StudioModelDocument Document => _document;
+
+    /// <summary>按当前身体部件选择重建几何；顶点、法线或网格数据变化后调用。</summary>
+    public void RebuildGeometry()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ClearBatches();
+
+        int triangleCount = 0;
+
+        for (int partIndex = 0; partIndex < _document.BodyParts.Count; partIndex++)
+        {
+            var bodyPart = _document.BodyParts[partIndex];
+            if (bodyPart.SubModels.Count == 0)
+            {
+                continue;
+            }
+
+            int selection = Math.Clamp(_subModelSelection[partIndex], 0, bodyPart.SubModels.Count - 1);
+            var subModel = bodyPart.SubModels[selection];
+
+            foreach (var mesh in subModel.Meshes)
+            {
+                var decoded = TriangleDecoder.Decode(subModel, mesh);
+                if (decoded.TriangleCount == 0)
+                {
+                    continue;
+                }
+
+                var batch = CreateBatch(decoded, ResolveTextureIndex(mesh.SkinRef));
+                triangleCount += batch.TriangleCount;
+
+                var flags = GetTextureFlags(batch.TextureIndex);
+                if ((flags & StudioTextureFlags.Additive) != 0)
+                {
+                    _additiveBatches.Add(batch);
+                }
+                else if ((flags & StudioTextureFlags.Masked) != 0)
+                {
+                    _maskedBatches.Add(batch);
+                }
+                else
+                {
+                    _opaqueBatches.Add(batch);
+                }
+            }
+        }
+
+        TriangleCount = triangleCount;
+    }
+
+    /// <summary>替换单张纹理；像素、调色板或标志变化后调用。</summary>
+    public void UpdateTexture(int textureIndex, TextureImage image)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if ((uint)textureIndex >= (uint)_textures.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(textureIndex));
+        }
+
+        _textures[textureIndex]?.Dispose();
+        _textures[textureIndex] = CreateTextureView(image);
+    }
+
+    /// <summary>设置皮肤族；超出范围时忽略。</summary>
+    public void SetSkin(int skinIndex)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_document.SkinFamilies.Count == 0)
+        {
+            return;
+        }
+
+        int clamped = Math.Clamp(skinIndex, 0, _document.SkinFamilies.Count - 1);
+        if (clamped == _skinIndex)
+        {
+            return;
+        }
+
+        _skinIndex = clamped;
+        RebuildGeometry();
+    }
+
+    /// <summary>切换某身体部件的子模型；超出范围时忽略。</summary>
+    public void SetBodyPartSubModel(int bodyPartIndex, int subModelIndex)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if ((uint)bodyPartIndex >= (uint)_document.BodyParts.Count)
+        {
+            return;
+        }
+
+        var bodyPart = _document.BodyParts[bodyPartIndex];
+        if (bodyPart.SubModels.Count == 0)
+        {
+            return;
+        }
+
+        int clamped = Math.Clamp(subModelIndex, 0, bodyPart.SubModels.Count - 1);
+        if (_subModelSelection[bodyPartIndex] == clamped)
+        {
+            return;
+        }
+
+        _subModelSelection[bodyPartIndex] = clamped;
+        RebuildGeometry();
+    }
+
+    /// <summary>每帧设置模型空间骨骼矩阵；数量不足的部分保持单位矩阵。</summary>
+    public void SetPose(ReadOnlySpan<Matrix4x4> boneMatrices)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        int count = Math.Min(boneMatrices.Length, _boneMatrices.Length);
+        boneMatrices[..count].CopyTo(_boneMatrices);
+        for (int i = count; i < _boneMatrices.Length; i++)
+        {
+            _boneMatrices[i] = Matrix4x4.Identity;
+        }
+    }
+
+    /// <summary>绘制一帧并呈递；设备失效时返回 <see langword="false"/>。</summary>
+    public bool Render(SwapChainTarget target, in RenderSettings settings, in CameraState camera)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        target.Bind(new Color4(
+            settings.Background.X,
+            settings.Background.Y,
+            settings.Background.Z,
+            settings.Background.W));
+
+        var context = _device.Context;
+        context.IASetInputLayout(_inputLayout);
+        context.VSSetShader(_vertexShader);
+        context.VSSetConstantBuffer(0, _constantBuffer);
+        context.PSSetShader(_pixelShader);
+        context.PSSetConstantBuffer(0, _constantBuffer);
+        context.PSSetSampler(0, _device.States.LinearWrap);
+        context.IASetPrimitiveTopology(Vortice.Direct3D.PrimitiveTopology.TriangleList);
+
+        var aspect = target.PixelHeight > 0 ? (float)target.PixelWidth / target.PixelHeight : 1f;
+        var viewProjection = camera.CreateViewMatrix() * camera.CreateProjectionMatrix(aspect);
+        var frame = new ModelConstants
+        {
+            WorldViewProjection = Matrix4x4.Transpose(viewProjection),
+            LightDirection = new Vector4(settings.LightDirection, 0f),
+            LightColor = new Vector4(settings.LightColor, 0f),
+            AmbientColor = new Vector4(settings.AmbientColor, 0f),
+            CameraPosition = new Vector4(camera.GetEyePosition(), 1f),
+        };
+
+        float opacity = Math.Clamp(settings.Opacity, 0f, 1f);
+        bool wireframe = settings.Mode == RenderMode.Wireframe;
+
+        foreach (var batch in _opaqueBatches)
+        {
+            DrawBatch(context, batch, settings, frame, wireframe, opacity, blendAdditive: false);
+        }
+
+        foreach (var batch in _maskedBatches)
+        {
+            DrawBatch(context, batch, settings, frame, wireframe, opacity, blendAdditive: false);
+        }
+
+        // 加法混合最后绘制，只读深度，避免互相遮挡。
+        context.OMSetDepthStencilState(_device.States.DepthReadOnly);
+        context.OMSetBlendState(_device.States.AdditiveBlend);
+        foreach (var batch in _additiveBatches)
+        {
+            DrawBatch(context, batch, settings, frame, wireframe, opacity, blendAdditive: true);
+        }
+
+        if (settings.WireframeOverlay && !wireframe)
+        {
+            context.RSSetState(settings.CullBackfaces
+                ? _device.States.WireframeCull
+                : _device.States.WireframeNoCull);
+            context.OMSetDepthStencilState(_device.States.DepthReadOnly);
+            context.OMSetBlendState(_device.States.OpaqueBlend);
+            var overlay = frame;
+            overlay.Options = new Vector4(0f, 1f, 1f, 0f);
+            overlay.AmbientColor = new Vector4(0.85f, 0.85f, 0.85f, 0f);
+            overlay.LightColor = Vector4.Zero;
+
+            foreach (var batch in _opaqueBatches)
+            {
+                DrawPrepared(context, batch, overlay);
+            }
+
+            foreach (var batch in _maskedBatches)
+            {
+                DrawPrepared(context, batch, overlay);
+            }
+        }
+
+        return target.Present();
+    }
+
+    private void DrawBatch(
+        ID3D11DeviceContext context,
+        MeshBatch batch,
+        in RenderSettings settings,
+        ModelConstants frame,
+        bool wireframe,
+        float opacity,
+        bool blendAdditive)
+    {
+        context.RSSetState(settings.CullBackfaces
+            ? (wireframe ? _device.States.WireframeCull : _device.States.SolidCull)
+            : (wireframe ? _device.States.WireframeNoCull : _device.States.SolidNoCull));
+
+        bool transparent = opacity < 0.999f;
+        context.OMSetBlendState(
+            blendAdditive ? _device.States.AdditiveBlend
+            : transparent ? _device.States.AlphaBlend
+            : _device.States.OpaqueBlend);
+        context.OMSetDepthStencilState(
+            blendAdditive || transparent || wireframe
+                ? _device.States.DepthReadOnly
+                : _device.States.DepthDefault);
+
+        bool useTexture = settings.Mode == RenderMode.TextureShaded && batch.TextureIndex >= 0;
+        bool flatShade = wireframe
+            || settings.Mode == RenderMode.FlatShaded
+            || (batch.FitsFlatShade && settings.Mode == RenderMode.TextureShaded);
+        float alphaTest = batch.Masked ? 0.5f : 0f;
+
+        frame.Options = new Vector4(useTexture ? 1f : 0f, flatShade ? 1f : 0f, opacity, alphaTest);
+        DrawPrepared(context, batch, frame);
+    }
+
+    private void DrawPrepared(
+        ID3D11DeviceContext context,
+        MeshBatch batch,
+        ModelConstants constants)
+    {
+        SkinBatch(batch);
+        context.UpdateSubresource(in constants, _constantBuffer);
+        context.UpdateSubresource(batch.SkinnedVertices, batch.VertexBuffer);
+        context.IASetVertexBuffer(0, batch.VertexBuffer, PackedVertex.SizeInBytes, 0);
+        context.IASetIndexBuffer(batch.IndexBuffer, Format.R32_UInt, 0);
+        var view = constants.Options.X > 0.5f && batch.TextureIndex >= 0
+            ? _textures[batch.TextureIndex]
+            : null;
+        context.PSSetShaderResource(0, view!);
+        context.DrawIndexed((uint)batch.IndexCount, 0, 0);
+    }
+
+    /// <summary>按当前骨骼矩阵把基础顶点变换到模型空间，写入可上传的顶点数组。</summary>
+    private void SkinBatch(MeshBatch batch)
+    {
+        var source = batch.SourceVertices;
+        var target = batch.SkinnedVertices;
+
+        for (int i = 0; i < source.Length; i++)
+        {
+            var vertex = source[i];
+            var matrix = (uint)vertex.BoneIndex < (uint)_boneMatrices.Length
+                ? _boneMatrices[vertex.BoneIndex]
+                : Matrix4x4.Identity;
+
+            var position = Vector3.Transform(vertex.Position, matrix);
+            var normal = Vector3.TransformNormal(vertex.Normal, matrix);
+            float lengthSquared = normal.LengthSquared();
+            if (lengthSquared > 1e-12f && float.IsFinite(lengthSquared))
+            {
+                normal /= MathF.Sqrt(lengthSquared);
+            }
+            else
+            {
+                normal = Vector3.UnitY;
+            }
+
+            // 蒙皮在 GoldSrc 坐标系完成，最后一次性转到 D3D 左手系。
+            target[i] = new PackedVertex(
+                TriangleDecoder.ToD3D(position),
+                TriangleDecoder.ToD3D(normal),
+                vertex.TexCoord);
+        }
+    }
+
+    private MeshBatch CreateBatch(DecodedMesh mesh, int textureIndex)
+    {
+        var texture = (uint)textureIndex < (uint)_document.Textures.Count
+            ? _document.Textures[textureIndex]
+            : null;
+
+        float scaleX = texture is { Width: > 0 } ? 1f / texture.Width : 1f;
+        float scaleY = texture is { Height: > 0 } ? 1f / texture.Height : 1f;
+
+        var source = mesh.Vertices;
+        var skinned = new PackedVertex[source.Length];
+        for (int i = 0; i < source.Length; i++)
+        {
+            var vertex = source[i];
+            skinned[i] = new PackedVertex(
+                TriangleDecoder.ToD3D(vertex.Position),
+                TriangleDecoder.ToD3D(vertex.Normal),
+                new Vector2(vertex.TexCoord.X * scaleX, vertex.TexCoord.Y * scaleY));
+        }
+
+        var device = _device.Device;
+        return new MeshBatch
+        {
+            SourceVertices = source,
+            SkinnedVertices = skinned,
+            VertexBuffer = device.CreateBuffer<PackedVertex>(skinned, BindFlags.VertexBuffer),
+            IndexBuffer = device.CreateBuffer<uint>(mesh.Indices, BindFlags.IndexBuffer),
+            IndexCount = mesh.Indices.Length,
+            TextureIndex = (uint)textureIndex < (uint)_textures.Length && _textures[textureIndex] is not null
+                ? textureIndex
+                : -1,
+            Masked = texture is not null && (texture.Flags & StudioTextureFlags.Masked) != 0,
+            FitsFlatShade = texture is not null && (texture.Flags & StudioTextureFlags.FlatShade) != 0,
+        };
+    }
+
+    private int ResolveTextureIndex(int skinRef)
+    {
+        if (_document.SkinFamilies.Count == 0)
+        {
+            return skinRef;
+        }
+
+        var family = _document.SkinFamilies[Math.Clamp(_skinIndex, 0, _document.SkinFamilies.Count - 1)];
+        if ((uint)skinRef >= (uint)family.TextureIndices.Count)
+        {
+            return skinRef;
+        }
+
+        int index = family.TextureIndices[skinRef];
+        return (uint)index < (uint)_document.Textures.Count ? index : -1;
+    }
+
+    private StudioTextureFlags GetTextureFlags(int textureIndex)
+        => (uint)textureIndex < (uint)_document.Textures.Count
+            ? _document.Textures[textureIndex].Flags
+            : StudioTextureFlags.None;
+
+    private ID3D11ShaderResourceView? TryCreateTextureView(StudioTexture texture)
+    {
+        try
+        {
+            return CreateTextureView(TextureConverter.Convert(texture));
+        }
+        catch (Exception)
+        {
+            // 单张纹理损坏不应阻止模型显示；对应网格回退为无纹理。
+            return null;
+        }
+    }
+
+    private ID3D11ShaderResourceView CreateTextureView(TextureImage image)
+    {
+        var description = new Texture2DDescription
+        {
+            Width = (uint)image.Width,
+            Height = (uint)image.Height,
+            MipLevels = 0,
+            ArraySize = 1,
+            Format = Format.B8G8R8A8_UNorm,
+            SampleDescription = new SampleDescription(1, 0),
+            Usage = ResourceUsage.Default,
+            BindFlags = BindFlags.ShaderResource | BindFlags.RenderTarget,
+            CPUAccessFlags = CpuAccessFlags.None,
+            MiscFlags = ResourceOptionFlags.GenerateMips,
+        };
+
+        using var texture = _device.Device.CreateTexture2D(description);
+        _device.Context.UpdateSubresource(image.Bgra32, texture, 0, (uint)image.Width * 4, 0);
+        var view = _device.Device.CreateShaderResourceView(texture);
+        _device.Context.GenerateMips(view);
+        return view;
+    }
+
+    private void ResetBoneMatrices()
+    {
+        Array.Fill(_boneMatrices, Matrix4x4.Identity);
+    }
+
+    private void ClearBatches()
+    {
+        DisposeBatches(_additiveBatches);
+        DisposeBatches(_maskedBatches);
+        DisposeBatches(_opaqueBatches);
+    }
+
+    private static void DisposeBatches(List<MeshBatch> batches)
+    {
+        foreach (var batch in batches)
+        {
+            batch.Dispose();
+        }
+
+        batches.Clear();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        ClearBatches();
+
+        foreach (var texture in _textures)
+        {
+            texture?.Dispose();
+        }
+
+        _constantBuffer.Dispose();
+        _inputLayout.Dispose();
+        _pixelShader.Dispose();
+        _vertexShader.Dispose();
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ModelConstants
+    {
+        public Matrix4x4 WorldViewProjection;
+        public Vector4 LightDirection;
+        public Vector4 LightColor;
+        public Vector4 AmbientColor;
+        public Vector4 Options;
+        public Vector4 CameraPosition;
+    }
+
+    private sealed class MeshBatch : IDisposable
+    {
+        public required ModelVertex[] SourceVertices { get; init; }
+
+        public required PackedVertex[] SkinnedVertices { get; init; }
+
+        public required ID3D11Buffer VertexBuffer { get; init; }
+
+        public required ID3D11Buffer IndexBuffer { get; init; }
+
+        public required int IndexCount { get; init; }
+
+        public required int TextureIndex { get; init; }
+
+        public required bool Masked { get; init; }
+
+        public required bool FitsFlatShade { get; init; }
+
+        public int TriangleCount => IndexCount / 3;
+
+        public void Dispose()
+        {
+            IndexBuffer.Dispose();
+            VertexBuffer.Dispose();
+        }
+    }
+}

@@ -9,6 +9,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/HalfLifeModelViewer.Core.Tests/HalfLifeModelViewer.Core.Tests.csproj" />
+    <Project Path="tests/HalfLifeModelViewer.Rendering.Tests/HalfLifeModelViewer.Rendering.Tests.csproj" />
   </Folder>
   <Project Path="HalfLifeModelViewer-Next/HalfLifeModelViewer-Next.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
