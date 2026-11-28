@@ -1,0 +1,17 @@
+<Solution>
+  <Configurations>
+    <Platform Name="ARM64" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/HalfLifeModelViewer.Core/HalfLifeModelViewer.Core.csproj" />
+    <Project Path="src/HalfLifeModelViewer.Rendering/HalfLifeModelViewer.Rendering.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HalfLifeModelViewer.Core.Tests/HalfLifeModelViewer.Core.Tests.csproj" />
+  </Folder>
+  <Project Path="HalfLifeModelViewer-Next/HalfLifeModelViewer-Next.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+</Solution>

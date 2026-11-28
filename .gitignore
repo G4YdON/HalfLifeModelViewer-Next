@@ -58,3 +58,12 @@ $RECYCLE.BIN/
 # Windows shortcuts
 *.lnk
 
+# ---> .NET
+bin/
+obj/
+artifacts/
+TestResults/
+.vs/
+*.user
+*.suo
+
