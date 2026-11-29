@@ -131,6 +131,21 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // 先切换到相邻标签，再释放即将关闭的视图：交换链释放后会先显示一帧
+        // 空白背景，若此时仍停留在该标签上就会闪烁。
+        var tabs = Tabs.TabItems.OfType<TabViewItem>().ToList();
+        if (ReferenceEquals(Tabs.SelectedItem, item) && tabs.Count > 1)
+        {
+            int index = tabs.IndexOf(item);
+            Tabs.SelectedItem = index + 1 < tabs.Count ? tabs[index + 1] : tabs[index - 1];
+        }
+        else if (tabs.Count == 1)
+        {
+            // 关闭最后一个标签时先切到占位区，同样避免空白帧。
+            DropPlaceholder.Visibility = Visibility.Visible;
+            Tabs.Visibility = Visibility.Collapsed;
+        }
+
         if (item.Content is DocumentView view)
         {
             view.StatisticsUpdated -= OnStatisticsUpdated;
