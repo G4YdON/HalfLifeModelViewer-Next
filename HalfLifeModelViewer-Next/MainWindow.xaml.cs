@@ -352,6 +352,9 @@ public sealed partial class MainWindow : Window
         }
 
         // 使用 Windows 原生拖放提示（"+ Copy"），不自定义 Caption。
+        // 标记已处理：拖放事件会向父级冒泡，侧边栏与占位区都绑定了同一处理器，
+        // 不拦截会让一次拖放重复打开多个标签页。
+        e.Handled = true;
         e.AcceptedOperation = DataPackageOperation.Copy;
     }
 
@@ -362,6 +365,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        e.Handled = true;
         var items = await e.DataView.GetStorageItemsAsync();
         foreach (var file in items.OfType<StorageFile>())
         {

@@ -275,6 +275,9 @@ public sealed partial class DocumentView : UserControl
         }
 
         // 原生 Windows 拖放提示（"+ Copy"）。
+        // 标记已处理：信息面板、三维视图与外层 Grid 都绑定了同一处理器，
+        // 不拦截会让一次拖放沿冒泡路径重复触发。
+        e.Handled = true;
         e.AcceptedOperation = DataPackageOperation.Copy;
     }
 
@@ -285,6 +288,7 @@ public sealed partial class DocumentView : UserControl
             return;
         }
 
+        e.Handled = true;
         var items = await e.DataView.GetStorageItemsAsync();
         var paths = items.OfType<StorageFile>()
             .Where(f => string.Equals(f.FileType, ".mdl", StringComparison.OrdinalIgnoreCase))
