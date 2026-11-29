@@ -102,7 +102,11 @@
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1">
+        <Grid
+            Grid.Row="1"
+            AllowDrop="True"
+            DragOver="OnRootDragOver"
+            Drop="OnRootDrop">
             <!-- 列宽固定并随 IsPaneOpen 同步切换：Auto 列在窗格收起后不会回缩，
                  会留下 OpenPaneLength 与 CompactPaneLength 之间的空白。 -->
             <Grid.ColumnDefinitions>

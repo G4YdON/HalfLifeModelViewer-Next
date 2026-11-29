@@ -261,11 +261,10 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // 标记为已处理，阻止冒泡到外层 Root 重复触发。
+        // 使用 Windows 原生拖放提示（"+ 复制"），不自定义 Caption。
+        // Handled 阻止冒泡到其它绑定元素重复处理。
         e.Handled = true;
         e.AcceptedOperation = DataPackageOperation.Copy;
-        e.DragUIOverride.IsCaptionVisible = true;
-        e.DragUIOverride.Caption = "打开模型";
     }
 
     private async void OnRootDrop(object sender, DragEventArgs e)
