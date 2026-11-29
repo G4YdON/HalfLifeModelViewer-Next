@@ -23,16 +23,23 @@ internal static class InspectorFormat
     public static string Duration(int frameCount, float fps) =>
         fps > 0f ? $"{frameCount / fps:0.###} s" : "—";
 
+    /// <summary>GoldSrc 索引式写法：$attachment 索引 "骨骼名" x y z。</summary>
     public static string AttachmentQc(StudioAttachment a)
     {
         string bone = a.Bone?.Name ?? a.BoneIndex.ToString(CultureInfo.InvariantCulture);
-        return $"attachment {a.Name} {bone} {Vector(a.Origin)}";
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"$attachment {a.Index} \"{bone}\" {a.Origin.X:0.000000} {a.Origin.Y:0.000000} {a.Origin.Z:0.000000}");
     }
 
+    /// <summary>GoldSrc 写法：$hitbox 组号 "骨骼名" 最小点 最大点。</summary>
     public static string HitboxQc(StudioHitbox h)
     {
         string bone = h.Bone?.Name ?? h.BoneIndex.ToString(CultureInfo.InvariantCulture);
-        return $"hitbox {bone} {h.Group} {Vector(h.Min)} {Vector(h.Max)}";
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"$hitbox {h.Group} \"{bone}\" {h.Min.X:0.000000} {h.Min.Y:0.000000} {h.Min.Z:0.000000}"
+                + $" {h.Max.X:0.000000} {h.Max.Y:0.000000} {h.Max.Z:0.000000}");
     }
 
     /// <summary>把 StudioMotionFlags 的轴位展开为 X / Y / Z / XR / YR / ZR。</summary>

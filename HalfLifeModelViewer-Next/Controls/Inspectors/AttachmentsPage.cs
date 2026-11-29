@@ -1,8 +1,10 @@
+using System.Globalization;
+using HalfLifeModelViewer.Rendering;
 using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
-/// <summary>Attachment列表：Name、Bone、Origin、向量与 QC 串。</summary>
+/// <summary>Attachment列表：Index、Type、Bone、Origin、向量与 QC 串。</summary>
 internal sealed class AttachmentsPage : InspectorPageBase
 {
     private ComboBox? _attachments;
@@ -18,6 +20,9 @@ internal sealed class AttachmentsPage : InspectorPageBase
             return;
         }
 
+        AddCheck("Show Attachments", Scene?.Settings.ShowAttachments ?? false,
+            v => Write(s => s with { ShowAttachments = v }));
+
         var attachments = Tab.Document.Attachments;
         if (attachments.Count == 0)
         {
@@ -27,9 +32,9 @@ internal sealed class AttachmentsPage : InspectorPageBase
 
         _attachments = AddCombo("Attachment", combo =>
         {
-            foreach (var attachment in attachments)
+            for (int i = 0; i < attachments.Count; i++)
             {
-                combo.Items.Add(attachment.Name);
+                combo.Items.Add($"Attachment {i.ToString(CultureInfo.InvariantCulture)}");
             }
             combo.SelectedIndex = 0;
             combo.SelectionChanged += (_, _) => ShowAttachment();
@@ -53,7 +58,7 @@ internal sealed class AttachmentsPage : InspectorPageBase
         }
 
         AddSection("Properties");
-        AddRow("Name", attachment.Name);
+        AddRow("Index", attachment.Index.ToString(CultureInfo.InvariantCulture));
         AddRow("Type", attachment.Type.ToString());
         AddRow("Bone", attachment.Bone?.Name ?? attachment.BoneIndex.ToString());
         AddRow("Origin", InspectorFormat.Vector(attachment.Origin));
@@ -63,5 +68,13 @@ internal sealed class AttachmentsPage : InspectorPageBase
 
         AddSection("QC");
         AddRow("QC String", InspectorFormat.AttachmentQc(attachment));
+    }
+
+    private void Write(Func<RenderSettings, RenderSettings> update)
+    {
+        if (!Updating && Scene is not null)
+        {
+            Scene.Settings = update(Scene.Settings);
+        }
     }
 }

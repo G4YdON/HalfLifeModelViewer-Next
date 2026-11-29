@@ -1,5 +1,6 @@
 using System.Globalization;
 using HalfLifeModelViewer.Core.Mdl;
+using HalfLifeModelViewer.Rendering;
 using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
@@ -20,6 +21,9 @@ internal sealed class BonesPage : InspectorPageBase
             AddRow("Status", "No model open");
             return;
         }
+
+        AddCheck("Show Bones", Scene?.Settings.ShowBones ?? false,
+            v => Write(s => s with { ShowBones = v }));
 
         var bones = Tab.Document.Bones;
         if (bones.Count == 0)
@@ -69,6 +73,14 @@ internal sealed class BonesPage : InspectorPageBase
                 ? $"#{c.Index} ({InspectorFormat.MotionAxes(c.Type)})"
                 : "None";
             AddRow(Axes[i], $"Value {bone.Values[i]:0.###} · Scale {bone.Scales[i]:0.###} · Controller {controller}");
+        }
+    }
+
+    private void Write(Func<RenderSettings, RenderSettings> update)
+    {
+        if (!Updating && Scene is not null)
+        {
+            Scene.Settings = update(Scene.Settings);
         }
     }
 }

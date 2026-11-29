@@ -1,3 +1,4 @@
+using HalfLifeModelViewer.Rendering;
 using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
@@ -17,6 +18,9 @@ internal sealed class HitboxesPage : InspectorPageBase
             AddRow("Status", "No model open");
             return;
         }
+
+        AddCheck("Show Hitboxes", Scene?.Settings.ShowHitboxes ?? false,
+            v => Write(s => s with { ShowHitboxes = v }));
 
         var hitboxes = Tab.Document.Hitboxes;
         if (hitboxes.Count == 0)
@@ -61,5 +65,13 @@ internal sealed class HitboxesPage : InspectorPageBase
 
         AddSection("QC");
         AddRow("QC String", InspectorFormat.HitboxQc(hitbox));
+    }
+
+    private void Write(Func<RenderSettings, RenderSettings> update)
+    {
+        if (!Updating && Scene is not null)
+        {
+            Scene.Settings = update(Scene.Settings);
+        }
     }
 }
