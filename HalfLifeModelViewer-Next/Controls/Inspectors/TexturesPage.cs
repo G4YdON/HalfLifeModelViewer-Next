@@ -362,7 +362,6 @@ internal sealed class TexturesPage : InspectorPageBase
             VerticalScrollMode = ScrollMode.Enabled,
         };
         scroll.SizeChanged += OnPreviewSizeChanged;
-        ToolTipService.SetToolTip(scroll, "Mouse wheel: zoom at cursor · Drag: pan");
 
         Root.Children.Add(new Border
         {
