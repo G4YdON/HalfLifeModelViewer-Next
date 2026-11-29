@@ -4,6 +4,7 @@ using HalfLifeModelViewer_Next.Controls;
 using HalfLifeModelViewer_Next.Models;
 using HalfLifeModelViewer_Next.Services;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.ApplicationModel.DataTransfer;
@@ -46,6 +47,18 @@ public sealed partial class MainWindow : Window
 
     private DocumentView? ActiveView => (Tabs.SelectedItem as TabViewItem)?.Content as DocumentView;
 
+    /// <summary>
+    /// 标签标题：默认模板中标题比关闭按钮高约 4px，加上下移偏移后，
+    /// 标题与关闭按钮共用同一垂直中心，并与选中标签的可见背景居中。
+    /// </summary>
+    private static TextBlock CreateTabHeader(string title) => new()
+    {
+        Text = title,
+        VerticalAlignment = VerticalAlignment.Center,
+        TextTrimming = TextTrimming.CharacterEllipsis,
+        Margin = new Thickness(0, 2.5, 0, 0),
+    };
+
     /// <summary>顶部栏显示当前活动标签的模型完整路径；无模型时清空。</summary>
     private void UpdateFilePath()
         => FilePathText.Text = ActiveView?.Tab?.SourcePath ?? string.Empty;
@@ -71,7 +84,7 @@ public sealed partial class MainWindow : Window
 
             var item = new TabViewItem
             {
-                Header = tab.Title,
+                Header = CreateTabHeader(tab.Title),
                 Content = view,
                 IsClosable = true,
                 // TabViewItem 默认垂直对齐为 Top，内容会按自身高度停在顶部，
@@ -79,6 +92,8 @@ public sealed partial class MainWindow : Window
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 VerticalContentAlignment = VerticalAlignment.Stretch,
             };
+            // 标题改为自定义元素后 TabItem 自身不再有名称，补回无障碍名称。
+            AutomationProperties.SetName(item, tab.Title);
 
             Tabs.TabItems.Add(item);
             Tabs.SelectedItem = item;
@@ -225,13 +240,14 @@ public sealed partial class MainWindow : Window
 
         var item = new TabViewItem
         {
-            Header = "Settings",
+            Header = CreateTabHeader("Settings"),
             Content = view,
             Tag = SettingsTabTag,
             IsClosable = true,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
         };
+        AutomationProperties.SetName(item, "Settings");
 
         _settingsTab = item;
         Tabs.TabItems.Add(item);
