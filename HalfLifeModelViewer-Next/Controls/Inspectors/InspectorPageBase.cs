@@ -19,6 +19,8 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
     {
         Root = new StackPanel { Padding = new Thickness(12, 10, 12, 12), Spacing = 4 };
         Content = Root;
+        HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        VerticalContentAlignment = VerticalAlignment.Stretch;
     }
 
     public virtual void Bind(DocumentTab tab, SceneView scene)
@@ -52,13 +54,15 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
     {
         var grid = new Grid { ColumnSpacing = 8 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        // 值列使用星号宽度，使长文本按卡片实际宽度换行而不是撑宽面板。
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         grid.Children.Add(new TextBlock
         {
             Text = label,
             FontSize = 12,
             Opacity = 0.65,
+            TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center,
         });
 

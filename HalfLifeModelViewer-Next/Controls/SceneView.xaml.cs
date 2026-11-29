@@ -52,8 +52,11 @@ public sealed partial class SceneView : UserControl
 
     private TimeSpan _fpsWindowStart;
     private TimeSpan _lastFrameTime;
+    private TimeSpan _lastPresentedTime;
     private int _framesInWindow;
     private float _framesPerSecond;
+    private int _sampleCount = 4;
+    private int _frameRateLimit;
 
     public SceneView()
     {
@@ -70,8 +73,23 @@ public sealed partial class SceneView : UserControl
         InputSurface.PointerWheelChanged += OnPointerWheelChanged;
     }
 
-    /// <summary>多重采样数；改变后需重新加载视图。</summary>
-    public int SampleCount { get; set; } = 4;
+    /// <summary>
+    /// 应用全局显示选项。抗锯齿变化会重建交换链；帧率上限在渲染循环中限制绘制频率。
+    /// 视图尚未初始化时只记录数值，初始化时使用。
+    /// </summary>
+    public void ApplyDisplaySettings(int sampleCount, int frameRateLimit)
+    {
+        int sanitizedSampleCount = sampleCount is 2 or 4 or 8 ? sampleCount : 1;
+        bool recreate = sanitizedSampleCount != _sampleCount;
+
+        _sampleCount = sanitizedSampleCount;
+        _frameRateLimit = Math.Max(0, frameRateLimit);
+
+        if (recreate && _isInitialized)
+        {
+            RecreateSwapChain();
+        }
+    }
 
     /// <summary>
     /// 垂直同步。合成交换链由 XAML 合成器按刷新率节奏呈现，
@@ -375,6 +393,7 @@ public sealed partial class SceneView : UserControl
         _clock.Restart();
         _fpsWindowStart = _clock.Elapsed;
         _lastFrameTime = _clock.Elapsed;
+        _lastPresentedTime = _lastFrameTime;
         _framesInWindow = 0;
         CompositionTarget.Rendering += OnRendering;
         _isRendering = true;
@@ -387,11 +406,37 @@ public sealed partial class SceneView : UserControl
         var device = GraphicsService.Current.Device;
 
         var (pixelWidth, pixelHeight) = GetPixelSize();
-        _target = SwapChainTarget.Create(device, pixelWidth, pixelHeight, SampleCount);
+        _target = SwapChainTarget.Create(device, pixelWidth, pixelHeight, _sampleCount);
         BindToPanel(_target);
         _target.SetCompositionScale(Panel.CompositionScaleX, Panel.CompositionScaleY);
         CreateSceneRenderer();
         _isInitialized = true;
+    }
+
+    /// <summary>抗锯齿设置变化后重建交换链与渲染目标，渲染资源本身保持不变。</summary>
+    private void RecreateSwapChain()
+    {
+        if (_target is null)
+        {
+            return;
+        }
+
+        try
+        {
+            GetPanelNative().SetSwapChain(0);
+        }
+        catch (Exception)
+        {
+            // 解绑失败时旧交换链仍会被释放，忽略即可。
+        }
+
+        _target.Dispose();
+        _target = null;
+
+        var (pixelWidth, pixelHeight) = GetPixelSize();
+        _target = SwapChainTarget.Create(GraphicsService.Current.Device, pixelWidth, pixelHeight, _sampleCount);
+        BindToPanel(_target);
+        _target.SetCompositionScale(Panel.CompositionScaleX, Panel.CompositionScaleY);
     }
 
     /// <summary>按是否加载文档选择模型渲染器或冒烟场景。</summary>
@@ -580,8 +625,19 @@ public sealed partial class SceneView : UserControl
         }
 
         var now = _clock.Elapsed;
+        if (_frameRateLimit > 0)
+        {
+            var minInterval = TimeSpan.FromSeconds(1.0 / _frameRateLimit);
+            if (now - _lastPresentedTime < minInterval)
+            {
+                // 跳过本帧绘制；不更新 _lastFrameTime，让播放时长在下一帧累积。
+                return;
+            }
+        }
+
         var elapsed = now - _lastFrameTime;
         _lastFrameTime = now;
+        _lastPresentedTime = now;
 
         AdvancePlayback(elapsed);
 

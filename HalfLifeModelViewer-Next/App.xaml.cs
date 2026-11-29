@@ -37,10 +37,14 @@ namespace HalfLifeModelViewer_Next
         {
             InitializeComponent();
             Options = CommandLineOptions.Parse(Environment.GetCommandLineArgs().Skip(1));
+            Settings = SettingsService.Load();
         }
 
         /// <summary>当前进程的启动参数。</summary>
         public static CommandLineOptions Options { get; private set; } = CommandLineOptions.Empty;
+
+        /// <summary>当前生效的全局选项；由设置页写入并通过 SettingsService 持久化。</summary>
+        public static AppSettings Settings { get; internal set; } = AppSettings.Default;
 
         /// <summary>
         /// Invoked when the application is launched.

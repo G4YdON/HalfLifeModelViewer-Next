@@ -186,8 +186,8 @@ internal sealed class BodyPartsPage : InspectorPageBase
     {
         var grid = new Grid { ColumnSpacing = 8 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.Children.Add(new TextBlock { Text = label, FontSize = 12, Opacity = 0.65 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.Children.Add(new TextBlock { Text = label, FontSize = 12, Opacity = 0.65, TextWrapping = TextWrapping.Wrap });
         var valueText = new TextBlock { Text = value, FontSize = 12, TextWrapping = TextWrapping.Wrap };
         Grid.SetColumn(valueText, 1);
         grid.Children.Add(valueText);

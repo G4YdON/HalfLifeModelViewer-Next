@@ -1,0 +1,20 @@
+namespace HalfLifeModelViewer_Next.Services;
+
+/// <summary>用户可配置的全局选项；保存到程序目录下的 settings.json。</summary>
+public sealed record AppSettings
+{
+    /// <summary>多重采样数：1 表示关闭抗锯齿，可选 2、4、8。</summary>
+    public int SampleCount { get; init; } = 4;
+
+    /// <summary>渲染帧率上限；0 表示不限制，跟随显示器刷新率。</summary>
+    public int FrameRateLimit { get; init; }
+
+    public static AppSettings Default => new();
+
+    /// <summary>把读完或待保存的值收敛到受支持的取值，避免非法配置进入渲染层。</summary>
+    public AppSettings Sanitized() => this with
+    {
+        SampleCount = SampleCount is 2 or 4 or 8 ? SampleCount : 1,
+        FrameRateLimit = FrameRateLimit <= 0 ? 0 : Math.Clamp(FrameRateLimit, 10, 1000),
+    };
+}

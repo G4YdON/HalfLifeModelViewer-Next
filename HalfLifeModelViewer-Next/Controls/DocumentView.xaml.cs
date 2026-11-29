@@ -1,6 +1,7 @@
 using System.IO;
 using HalfLifeModelViewer_Next.Controls.Inspectors;
 using HalfLifeModelViewer_Next.Models;
+using HalfLifeModelViewer_Next.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -61,6 +62,13 @@ public sealed partial class DocumentView : UserControl
         FrameSlider.IsEnabled = false;
         ShowInspector(_page);
         UpdateFrameDisplay();
+    }
+
+    /// <summary>应用全局显示选项（抗锯齿、帧率上限）到本标签的三维视图。</summary>
+    public void ApplySettings(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        Scene.ApplyDisplaySettings(settings.SampleCount, settings.FrameRateLimit);
     }
 
     /// <summary>切换侧边面板的页；页面实例按需创建并缓存。</summary>

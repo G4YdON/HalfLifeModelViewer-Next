@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="HalfLifeModelViewer_Next.Controls.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <ScrollViewer>
+        <StackPanel
+            MaxWidth="640"
+            Padding="24,20"
+            HorizontalAlignment="Left"
+            Spacing="4">
+            <TextBlock
+                Margin="0,0,0,8"
+                FontSize="20"
+                FontWeight="SemiBold"
+                Text="Settings" />
+
+            <TextBlock
+                Margin="0,8,0,0"
+                FontSize="14"
+                FontWeight="SemiBold"
+                Text="Rendering" />
+
+            <TextBlock
+                Margin="0,8,0,2"
+                FontSize="12"
+                Opacity="0.65"
+                Text="Anti-aliasing"
+                TextWrapping="Wrap" />
+            <ComboBox
+                x:Name="SampleCountCombo"
+                MinWidth="260"
+                HorizontalAlignment="Left" />
+
+            <TextBlock
+                Margin="0,10,0,2"
+                FontSize="12"
+                Opacity="0.65"
+                Text="Frame rate limit"
+                TextWrapping="Wrap" />
+            <ComboBox
+                x:Name="FrameRateCombo"
+                MinWidth="260"
+                HorizontalAlignment="Left" />
+
+            <TextBlock
+                Margin="0,16,0,0"
+                FontSize="12"
+                Opacity="0.55"
+                Text="Settings are stored in settings.json next to the program."
+                TextWrapping="Wrap" />
+
+            <StackPanel
+                Margin="0,24,0,0"
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button
+                    MinWidth="88"
+                    Click="OnCancelClick"
+                    Content="Cancel" />
+                <Button
+                    MinWidth="88"
+                    Click="OnApplyClick"
+                    Content="Apply" />
+                <Button
+                    MinWidth="88"
+                    Click="OnOkClick"
+                    Content="OK" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

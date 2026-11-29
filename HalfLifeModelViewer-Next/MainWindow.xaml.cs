@@ -2,6 +2,7 @@ using System.IO;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer_Next.Controls;
 using HalfLifeModelViewer_Next.Models;
+using HalfLifeModelViewer_Next.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -18,6 +19,10 @@ namespace HalfLifeModelViewer_Next;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+    private const string SettingsTabTag = "settings";
+
+    private TabViewItem? _settingsTab;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -60,6 +65,7 @@ public sealed partial class MainWindow : Window
 
             var view = new DocumentView();
             view.Load(tab);
+            view.ApplySettings(App.Settings);
             view.StatisticsUpdated += OnStatisticsUpdated;
             view.FilesDropped += OnViewFilesDropped;
 
@@ -119,6 +125,12 @@ public sealed partial class MainWindow : Window
 
     private void CloseTab(TabViewItem item)
     {
+        if (ReferenceEquals(item, _settingsTab))
+        {
+            CloseSettingsTab();
+            return;
+        }
+
         if (item.Content is DocumentView view)
         {
             view.StatisticsUpdated -= OnStatisticsUpdated;
@@ -167,6 +179,10 @@ public sealed partial class MainWindow : Window
         {
             StatusText.Text = Describe(tab);
         }
+        else if (Tabs.SelectedItem is TabViewItem { Tag: string tag } && tag == SettingsTabTag)
+        {
+            StatusText.Text = "Settings";
+        }
     }
 
     private async void OnOpenClick(object sender, RoutedEventArgs e) => await OpenViaPickerAsync();
@@ -190,6 +206,91 @@ public sealed partial class MainWindow : Window
         {
             StatusText.Text = $"Screenshot failed: {ex.Message}";
         }
+    }
+
+    private void OnSettingsTapped(object sender, TappedRoutedEventArgs e)
+        => ShowSettingsTab();
+
+    /// <summary>设置标签页唯一：已存在时只切换到它。</summary>
+    private void ShowSettingsTab()
+    {
+        if (_settingsTab is not null && Tabs.TabItems.Contains(_settingsTab))
+        {
+            Tabs.SelectedItem = _settingsTab;
+            return;
+        }
+
+        var view = new SettingsView(App.Settings, ApplyAppSettings);
+        view.CloseRequested += (_, _) => CloseSettingsTab();
+
+        var item = new TabViewItem
+        {
+            Header = "Settings",
+            Content = view,
+            Tag = SettingsTabTag,
+            IsClosable = true,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+        };
+
+        _settingsTab = item;
+        Tabs.TabItems.Add(item);
+        Tabs.SelectedItem = item;
+
+        UpdateContentVisibility();
+        UpdateFilePath();
+        StatusText.Text = "Settings";
+    }
+
+    private void CloseSettingsTab()
+    {
+        if (_settingsTab is null)
+        {
+            return;
+        }
+
+        var item = _settingsTab;
+        _settingsTab = null;
+        Tabs.TabItems.Remove(item);
+
+        UpdateContentVisibility();
+        UpdateFilePath();
+        if (Tabs.TabItems.Count == 0)
+        {
+            StatusText.Text = "All tabs closed.";
+        }
+    }
+
+    /// <summary>保存并应用设置；保存失败返回 false，但内存中的设置仍然生效。</summary>
+    private bool ApplyAppSettings(AppSettings settings)
+    {
+        App.Settings = settings;
+
+        bool saved = true;
+        try
+        {
+            SettingsService.Save(settings);
+        }
+        catch (Exception ex)
+        {
+            saved = false;
+            StatusText.Text = $"Failed to save settings: {ex.Message}";
+        }
+
+        foreach (var item in Tabs.TabItems.OfType<TabViewItem>())
+        {
+            if (item.Content is DocumentView view)
+            {
+                view.ApplySettings(settings);
+            }
+        }
+
+        if (saved)
+        {
+            StatusText.Text = $"Settings saved to {SettingsService.FilePath}";
+        }
+
+        return saved;
     }
 
     private void OnAboutTapped(object sender, TappedRoutedEventArgs e)
