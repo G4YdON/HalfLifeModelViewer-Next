@@ -31,6 +31,8 @@ public sealed partial class SceneView : UserControl
     private StudioModelDocument? _document;
     private TextureImage? _backgroundImage;
     private RenderSettings _settings = RenderSettings.CreateDefault();
+    private int _topColor;
+    private int _bottomColor;
     private CameraState _camera = CameraState.CreateDefault();
     private CameraState _defaultCamera = CameraState.CreateDefault();
 
@@ -277,8 +279,8 @@ public sealed partial class SceneView : UserControl
     }
 
     /// <summary>
-    /// 编辑命令改变模型后，按影响范围刷新渲染资源。几何与纹理标志都体现在批次里，
-    /// 所以统一重建批次。皮肤与身体部件选择保留在渲染器中，不受影响。
+    /// 编辑命令改变模型后，按影响范围刷新渲染资源。纹理变化时像素（遮罩透明）与批次分类
+    /// （铬面、加法、遮罩）都会变，所以先重传纹理再重建批次。皮肤与身体部件选择不受影响。
     /// </summary>
     public void RefreshDocument(ModelChangeKind kind)
     {
@@ -287,11 +289,27 @@ public sealed partial class SceneView : UserControl
             return;
         }
 
+        if ((kind & ModelChangeKind.Textures) != 0)
+        {
+            _modelRenderer.ReloadTextures();
+        }
+
         if ((kind & (ModelChangeKind.Geometry | ModelChangeKind.Textures)) != 0)
         {
             _modelRenderer.RebuildGeometry();
         }
     }
+
+    /// <summary>按玩家颜色重映射模型纹理，实时预览多人游戏中的上下颜色；只影响本标签的视图。</summary>
+    public void SetColormap(int topColor, int bottomColor)
+    {
+        _topColor = topColor;
+        _bottomColor = bottomColor;
+        _modelRenderer?.SetColormap(topColor, bottomColor);
+    }
+
+    /// <summary>当前玩家颜色，供信息页回填。</summary>
+    public (int TopColor, int BottomColor) Colormap => (_topColor, _bottomColor);
 
     /// <summary>把相机恢复到默认轨道视角。</summary>
     public void ResetCamera() => _camera = _defaultCamera;
@@ -517,6 +535,7 @@ public sealed partial class SceneView : UserControl
             _modelRenderer = new SceneRenderer(device, _document);
             _helpers = new SceneHelperRenderer(device, _document);
             _helpers.SetBackgroundImage(_backgroundImage);
+            _modelRenderer.SetColormap(_topColor, _bottomColor);
             ApplyPose(force: true);
             return;
         }

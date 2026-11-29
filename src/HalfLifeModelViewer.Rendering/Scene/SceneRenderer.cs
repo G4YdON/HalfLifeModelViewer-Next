@@ -38,6 +38,8 @@ public sealed class SceneRenderer : IDisposable
     private readonly Matrix4x4[] _boneMatrices;
 
     private int _skinIndex;
+    private int _topColor;
+    private int _bottomColor;
     private Vector3 _modelOffset;
     private bool _disposed;
 
@@ -77,6 +79,34 @@ public sealed class SceneRenderer : IDisposable
     public int TriangleCount { get; private set; }
 
     public StudioModelDocument Document => _document;
+
+    /// <summary>
+    /// 按玩家颜色重映射全部纹理：调色板索引在 <paramref name="topColor"/> 与 <paramref name="bottomColor"/>
+    /// 之间的颜色做线性渐变。两者为 0 时恢复原调色板。
+    /// </summary>
+    public void SetColormap(int topColor, int bottomColor)
+    {
+        if (topColor == _topColor && bottomColor == _bottomColor)
+        {
+            return;
+        }
+
+        _topColor = topColor;
+        _bottomColor = bottomColor;
+        ReloadTextures();
+    }
+
+    /// <summary>重新上传全部纹理；纹理像素或标志变化后调用。</summary>
+    public void ReloadTextures()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        for (int i = 0; i < _textures.Length && i < _document.Textures.Count; i++)
+        {
+            _textures[i]?.Dispose();
+            _textures[i] = TryCreateTextureView(_document.Textures[i]);
+        }
+    }
 
     /// <summary>按当前身体部件选择重建几何；顶点、法线或网格数据变化后调用。</summary>
     public void RebuildGeometry()
@@ -494,7 +524,7 @@ public sealed class SceneRenderer : IDisposable
     {
         try
         {
-            return CreateTextureView(TextureConverter.Convert(texture));
+            return CreateTextureView(TextureConverter.Convert(texture, _topColor, _bottomColor));
         }
         catch (Exception)
         {
