@@ -99,17 +99,10 @@
             </StackPanel>
         </Grid>
 
-        <Grid Grid.Row="1">
-            <!-- 列宽固定并随 IsPaneOpen 同步切换：Auto 列在窗格收起后不会回缩，
-                 会留下 OpenPaneLength 与 CompactPaneLength 之间的空白。 -->
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="PaneColumn" Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <NavigationView
-                x:Name="Sections"
-                PaneDisplayMode="LeftCompact"
+        <NavigationView
+            x:Name="Sections"
+            Grid.Row="1"
+            PaneDisplayMode="LeftCompact"
                 IsPaneOpen="True"
                 IsPaneToggleButtonVisible="True"
                 IsBackButtonVisible="Collapsed"
@@ -176,38 +169,38 @@
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                 </NavigationView.FooterMenuItems>
+                <NavigationView.Content>
+                    <Grid x:Name="ContentHost">
+                        <!-- 无模型时的空白占位区：实际可命中测试，拖入 .mdl 文件即可打开。 -->
+                        <Grid
+                            x:Name="DropPlaceholder"
+                            AllowDrop="True"
+                            DragOver="OnPlaceholderDragOver"
+                            Drop="OnPlaceholderDrop"
+                            Background="Transparent">
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontSize="16"
+                                Opacity="0.5"
+                                Text="拖入 .mdl 文件打开" />
+                        </Grid>
+
+                        <TabView
+                            x:Name="Tabs"
+                            VerticalAlignment="Stretch"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch"
+                            AddTabButtonClick="OnAddTabClick"
+                            CloseButtonOverlayMode="OnPointerOver"
+                            IsAddTabButtonVisible="True"
+                            SelectionChanged="OnTabSelectionChanged"
+                            TabCloseRequested="OnTabCloseRequested"
+                            TabWidthMode="SizeToContent" />
+                    </Grid>
+                </NavigationView.Content>
             </NavigationView>
-
-            <!-- 无模型时的空白占位区：实际可命中测试，拖入 .mdl 文件即可打开。 -->
-            <Grid
-                x:Name="DropPlaceholder"
-                Grid.Column="1"
-                AllowDrop="True"
-                DragOver="OnPlaceholderDragOver"
-                Drop="OnPlaceholderDrop"
-                Background="Transparent">
-                <TextBlock
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    FontSize="16"
-                    Opacity="0.5"
-                    Text="拖入 .mdl 文件打开" />
-            </Grid>
-
-            <TabView
-                x:Name="Tabs"
-                Grid.Column="1"
-                VerticalAlignment="Stretch"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Stretch"
-                VerticalContentAlignment="Stretch"
-                AddTabButtonClick="OnAddTabClick"
-                CloseButtonOverlayMode="OnPointerOver"
-                IsAddTabButtonVisible="True"
-                SelectionChanged="OnTabSelectionChanged"
-                TabCloseRequested="OnTabCloseRequested"
-                TabWidthMode="SizeToContent" />
-        </Grid>
 
         <Border
             Grid.Row="2"

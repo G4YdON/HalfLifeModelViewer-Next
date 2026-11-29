@@ -26,14 +26,6 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
 
-        // LeftCompact 收起时 NavigationView 自身仍占 OpenPaneLength（176），图标条只占
-        // CompactPaneLength（48），右侧留下空白。用负右边距抵消这段空白，使 Auto 列
-        // 回缩到图标条宽度，同时不裁剪图标。
-        Sections.RegisterPropertyChangedCallback(NavigationView.IsPaneOpenProperty, (_, _) =>
-            Sections.Margin = Sections.IsPaneOpen
-                ? new Thickness(0)
-                : new Thickness(0, 0, -128, 0));
-
         // 显式选中默认页，避免 NavigationView 在绑定前选中第一个可用项。
         Sections.SelectedItem = ModelDataSection;
 
