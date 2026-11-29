@@ -242,7 +242,7 @@ public sealed class SceneRenderer : IDisposable
         var view = camera.CreateViewMatrix();
         var viewProjection = view * camera.CreateProjectionMatrix(aspect);
         // 模型偏移在镜像之前施加，镜像时随之翻转。
-        var world = Matrix4x4.CreateTranslation(TriangleDecoder.ToD3D(_modelOffset))
+        var world = Matrix4x4.CreateTranslation(_modelOffset)
             * HelperGeometry.CreateMirror(settings.MirrorX, settings.MirrorY, settings.MirrorZ);
         var worldViewProjection = world * viewProjection;
 
@@ -417,14 +417,14 @@ public sealed class SceneRenderer : IDisposable
             }
             else
             {
-                normal = Vector3.UnitY;
+                normal = Vector3.UnitZ;
             }
 
-            // 蒙皮在 GoldSrc 坐标系完成，最后一次性转到 D3D 左手系。
+            // 蒙皮后直接写入 GoldSrc 坐标，场景全程使用该坐标系。
             // UV 必须在此处同样归一化，否则会把纹素坐标重新写回顶点缓冲。
             target[i] = new PackedVertex(
-                TriangleDecoder.ToD3D(position),
-                TriangleDecoder.ToD3D(normal),
+                position,
+                normal,
                 new Vector2(vertex.TexCoord.X * batch.UvScale.X, vertex.TexCoord.Y * batch.UvScale.Y));
         }
     }
@@ -445,8 +445,8 @@ public sealed class SceneRenderer : IDisposable
         {
             var vertex = source[i];
             skinned[i] = new PackedVertex(
-                TriangleDecoder.ToD3D(vertex.Position),
-                TriangleDecoder.ToD3D(vertex.Normal),
+                vertex.Position,
+                vertex.Normal,
                 new Vector2(vertex.TexCoord.X * scaleX, vertex.TexCoord.Y * scaleY));
         }
 

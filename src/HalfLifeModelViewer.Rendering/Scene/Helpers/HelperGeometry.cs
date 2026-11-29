@@ -90,20 +90,20 @@ public static class HelperGeometry
     }
 
     /// <summary>
-    /// 沿光线方向把模型投影到水平面的矩阵（行向量约定）。
-    /// <paramref name="lightDirection"/> 为表面指向光源的方向，Y 分量应大于 0。
+    /// 沿光线方向把模型投影到 Z=0 地面的矩阵（行向量约定，GoldSrc 坐标系）。
+    /// <paramref name="lightDirection"/> 为表面指向光源的方向，Z 分量应大于 0。
     /// </summary>
     public static Matrix4x4 CreateShadowProjection(Vector3 lightDirection, float height)
     {
-        float ly = MathF.Max(0.25f, MathF.Abs(lightDirection.Y));
-        float lx = lightDirection.X / ly;
-        float lz = lightDirection.Z / ly;
+        float lz = MathF.Max(0.25f, MathF.Abs(lightDirection.Z));
+        float lx = lightDirection.X / lz;
+        float ly = lightDirection.Y / lz;
 
         return new Matrix4x4(
             1f, 0f, 0f, 0f,
-            -lx, 0f, -lz, 0f,
-            0f, 0f, 1f, 0f,
-            lx * height, height, lz * height, 1f);
+            0f, 1f, 0f, 0f,
+            -lx, -ly, 0f, 0f,
+            lx * height, ly * height, height, 1f);
     }
 
     /// <summary>按 X/Y/Z 开关生成镜像矩阵；未开启任何轴时返回单位矩阵。</summary>

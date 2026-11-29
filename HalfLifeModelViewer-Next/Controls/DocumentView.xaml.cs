@@ -50,6 +50,7 @@ public sealed partial class DocumentView : UserControl
         _tab = tab;
         Scene.LoadDocument(tab.Document);
         Scene.FrameChanged += OnSceneFrameChanged;
+        Scene.SequenceChanged += OnSceneSequenceChanged;
         Scene.StatisticsUpdated += OnSceneStatistics;
 
         BuildSequenceList();
@@ -154,6 +155,7 @@ public sealed partial class DocumentView : UserControl
 
         _disposed = true;
         Scene.FrameChanged -= OnSceneFrameChanged;
+        Scene.SequenceChanged -= OnSceneSequenceChanged;
         Scene.StatisticsUpdated -= OnSceneStatistics;
         Scene.ReleaseResources();
         _pages.Clear();
@@ -182,17 +184,24 @@ public sealed partial class DocumentView : UserControl
             return;
         }
 
-        int index = SequenceCombo.SelectedIndex - 1;
-        Scene.IsPlaying = false;
-        Scene.SequenceIndex = index;
+        Scene.SequenceIndex = SequenceCombo.SelectedIndex - 1;
+    }
 
+    /// <summary>序列变化后让时间轴跟随；不改变播放状态，切换后继续播放。</summary>
+    private void OnSceneSequenceChanged(object? sender, EventArgs e)
+    {
         _updatingTimeline = true;
+        SequenceCombo.SelectedIndex = Scene.SequenceIndex + 1;
         FrameSlider.Maximum = Math.Max(0, Scene.SequenceFrameCount - 1);
-        FrameSlider.IsEnabled = index >= 0;
+        FrameSlider.IsEnabled = Scene.SequenceIndex >= 0;
         _updatingTimeline = false;
 
         UpdateFrameDisplay();
-        RefreshActivePage();
+        // Sequences 页自己监听序列变化；整页重建会让滚动位置跳回顶部。
+        if (_page != InspectorPage.Sequences)
+        {
+            RefreshActivePage();
+        }
     }
 
     private void OnSceneFrameChanged(object? sender, EventArgs e) => UpdateFrameDisplay();

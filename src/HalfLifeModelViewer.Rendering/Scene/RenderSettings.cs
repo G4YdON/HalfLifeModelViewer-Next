@@ -35,7 +35,7 @@ public readonly record struct RenderSettings
 
     public Vector4 Background { get; init; }
 
-    /// <summary>由表面指向光源的单位向量。</summary>
+    /// <summary>由表面指向光源的单位向量（GoldSrc 坐标系）。</summary>
     public Vector3 LightDirection { get; init; }
 
     public Vector3 LightColor { get; init; }
@@ -101,7 +101,8 @@ public readonly record struct RenderSettings
         CullBackfaces = false,
         WireframeOverlay = false,
         Background = new Vector4(0.11f, 0.13f, 0.17f, 1f),
-        LightDirection = Vector3.Normalize(new Vector3(0.35f, 0.8f, 0.55f)),
+        // 光源位于模型前上方偏左，Z 分量为竖直方向。
+        LightDirection = Vector3.Normalize(new Vector3(0.35f, 0.55f, 0.8f)),
         LightColor = new Vector3(0.85f, 0.85f, 0.85f),
         AmbientColor = new Vector3(0.45f, 0.45f, 0.45f),
         ShowGround = true,

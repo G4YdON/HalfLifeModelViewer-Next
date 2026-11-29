@@ -23,8 +23,9 @@ public enum ProjectionKind
 }
 
 /// <summary>
-/// 相机状态。坐标使用 D3D 左手系：X 向右、Y 向上、Z 向前。
-/// 几何构建阶段已把 GoldSrc 坐标转换到该系。
+/// 相机状态。全程使用 GoldSrc 坐标系：X 向前、Y 向左、Z 向上，右手系；
+/// 视图与投影矩阵为右手系，深度范围仍是 D3D 的 0–1。
+/// 偏航角 0 对应 +X，按 GoldSrc 约定向 +Y 增大；俯仰角为正表示相机在轨道中心上方。
 /// </summary>
 public readonly record struct CameraState
 {
@@ -68,7 +69,7 @@ public readonly record struct CameraState
         Distance = 160f,
         Yaw = 35f * (MathF.PI / 180f),
         Pitch = 20f * (MathF.PI / 180f),
-        Position = new Vector3(0f, 0f, -160f),
+        Position = new Vector3(-160f, 0f, 0f),
         FieldOfView = 60f * (MathF.PI / 180f),
         NearPlane = 1f,
         FarPlane = 16384f,
@@ -82,28 +83,34 @@ public readonly record struct CameraState
             return Position;
         }
 
+        // 偏航 0 时相机位于模型的正前方（+X），面向模型正面。
         var horizontal = MathF.Cos(Pitch) * Distance;
         return OrbitCenter + new Vector3(
+            horizontal * MathF.Cos(Yaw),
             horizontal * MathF.Sin(Yaw),
-            MathF.Sin(Pitch) * Distance,
-            horizontal * MathF.Cos(Yaw));
+            MathF.Sin(Pitch) * Distance);
     }
 
     /// <summary>视线方向单位向量。</summary>
     public Vector3 GetForward()
     {
+        if (Kind == CameraKind.Orbit)
+        {
+            return Vector3.Normalize(OrbitCenter - GetEyePosition());
+        }
+
         var horizontal = MathF.Cos(Pitch);
         return new Vector3(
+            horizontal * MathF.Cos(Yaw),
             horizontal * MathF.Sin(Yaw),
-            MathF.Sin(Pitch),
-            horizontal * MathF.Cos(Yaw));
+            MathF.Sin(Pitch));
     }
 
     public Matrix4x4 CreateViewMatrix()
     {
         var eye = GetEyePosition();
         var target = Kind == CameraKind.Orbit ? OrbitCenter : eye + GetForward();
-        return Matrix4x4.CreateLookAtLeftHanded(eye, target, Vector3.UnitY);
+        return Matrix4x4.CreateLookAt(eye, target, Vector3.UnitZ);
     }
 
     public Matrix4x4 CreateProjectionMatrix(float aspect)
@@ -116,11 +123,11 @@ public readonly record struct CameraState
         if (Projection == ProjectionKind.Orthographic)
         {
             var height = MathF.Max(1f, Distance * 0.6f);
-            return Matrix4x4.CreateOrthographicLeftHanded(height * aspect, height, NearPlane, FarPlane);
+            return Matrix4x4.CreateOrthographic(height * aspect, height, NearPlane, FarPlane);
         }
 
         var fov = float.IsFinite(FieldOfView) && FieldOfView > 0f ? FieldOfView : 60f * (MathF.PI / 180f);
-        return Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(fov, aspect, NearPlane, FarPlane);
+        return Matrix4x4.CreatePerspectiveFieldOfView(fov, aspect, NearPlane, FarPlane);
     }
 
     /// <summary>轨道相机旋转，俯仰限制在 ±89 度以内以避免产生退化视图。</summary>
@@ -146,8 +153,8 @@ public readonly record struct CameraState
     public CameraState Pan(float deltaRight, float deltaUp)
     {
         var forward = GetForward();
-        var right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, forward));
-        var up = Vector3.Normalize(Vector3.Cross(forward, right));
+        var right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitZ));
+        var up = Vector3.Normalize(Vector3.Cross(right, forward));
         return this with { OrbitCenter = OrbitCenter + (right * deltaRight) + (up * deltaUp) };
     }
 

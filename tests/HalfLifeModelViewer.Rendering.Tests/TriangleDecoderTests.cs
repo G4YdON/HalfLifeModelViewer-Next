@@ -22,12 +22,11 @@ public sealed class TriangleDecoderTests
 
         Assert.Equal(2, decoded.TriangleCount);
         Assert.Equal(4, decoded.Vertices.Length);
-        // 坐标含反射，绕序必须反转：第一条命令的三角形为 (0, 2, 1)。
+        // 坐标全程为 GoldSrc 系，不做转换；GoldSrc 正面为逆时针，D3D 以顺时针为正面，
+        // 因此绕序反转：第一条命令的三角形为 (0, 2, 1)。
         Assert.Equal(new uint[] { 0u, 2u, 1u, 2u, 3u, 1u }, decoded.Indices);
 
-        // 解码保留 GoldSrc 坐标；转换在蒙皮之后由 ToD3D 完成。
         Assert.Equal(new Vector3(0f, 1f, 2f), decoded.Vertices[0].Position);
-        Assert.Equal(new Vector3(-2f, 3f, 1f), TriangleDecoder.ToD3D(new Vector3(1f, 2f, 3f)));
         // UV 与参考实现一致，直接使用纹素坐标。
         Assert.Equal(new Vector2(0f, 64f), decoded.Vertices[2].TexCoord);
         Assert.Equal(-1, decoded.Vertices[0].BoneIndex);

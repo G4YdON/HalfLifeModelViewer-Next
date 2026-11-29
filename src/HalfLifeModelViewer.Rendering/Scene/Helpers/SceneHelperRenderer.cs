@@ -262,10 +262,11 @@ public sealed class SceneHelperRenderer : IDisposable
         ArgumentNullException.ThrowIfNull(target);
 
         BuildSceneLines(settings);
-        BuildScreenOverlays(target, settings);
 
         float aspect = target.PixelHeight > 0 ? (float)target.PixelWidth / target.PixelHeight : 1f;
         var viewProjection = camera.CreateViewMatrix() * camera.CreateProjectionMatrix(aspect);
+
+        BuildScreenOverlays(target, settings, viewProjection);
 
         var context = _device.Context;
         context.IASetInputLayout(_lineLayout);
@@ -308,7 +309,7 @@ public sealed class SceneHelperRenderer : IDisposable
 
         if (settings.ShowEyePosition)
         {
-            AddPointCross(_alwaysVisibleLines, TriangleDecoder.ToD3D(_document.Header.EyePosition), 4f, EyePositionColor, mirror);
+            AddPointCross(_alwaysVisibleLines, _document.Header.EyePosition, 4f, EyePositionColor, mirror);
         }
 
         if (settings.ShowHitboxes)
@@ -343,11 +344,11 @@ public sealed class SceneHelperRenderer : IDisposable
         for (int i = 0; i < _document.Bones.Count && i < _boneMatrices.Length; i++)
         {
             var bone = _document.Bones[i];
-            var position = TriangleDecoder.ToD3D(_boneMatrices[i].Translation + _modelOffset);
+            var position = _boneMatrices[i].Translation + _modelOffset;
 
             if (bone.ParentIndex >= 0 && bone.ParentIndex < _boneMatrices.Length)
             {
-                var parent = TriangleDecoder.ToD3D(_boneMatrices[bone.ParentIndex].Translation + _modelOffset);
+                var parent = _boneMatrices[bone.ParentIndex].Translation + _modelOffset;
                 AddLine(_alwaysVisibleLines, parent, position, BoneColor, mirror);
             }
             else
@@ -368,11 +369,11 @@ public sealed class SceneHelperRenderer : IDisposable
             }
 
             var boneMatrix = _boneMatrices[boneIndex];
-            var origin = TriangleDecoder.ToD3D(Vector3.Transform(attachment.Origin, boneMatrix) + _modelOffset);
+            var origin = Vector3.Transform(attachment.Origin, boneMatrix) + _modelOffset;
 
             foreach (var vector in attachment.Vectors)
             {
-                var endpoint = TriangleDecoder.ToD3D(Vector3.Transform(vector, boneMatrix) + _modelOffset);
+                var endpoint = Vector3.Transform(vector, boneMatrix) + _modelOffset;
                 AddLine(_alwaysVisibleLines, origin, endpoint, AttachmentColor, mirror);
             }
 
@@ -393,8 +394,8 @@ public sealed class SceneHelperRenderer : IDisposable
             var boneMatrix = _boneMatrices[boneIndex];
             foreach (var edge in HelperGeometry.CreateBoxEdges(hitbox.Min, hitbox.Max))
             {
-                var from = TriangleDecoder.ToD3D(Vector3.Transform(edge.From, boneMatrix) + _modelOffset);
-                var to = TriangleDecoder.ToD3D(Vector3.Transform(edge.To, boneMatrix) + _modelOffset);
+                var from = Vector3.Transform(edge.From, boneMatrix) + _modelOffset;
+                var to = Vector3.Transform(edge.To, boneMatrix) + _modelOffset;
                 AddLine(_depthTestedLines, from, to, HitboxColor, mirror);
             }
         }
@@ -466,8 +467,8 @@ public sealed class SceneHelperRenderer : IDisposable
                 direction = Vector3.Normalize(direction);
                 AddLine(
                     _alwaysVisibleLines,
-                    TriangleDecoder.ToD3D(position + _modelOffset),
-                    TriangleDecoder.ToD3D(position + (direction * 4f) + _modelOffset),
+                    position + _modelOffset,
+                    position + (direction * 4f) + _modelOffset,
                     NormalColor,
                     mirror);
             }
@@ -485,20 +486,32 @@ public sealed class SceneHelperRenderer : IDisposable
         {
             AddLine(
                 _depthTestedLines,
-                TriangleDecoder.ToD3D(edge.From),
-                TriangleDecoder.ToD3D(edge.To),
+                edge.From,
+                edge.To,
                 color,
                 mirror);
         }
     }
 
-    private void BuildScreenOverlays(SwapChainTarget target, in RenderSettings settings)
+    private void BuildScreenOverlays(
+        SwapChainTarget target,
+        in RenderSettings settings,
+        Matrix4x4 viewProjection)
     {
         _overlayLines.Clear();
         _overlayTriangles.Clear();
 
         float width = target.PixelWidth;
         float height = target.PixelHeight;
+
+        if (settings.ShowAxes)
+        {
+            var mirror = HelperGeometry.CreateMirror(settings.MirrorX, settings.MirrorY, settings.MirrorZ);
+
+            AddAxisLabel("X", new Vector3(64f, 0f, 0f), Vector3.UnitX, AxisXColor, mirror, viewProjection, width, height);
+            AddAxisLabel("Y", new Vector3(0f, 64f, 0f), Vector3.UnitY, AxisYColor, mirror, viewProjection, width, height);
+            AddAxisLabel("Z", new Vector3(0f, 0f, 64f), Vector3.UnitZ, AxisZColor, mirror, viewProjection, width, height);
+        }
 
         if (settings.ShowCrosshair)
         {
@@ -569,6 +582,108 @@ public sealed class SceneHelperRenderer : IDisposable
         _overlayTriangles.Add(new LineVertex(new Vector3(right, top, 0f), color));
         _overlayTriangles.Add(new LineVertex(new Vector3(left, top, 0f), color));
     }
+
+    /// <summary>
+    /// 在轴端绘制固定像素大小的字母标签。锚点跟随相机投影，字形始终面向屏幕；
+    /// 标签沿轴线外移一段，避免字母笔画与轴线重叠。
+    /// </summary>
+    private void AddAxisLabel(
+        string glyph,
+        Vector3 tip,
+        Vector3 direction,
+        Vector4 color,
+        Matrix4x4 mirror,
+        Matrix4x4 viewProjection,
+        float width,
+        float height)
+    {
+        if (!TryProjectToPixels(Vector3.Transform(tip, mirror), viewProjection, width, height, out Vector2 center)
+            || !TryProjectToPixels(
+                Vector3.Transform(tip - (direction * 8f), mirror),
+                viewProjection,
+                width,
+                height,
+                out Vector2 inner))
+        {
+            return;
+        }
+
+        var outward = center - inner;
+        float length = outward.Length();
+
+        if (length > 1e-3f)
+        {
+            center += outward / length * 10f;
+        }
+
+        const float half = 7f;
+
+        foreach ((Vector2 from, Vector2 to) in AxisGlyphStrokes(glyph))
+        {
+            AddNdcLine(
+                HelperGeometry.ToNdc(center + (from * half), width, height),
+                HelperGeometry.ToNdc(center + (to * half), width, height),
+                color);
+        }
+    }
+
+    private static bool TryProjectToPixels(
+        Vector3 world,
+        Matrix4x4 viewProjection,
+        float width,
+        float height,
+        out Vector2 pixel)
+    {
+        pixel = default;
+
+        Vector4 clip = Vector4.Transform(new Vector4(world, 1f), viewProjection);
+
+        if (clip.W <= 1e-4f)
+        {
+            return false;
+        }
+
+        float ndcX = clip.X / clip.W;
+        float ndcY = clip.Y / clip.W;
+
+        if (!float.IsFinite(ndcX) || !float.IsFinite(ndcY))
+        {
+            return false;
+        }
+
+        pixel = new Vector2(
+            (ndcX + 1f) * 0.5f * width,
+            (1f - ndcY) * 0.5f * height);
+        return true;
+    }
+
+    /// <summary>字母笔画，坐标范围 [−1, 1]，y 轴向下。</summary>
+    private static (Vector2 From, Vector2 To)[] AxisGlyphStrokes(string glyph) => glyph switch
+    {
+        "X" => AxisXStrokes,
+        "Y" => AxisYStrokes,
+        _ => AxisZStrokes,
+    };
+
+    private static readonly (Vector2 From, Vector2 To)[] AxisXStrokes =
+    [
+        (new Vector2(-1f, -1f), new Vector2(1f, 1f)),
+        (new Vector2(-1f, 1f), new Vector2(1f, -1f)),
+    ];
+
+    private static readonly (Vector2 From, Vector2 To)[] AxisYStrokes =
+    [
+        (new Vector2(-1f, -1f), new Vector2(0f, 0f)),
+        (new Vector2(1f, -1f), new Vector2(0f, 0f)),
+        (new Vector2(0f, 0f), new Vector2(0f, 1f)),
+    ];
+
+    private static readonly (Vector2 From, Vector2 To)[] AxisZStrokes =
+    [
+        (new Vector2(-1f, -1f), new Vector2(1f, -1f)),
+        (new Vector2(1f, -1f), new Vector2(-1f, 1f)),
+        (new Vector2(-1f, 1f), new Vector2(1f, 1f)),
+    ];
 
     private unsafe void DrawLineList(
         ID3D11DeviceContext context,
@@ -681,14 +796,15 @@ public sealed class SceneHelperRenderer : IDisposable
     }
 
     private static (ID3D11Buffer Vertices, ID3D11Buffer Indices) CreateGroundGeometry(GraphicsDevice device)
-    {
-        var vertices = new[]
         {
-            new TexturedVertex(new Vector3(-GroundExtent, 0f, -GroundExtent), new Vector2(0f, 1f)),
-            new TexturedVertex(new Vector3(GroundExtent, 0f, -GroundExtent), new Vector2(1f, 1f)),
-            new TexturedVertex(new Vector3(GroundExtent, 0f, GroundExtent), new Vector2(1f, 0f)),
-            new TexturedVertex(new Vector3(-GroundExtent, 0f, GroundExtent), new Vector2(0f, 0f)),
-        };
+            // 地面为 Z=0 的 XY 平面，与 GoldSrc 的竖直轴一致。
+            var vertices = new[]
+            {
+                new TexturedVertex(new Vector3(-GroundExtent, -GroundExtent, 0f), new Vector2(0f, 1f)),
+                new TexturedVertex(new Vector3(GroundExtent, -GroundExtent, 0f), new Vector2(1f, 1f)),
+                new TexturedVertex(new Vector3(GroundExtent, GroundExtent, 0f), new Vector2(1f, 0f)),
+                new TexturedVertex(new Vector3(-GroundExtent, GroundExtent, 0f), new Vector2(0f, 0f)),
+            };
         uint[] indices = [0, 1, 2, 0, 2, 3];
 
         return (

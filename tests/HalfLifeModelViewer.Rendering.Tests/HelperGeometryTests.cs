@@ -64,14 +64,15 @@ public sealed class HelperGeometryTests
     [Fact]
     public void CreateShadowProjection_ProjectsOntoPlaneAndOffsetsAwayFromLight()
     {
-        var light = Vector3.Normalize(new Vector3(1f, 1f, 0f));
+        var light = Vector3.Normalize(new Vector3(1f, 0f, 1f));
         var matrix = HelperGeometry.CreateShadowProjection(light, height: 2f);
 
-        var shadow = Vector3.Transform(new Vector3(0f, 10f, 0f), matrix);
+        // 沿光线落向 Z=0 平面：阴影背离光源，落在地面高度。
+        var shadow = Vector3.Transform(new Vector3(0f, 10f, 10f), matrix);
 
-        Assert.Equal(2f, shadow.Y, 4);
+        Assert.Equal(2f, shadow.Z, 4);
         Assert.Equal(-8f, shadow.X, 4);
-        Assert.Equal(0f, shadow.Z, 4);
+        Assert.Equal(10f, shadow.Y, 4);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System.Globalization;
 using HalfLifeModelViewer.Core.Mdl;
+using HalfLifeModelViewer_Next.Models;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -11,6 +12,27 @@ internal sealed class SequencesPage : InspectorPageBase
     private ComboBox? _sequences;
     private StackPanel? _propertiesHost;
     private StackPanel? _eventsHost;
+    private bool _syncing;
+
+    public override void Bind(DocumentTab tab, SceneView scene)
+    {
+        base.Bind(tab, scene);
+        scene.SequenceChanged += OnSceneSequenceChanged;
+    }
+
+    /// <summary>时间轴等入口切换序列后，让本页下拉框与详情跟随。</summary>
+    private void OnSceneSequenceChanged(object? sender, EventArgs e)
+    {
+        if (_sequences is null || Scene is null || Tab is null)
+        {
+            return;
+        }
+
+        _syncing = true;
+        _sequences.SelectedIndex = Scene.SequenceIndex + 1;
+        _syncing = false;
+        FillDetails();
+    }
 
     public override void Refresh()
     {
@@ -32,17 +54,24 @@ internal sealed class SequencesPage : InspectorPageBase
         }
 
         AddSection("Sequence");
+        // 条目与时间轴下拉框一一对应：首项为骨骼静止姿态，其后按顺序列出序列，并带索引号。
         _sequences = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        _sequences.Items.Add("Bone Pose");
         for (int i = 0; i < sequences.Count; i++)
         {
             _sequences.Items.Add($"{i}: {sequences[i].Name}");
         }
-        _sequences.SelectedIndex = Math.Clamp(Scene?.SequenceIndex ?? 0, 0, sequences.Count - 1);
+        _sequences.SelectedIndex = (Scene?.SequenceIndex ?? 0) + 1;
         _sequences.SelectionChanged += (_, _) =>
         {
+            if (_syncing)
+            {
+                return;
+            }
+
             if (_sequences.SelectedIndex >= 0 && Scene is not null)
             {
-                Scene.SequenceIndex = _sequences.SelectedIndex;
+                Scene.SequenceIndex = _sequences.SelectedIndex - 1;
             }
             FillDetails();
         };
@@ -69,7 +98,7 @@ internal sealed class SequencesPage : InspectorPageBase
         _propertiesHost.Children.Clear();
         _eventsHost.Children.Clear();
 
-        int index = _sequences?.SelectedIndex ?? -1;
+        int index = Scene?.SequenceIndex ?? -1;
         var sequences = Tab.Document.Sequences;
         if (index < 0 || index >= sequences.Count)
         {

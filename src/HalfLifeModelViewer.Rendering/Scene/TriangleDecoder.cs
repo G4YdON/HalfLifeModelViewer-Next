@@ -120,7 +120,7 @@ public static class TriangleDecoder
                     c = (uint)(firstVertex + i + 2);
                 }
 
-                // 坐标转换含一次反射，必须反转绕序才能保持正面朝向。
+                // GoldSrc 模型的正面在视点中为逆时针，D3D 默认以顺时针为正面，因此反转绕序。
                 indices.Add(a);
                 indices.Add(c);
                 indices.Add(b);
@@ -129,7 +129,4 @@ public static class TriangleDecoder
 
         return new DecodedMesh(vertices.ToArray(), indices.ToArray());
     }
-
-    /// <summary>GoldSrc（X 前、Y 左、Z 上，右手）转到 D3D（X 右、Y 上、Z 前，左手）。</summary>
-    public static Vector3 ToD3D(Vector3 value) => new(-value.Y, value.Z, value.X);
 }

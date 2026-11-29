@@ -160,6 +160,9 @@ public sealed partial class SceneView : UserControl
     /// <summary>整数帧号变化时触发，供时间轴跟随。</summary>
     public event EventHandler? FrameChanged;
 
+    /// <summary>当前序列变化时触发，供各处序列列表保持同步。</summary>
+    public event EventHandler? SequenceChanged;
+
     /// <summary>统计信息刷新时触发，约每秒两次。</summary>
     public event EventHandler<SceneStatistics>? StatisticsUpdated;
 
@@ -179,6 +182,7 @@ public sealed partial class SceneView : UserControl
             _frame = 0f;
             ApplyPose(force: true);
             _lastReportedFrame = (int)_frame;
+            SequenceChanged?.Invoke(this, EventArgs.Empty);
             FrameChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -311,7 +315,7 @@ public sealed partial class SceneView : UserControl
             return;
         }
 
-        var center = TriangleDecoder.ToD3D((min + max) * 0.5f);
+        var center = (min + max) * 0.5f;
         float radius = Vector3.Distance(min, max) * 0.5f;
         float distance = Math.Clamp(
             radius / MathF.Tan(CameraState.CreateDefault().FieldOfView * 0.5f) * 1.35f,
@@ -556,7 +560,7 @@ public sealed partial class SceneView : UserControl
         return Math.Clamp(frame, 0f, max);
     }
 
-    /// <summary>按经过时间推进帧号；循环序列回绕，非循环序列停在末帧。</summary>
+    /// <summary>按经过时间推进帧号；末帧之后回绕到首帧，直到暂停。</summary>
     private void AdvancePlayback(TimeSpan elapsed)
     {
         if (!_isPlaying || _document is null || _sequenceIndex < 0 || _sequenceIndex >= _document.Sequences.Count)
@@ -571,15 +575,7 @@ public sealed partial class SceneView : UserControl
         _frame += (float)elapsed.TotalSeconds * fps * PlaybackSpeed;
         if (_frame > lastFrame)
         {
-            if ((sequence.Flags & StudioSequenceFlags.Looping) != 0 && lastFrame > 0f)
-            {
-                _frame %= lastFrame;
-            }
-            else
-            {
-                _frame = lastFrame;
-                _isPlaying = false;
-            }
+            _frame = lastFrame > 0f ? _frame % lastFrame : 0f;
         }
 
         ApplyPose(force: false);
@@ -830,8 +826,9 @@ public sealed partial class SceneView : UserControl
             return;
         }
 
+        // 偏航角向 +Y 增大时相机向右移动，画面向左移动；取负后拖动方向与画面移动方向一致。
         _camera = _camera.Orbit(
-            (float)deltaX * OrbitSpeedRadiansPerPixel,
+            (float)-deltaX * OrbitSpeedRadiansPerPixel,
             (float)deltaY * OrbitSpeedRadiansPerPixel);
     }
 
@@ -861,7 +858,8 @@ public sealed partial class SceneView : UserControl
             return;
         }
 
-        _camera = _camera.Zoom(delta > 0 ? ZoomStep : 1f / ZoomStep);
+        // 滚轮向上拉近、向下拉远。
+        _camera = _camera.Zoom(delta > 0 ? 1f / ZoomStep : ZoomStep);
     }
 
     private void Shutdown()
