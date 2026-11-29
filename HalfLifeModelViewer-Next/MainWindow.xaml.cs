@@ -31,9 +31,13 @@ public sealed partial class MainWindow : Window
         // 显式选中默认页，避免 NavigationView 在绑定前选中第一个可用项。
         Sections.SelectedItem = ModelDataSection;
 
+        bool firstLoaded = true;
         foreach (var path in App.Options.Files)
         {
-            OpenModel(path);
+            if (OpenModel(path, firstLoaded))
+            {
+                firstLoaded = false;
+            }
         }
 
         UpdateContentVisibility();
@@ -50,19 +54,22 @@ public sealed partial class MainWindow : Window
     private void UpdateFilePath()
         => FilePathText.Text = ActiveView?.Tab?.SourcePath ?? string.Empty;
 
-    /// <summary>加载模型并在新标签中打开；失败时在状态栏提示，不抛出。</summary>
-    private void OpenModel(string path)
+    /// <summary>
+    /// 加载模型并在新标签中打开；失败时在状态栏提示，不抛出。
+    /// <paramref name="activate"/> 为 false 时只在后台建立标签，用于一次打开多个文件，
+    /// 避免逐个切换造成画面闪烁；返回是否加载成功。
+    /// </summary>
+    private bool OpenModel(string path, bool activate = true)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            return;
+            return false;
         }
 
         try
         {
             var result = StudioModelLoader.Load(path);
             var tab = new DocumentTab(path, result.Document, result.Diagnostics);
-
             var view = new DocumentView();
             view.Load(tab);
             view.ApplySettings(App.Settings);
@@ -81,16 +88,22 @@ public sealed partial class MainWindow : Window
             };
 
             Tabs.TabItems.Add(item);
-            Tabs.SelectedItem = item;
             UpdateContentVisibility();
-            UpdateFilePath();
-
             ApplyInspectorPage();
-            StatusText.Text = Describe(tab);
+
+            if (activate)
+            {
+                Tabs.SelectedItem = item;
+                UpdateFilePath();
+                StatusText.Text = Describe(tab);
+            }
+
+            return true;
         }
         catch (Exception ex)
         {
             StatusText.Text = $"Failed to open ({Path.GetFileName(path)}): {ex.Message}";
+            return false;
         }
     }
 
@@ -117,9 +130,13 @@ public sealed partial class MainWindow : Window
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
 
         var files = await picker.PickMultipleFilesAsync();
+        bool firstLoaded = true;
         foreach (var file in files)
         {
-            OpenModel(file.Path);
+            if (OpenModel(file.Path, firstLoaded))
+            {
+                firstLoaded = false;
+            }
         }
     }
 
@@ -382,21 +399,27 @@ public sealed partial class MainWindow : Window
 
         e.Handled = true;
         var items = await e.DataView.GetStorageItemsAsync();
+        bool firstLoaded = true;
         foreach (var file in items.OfType<StorageFile>())
         {
-            if (string.Equals(file.FileType, ".mdl", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(file.FileType, ".mdl", StringComparison.OrdinalIgnoreCase)
+                && OpenModel(file.Path, firstLoaded))
             {
-                OpenModel(file.Path);
+                firstLoaded = false;
             }
         }
     }
 
-    /// <summary>文档区拖入文件时，为每个路径新建标签页。</summary>
+    /// <summary>文档区拖入文件时，为每个路径新建标签页；只激活第一个。</summary>
     private void OnViewFilesDropped(object? sender, IReadOnlyList<string> paths)
     {
+        bool firstLoaded = true;
         foreach (var path in paths)
         {
-            OpenModel(path);
+            if (OpenModel(path, firstLoaded))
+            {
+                firstLoaded = false;
+            }
         }
     }
 }

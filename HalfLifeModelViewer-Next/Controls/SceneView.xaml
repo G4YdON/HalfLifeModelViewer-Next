@@ -7,8 +7,9 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <!-- SwapChainPanel 不支持 Background，指针事件挂在父 Grid 上。 -->
-    <Grid x:Name="InputSurface" Background="Transparent">
+    <!-- SwapChainPanel 不支持 Background，指针事件挂在父 Grid 上。
+         底色与三维视图的清屏色一致，交换链尚未呈现时不会闪出浅色背景。 -->
+    <Grid x:Name="InputSurface" Background="#1C212B">
         <SwapChainPanel x:Name="Panel" />
 
         <Border

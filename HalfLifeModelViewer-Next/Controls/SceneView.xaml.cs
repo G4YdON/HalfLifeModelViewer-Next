@@ -359,7 +359,14 @@ public sealed partial class SceneView : UserControl
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (_isInitialized || _initializeRequested)
+        if (_isInitialized)
+        {
+            // 切换标签后重新挂载：交换链仍保留上一帧，只需恢复渲染循环。
+            ResumeRendering();
+            return;
+        }
+
+        if (_initializeRequested)
         {
             return;
         }
@@ -397,9 +404,42 @@ public sealed partial class SceneView : UserControl
         _framesInWindow = 0;
         CompositionTarget.Rendering += OnRendering;
         _isRendering = true;
+
+        // 在首次合成前先画一帧，避免交换链尚未呈现内容时闪出空白背景。
+        RenderFrame();
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e) => Shutdown();
+    private void OnUnloaded(object sender, RoutedEventArgs e) => PauseRendering();
+
+    /// <summary>
+    /// 标签切走时只暂停渲染循环，不释放交换链与渲染资源。
+    /// 交换链保留最后一帧，重新切回时不会出现空白帧，也不必重建资源。
+    /// </summary>
+    private void PauseRendering()
+    {
+        _isRendering = false;
+        CompositionTarget.Rendering -= OnRendering;
+    }
+
+    /// <summary>标签切回时恢复渲染循环，并立即补一帧保证画面已就绪。</summary>
+    private void ResumeRendering()
+    {
+        if (!_isInitialized || _target is null || _isRendering)
+        {
+            return;
+        }
+
+        _lastFrameTime = _clock.Elapsed;
+        _lastPresentedTime = _lastFrameTime;
+        _fpsWindowStart = _lastFrameTime;
+        _framesInWindow = 0;
+
+        CompositionTarget.Rendering -= OnRendering;
+        CompositionTarget.Rendering += OnRendering;
+        _isRendering = true;
+
+        RenderFrame();
+    }
 
     private void InitializeGraphics()
     {
@@ -553,7 +593,16 @@ public sealed partial class SceneView : UserControl
         return (Math.Max(1, width), Math.Max(1, height));
     }
 
-    private void OnPanelSizeChanged(object sender, SizeChangedEventArgs e) => ResizeTarget();
+    private void OnPanelSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        ResizeTarget();
+
+        // 尺寸变化会重建后缓冲；立即补一帧，避免合成器先显示空白缓冲。
+        if (_isInitialized && _isRendering)
+        {
+            RenderFrame();
+        }
+    }
 
     private void OnCompositionScaleChanged(SwapChainPanel sender, object args)
     {
@@ -641,6 +690,23 @@ public sealed partial class SceneView : UserControl
 
         AdvancePlayback(elapsed);
 
+        RenderFrame();
+        if (!_isRendering)
+        {
+            return;
+        }
+
+        UpdateStatistics();
+    }
+
+    /// <summary>绘制并呈现一帧；失败时停止渲染。</summary>
+    private void RenderFrame()
+    {
+        if (_target is null)
+        {
+            return;
+        }
+
         try
         {
             bool presented;
@@ -666,16 +732,12 @@ public sealed partial class SceneView : UserControl
             if (!presented)
             {
                 StopRendering("Graphics device is invalid, please reopen the view.");
-                return;
             }
         }
         catch (Exception ex)
         {
             StopRendering($"Rendering failed: {ex.Message}");
-            return;
         }
-
-        UpdateStatistics();
     }
 
     private void UpdateStatistics()
