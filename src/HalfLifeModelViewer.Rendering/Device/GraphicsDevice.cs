@@ -69,7 +69,7 @@ public sealed class GraphicsDevice : IDisposable
             }
         }
 
-        throw new InvalidOperationException("无法创建 Direct3D 11 设备。");
+        throw new InvalidOperationException("Cannot create Direct3D 11 device.");
     }
 
     private static bool TryCreateDevice(

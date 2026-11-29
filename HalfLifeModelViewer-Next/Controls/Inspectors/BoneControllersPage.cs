@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
-/// <summary>骨骼控制器列表：骨骼、轴、索引、范围与静止值。</summary>
+/// <summary>BoneController列表：Bone、Axis、索引、Range与Rest。</summary>
 internal sealed class BoneControllersPage : InspectorPageBase
 {
     private ComboBox? _controllers;
@@ -15,18 +15,18 @@ internal sealed class BoneControllersPage : InspectorPageBase
         _controllers = null;
         if (Tab is null)
         {
-            AddRow("状态", "没有打开的模型");
+            AddRow("Status", "No model open");
             return;
         }
 
         var controllers = Tab.Document.BoneControllers;
         if (controllers.Count == 0)
         {
-            AddRow("状态", "模型没有骨骼控制器");
+            AddRow("Status", "Model has no bone controllers");
             return;
         }
 
-        _controllers = AddCombo("控制器", combo =>
+        _controllers = AddCombo("Controller", combo =>
         {
             for (int i = 0; i < controllers.Count; i++)
             {
@@ -56,16 +56,16 @@ internal sealed class BoneControllersPage : InspectorPageBase
         string bone = Tab.Document.Bones.FirstOrDefault(b => b.Index == controller.BoneIndex)?.Name
             ?? controller.BoneIndex.ToString(CultureInfo.InvariantCulture);
 
-        AddSection("属性");
-        AddRow("序号", controller.Index.ToString(CultureInfo.InvariantCulture));
-        AddRow("骨骼", bone);
-        AddRow("骨骼序号", controller.BoneIndex.ToString(CultureInfo.InvariantCulture));
-        AddRow("轴", InspectorFormat.MotionAxes(controller.Type));
-        AddRow("用户索引", controller.UserIndex.ToString(CultureInfo.InvariantCulture));
+        AddSection("Properties");
+        AddRow("Index", controller.Index.ToString(CultureInfo.InvariantCulture));
+        AddRow("Bone", bone);
+        AddRow("Bone Index", controller.BoneIndex.ToString(CultureInfo.InvariantCulture));
+        AddRow("Axis", InspectorFormat.MotionAxes(controller.Type));
+        AddRow("User Index", controller.UserIndex.ToString(CultureInfo.InvariantCulture));
 
-        AddSection("范围");
-        AddRow("起始", controller.Start.ToString("0.###", CultureInfo.InvariantCulture));
-        AddRow("结束", controller.End.ToString("0.###", CultureInfo.InvariantCulture));
-        AddRow("静止值", controller.Rest.ToString(CultureInfo.InvariantCulture));
+        AddSection("Range");
+        AddRow("Start", controller.Start.ToString("0.###", CultureInfo.InvariantCulture));
+        AddRow("End", controller.End.ToString("0.###", CultureInfo.InvariantCulture));
+        AddRow("Rest", controller.Rest.ToString(CultureInfo.InvariantCulture));
     }
 }

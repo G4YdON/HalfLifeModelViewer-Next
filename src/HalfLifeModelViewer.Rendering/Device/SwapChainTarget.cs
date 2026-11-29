@@ -109,7 +109,7 @@ public sealed class SwapChainTarget : IDisposable
                 swapChain?.Dispose();
             }
 
-            throw new InvalidOperationException($"交换链初始化失败（{stage}）：{ex.Message}", ex);
+            throw new InvalidOperationException($"Swap chain initialization failed ({stage}): {ex.Message}", ex);
         }
     }
 
@@ -264,7 +264,7 @@ public sealed class SwapChainTarget : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (_backBuffer is null)
         {
-            throw new InvalidOperationException("后缓冲尚未创建。");
+            throw new InvalidOperationException("Back buffer has not been created.");
         }
 
         var description = _backBuffer.Description;

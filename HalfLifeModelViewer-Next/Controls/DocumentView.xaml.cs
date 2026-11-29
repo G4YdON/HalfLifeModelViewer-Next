@@ -121,7 +121,7 @@ public sealed partial class DocumentView : UserControl
     {
         if (_tab is null)
         {
-            throw new InvalidOperationException("没有打开的模型。");
+            throw new InvalidOperationException("No model open.");
         }
 
         var directory = Path.GetDirectoryName(_tab.SourcePath);
@@ -155,7 +155,7 @@ public sealed partial class DocumentView : UserControl
     private void BuildSequenceList()
     {
         SequenceCombo.Items.Clear();
-        SequenceCombo.Items.Add(new ComboBoxItem { Content = "骨骼姿态" });
+        SequenceCombo.Items.Add(new ComboBoxItem { Content = "Bone Pose" });
         if (_tab is null)
         {
             return;
@@ -197,8 +197,8 @@ public sealed partial class DocumentView : UserControl
         _updatingTimeline = true;
         FrameSlider.Value = Scene.Frame;
         FrameText.Text = Scene.SequenceIndex < 0
-            ? "骨骼姿态"
-            : $"帧 {Scene.Frame:F1} / {Math.Max(0, Scene.SequenceFrameCount - 1)} · {Scene.SequenceFps:F0} FPS";
+            ? "Bone Pose"
+            : $"Frame {Scene.Frame:F1} / {Math.Max(0, Scene.SequenceFrameCount - 1)} · {Scene.SequenceFps:F0} FPS";
         _updatingTimeline = false;
         UpdatePlayGlyph();
     }
@@ -270,7 +270,7 @@ public sealed partial class DocumentView : UserControl
             return;
         }
 
-        // 原生 Windows 拖放提示（"+ 复制"）。
+        // 原生 Windows 拖放提示（"+ Copy"）。
         e.AcceptedOperation = DataPackageOperation.Copy;
     }
 

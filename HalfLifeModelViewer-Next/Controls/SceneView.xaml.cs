@@ -310,7 +310,7 @@ public sealed partial class SceneView : UserControl
         ArgumentException.ThrowIfNullOrEmpty(path);
         if (_target is null)
         {
-            throw new InvalidOperationException("视图尚未初始化，无法截图。");
+            throw new InvalidOperationException("View is not initialized, cannot take screenshot.");
         }
 
         _target.SaveBackBuffer(path);
@@ -368,7 +368,7 @@ public sealed partial class SceneView : UserControl
         }
         catch (Exception ex)
         {
-            StatsText.Text = $"图形初始化失败：{ex.Message}";
+            StatsText.Text = $"Graphics initialization failed: {ex.Message}";
             return;
         }
 
@@ -526,7 +526,7 @@ public sealed partial class SceneView : UserControl
         var hr = GetPanelNative().SetSwapChain(target.NativeSwapChain);
         if (hr < 0)
         {
-            throw new InvalidOperationException($"把交换链绑定到 SwapChainPanel 失败（HRESULT 0x{hr:X8}）。");
+            throw new InvalidOperationException($"Failed to bind swap chain to SwapChainPanel (HRESULT 0x{hr:X8}).");
         }
     }
 
@@ -541,7 +541,7 @@ public sealed partial class SceneView : UserControl
         var hr = Marshal.QueryInterface(unknown, ref iid, out var nativePointer);
         if (hr < 0)
         {
-            throw new InvalidOperationException($"SwapChainPanel 不支持 ISwapChainPanelNative（HRESULT 0x{hr:X8}）。");
+            throw new InvalidOperationException($"SwapChainPanel does not support ISwapChainPanelNative (HRESULT 0x{hr:X8}).");
         }
 
         try
@@ -609,13 +609,13 @@ public sealed partial class SceneView : UserControl
 
             if (!presented)
             {
-                StopRendering("图形设备已失效，请重新打开视图。");
+                StopRendering("Graphics device is invalid, please reopen the view.");
                 return;
             }
         }
         catch (Exception ex)
         {
-            StopRendering($"渲染失败：{ex.Message}");
+            StopRendering($"Rendering failed: {ex.Message}");
             return;
         }
 
@@ -636,12 +636,12 @@ public sealed partial class SceneView : UserControl
         _fpsWindowStart = _clock.Elapsed;
 
         var size = _target is null ? "—" : $"{_target.PixelWidth}×{_target.PixelHeight} MSAA {_target.SampleCount}x";
-        var model = _modelRenderer is null ? string.Empty : $" · {_modelRenderer.TriangleCount} 三角形";
+        var model = _modelRenderer is null ? string.Empty : $" · {_modelRenderer.TriangleCount} triangles";
         StatsText.Text = $"{_framesPerSecond:F0} FPS · {size}{model}";
 
         var sequenceName = _document is not null && _sequenceIndex >= 0
             ? _document.Sequences[_sequenceIndex].Name
-            : "骨骼姿态";
+            : "Bone Pose";
         StatisticsUpdated?.Invoke(this, new SceneStatistics(
             _framesPerSecond,
             _modelRenderer?.TriangleCount ?? 0,

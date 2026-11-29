@@ -37,7 +37,7 @@ public sealed partial class MainWindow : Window
         UpdateContentVisibility();
         if (Tabs.TabItems.Count == 0)
         {
-            StatusText.Text = "打开或拖入 .mdl 模型开始。";
+            StatusText.Text = "Open or drop a .mdl model to start.";
         }
     }
 
@@ -81,23 +81,23 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"打开失败（{Path.GetFileName(path)}）：{ex.Message}";
+            StatusText.Text = $"Failed to open ({Path.GetFileName(path)}): {ex.Message}";
         }
     }
 
     private static string Describe(DocumentTab tab)
     {
         var document = tab.Document;
-        var text = $"{tab.Title} · {document.Bones.Count} 骨骼 · "
-            + $"{document.Sequences.Count} 序列 · {document.Textures.Count} 纹理";
-        return tab.DiagnosticCount > 0 ? $"{text} · {tab.DiagnosticCount} 条诊断" : text;
+        var text = $"{tab.Title} · {document.Bones.Count} bones · "
+            + $"{document.Sequences.Count} sequences · {document.Textures.Count} textures";
+        return tab.DiagnosticCount > 0 ? $"{text} · {tab.DiagnosticCount} diagnostics" : text;
     }
 
     private void OnStatisticsUpdated(object? sender, SceneStatistics statistics)
     {
-        StatusText.Text = $"{statistics.SequenceName} · 帧 {statistics.Frame:F1}/"
-            + $"{Math.Max(0, statistics.FrameCount - 1)} · {statistics.TriangleCount} 三角形 · "
-            + $"距离 {statistics.CameraDistance:F0} · {statistics.FramesPerSecond:F0} FPS";
+        StatusText.Text = $"{statistics.SequenceName} · frame {statistics.Frame:F1}/"
+            + $"{Math.Max(0, statistics.FrameCount - 1)} · {statistics.TriangleCount} triangles · "
+            + $"Distance {statistics.CameraDistance:F0} · {statistics.FramesPerSecond:F0} FPS";
     }
 
     private async Task OpenViaPickerAsync()
@@ -128,7 +128,7 @@ public sealed partial class MainWindow : Window
 
         if (Tabs.TabItems.Count == 0)
         {
-            StatusText.Text = "已关闭全部标签。";
+            StatusText.Text = "All tabs closed.";
         }
     }
 
@@ -185,17 +185,17 @@ public sealed partial class MainWindow : Window
         var view = ActiveView;
         if (view is null)
         {
-            StatusText.Text = "没有打开的模型，无法截图。";
+            StatusText.Text = "No model open, cannot take screenshot.";
             return;
         }
 
         try
         {
-            StatusText.Text = $"已保存截图：{view.TakeScreenshot()}";
+            StatusText.Text = $"Screenshot saved: {view.TakeScreenshot()}";
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"截图失败：{ex.Message}";
+            StatusText.Text = $"Screenshot failed: {ex.Message}";
         }
     }
 
@@ -214,8 +214,8 @@ public sealed partial class MainWindow : Window
         {
             XamlRoot = Root.XamlRoot,
             Title = "HalfLifeModelViewer-Next",
-            Content = "GoldSrc StudioModel（IDST v10）查看器。\n只读工具：不会写回 .mdl 文件。",
-            CloseButtonText = "关闭",
+            Content = "GoldSrc StudioModel (IDST v10) viewer.\nRead-only tool: does not write back to .mdl files.",
+            CloseButtonText = "Close",
         };
 
         await dialog.ShowAsync();
@@ -269,7 +269,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // 使用 Windows 原生拖放提示（"+ 复制"），不自定义 Caption。
+        // 使用 Windows 原生拖放提示（"+ Copy"），不自定义 Caption。
         e.AcceptedOperation = DataPackageOperation.Copy;
     }
 

@@ -14,7 +14,7 @@ public static class TextureConverter
 
     /// <summary>
     /// 转换纹理。调色板索引 255 在 <see cref="StudioTextureFlags.Masked"/> 下输出完全透明。
-    /// <paramref name="topColor"/> 与 <paramref name="bottomColor"/> 都非零时，
+    /// <paramref name="topColor"/> and <paramref name="bottomColor"/> 都非零时，
     /// 按两者在调色板中的颜色做线性重映射；两者为零表示保持原调色板。
     /// </summary>
     public static TextureImage Convert(StudioTexture texture, int topColor = 0, int bottomColor = 0)
@@ -25,14 +25,14 @@ public static class TextureConverter
         int height = texture.Height;
         if (width <= 0 || height <= 0)
         {
-            throw new ArgumentException($"纹理 {texture.Name} 的尺寸无效：{width}×{height}。", nameof(texture));
+            throw new ArgumentException($"Texture {texture.Name} has invalid dimensions: {width}×{height}.", nameof(texture));
         }
 
         var pixels = texture.Pixels.Span;
         if (pixels.Length < width * height)
         {
             throw new ArgumentException(
-                $"纹理 {texture.Name} 的像素数量 {pixels.Length} 小于 {width}×{height}。",
+                $"Texture {texture.Name} pixel count {pixels.Length} is less than {width}×{height}.",
                 nameof(texture));
         }
 
@@ -40,7 +40,7 @@ public static class TextureConverter
         if (palette.Length < PaletteEntryCount * PaletteStride)
         {
             throw new ArgumentException(
-                $"纹理 {texture.Name} 的调色板长度 {palette.Length} 不足 768 字节。",
+                $"Texture {texture.Name} palette length {palette.Length} is less than 768 bytes.",
                 nameof(texture));
         }
 

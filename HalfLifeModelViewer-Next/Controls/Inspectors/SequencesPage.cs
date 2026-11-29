@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
-/// <summary>序列页：序列选择、属性、事件三段内容竖直平铺。</summary>
+/// <summary>Sequence页：Sequence选择、Properties、Events三段内容竖直平铺。</summary>
 internal sealed class SequencesPage : InspectorPageBase
 {
     private ComboBox? _sequences;
@@ -20,18 +20,18 @@ internal sealed class SequencesPage : InspectorPageBase
         _eventsHost = null;
         if (Tab is null)
         {
-            AddRow("状态", "没有打开的模型");
+            AddRow("Status", "No model open");
             return;
         }
 
         var sequences = Tab.Document.Sequences;
         if (sequences.Count == 0)
         {
-            AddRow("状态", "模型没有序列");
+            AddRow("Status", "Model has no sequences");
             return;
         }
 
-        AddSection("序列");
+        AddSection("Sequence");
         _sequences = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
         for (int i = 0; i < sequences.Count; i++)
         {
@@ -48,11 +48,11 @@ internal sealed class SequencesPage : InspectorPageBase
         };
         Root.Children.Add(_sequences);
 
-        AddSection("属性");
+        AddSection("Properties");
         _propertiesHost = new StackPanel();
         Root.Children.Add(_propertiesHost);
 
-        AddSection("事件");
+        AddSection("Events");
         _eventsHost = new StackPanel();
         Root.Children.Add(_eventsHost);
 
@@ -73,52 +73,52 @@ internal sealed class SequencesPage : InspectorPageBase
         var sequences = Tab.Document.Sequences;
         if (index < 0 || index >= sequences.Count)
         {
-            AddTo(_propertiesHost, "状态", "未选择序列");
-            AddTo(_eventsHost, "状态", "未选择序列");
+            AddTo(_propertiesHost, "Status", "No sequence selected");
+            AddTo(_eventsHost, "Status", "No sequence selected");
             return;
         }
 
         var sequence = sequences[index];
 
-        AddTo(_propertiesHost, "名称", sequence.Name);
-        AddTo(_propertiesHost, "帧数", sequence.FrameCount.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "帧率", sequence.Fps.ToString("0.###", CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "时长", InspectorFormat.Duration(sequence.FrameCount, sequence.Fps));
-        AddTo(_propertiesHost, "循环", (sequence.Flags & StudioSequenceFlags.Looping) != 0 ? "是" : "否");
-        AddTo(_propertiesHost, "活动", sequence.Activity.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "活动权重", sequence.ActivityWeight.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "运动类型", sequence.MotionType.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "运动骨骼", sequence.MotionBone.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "线性位移", InspectorFormat.Vector(sequence.LinearMovement));
-        AddTo(_propertiesHost, "包围盒最小", InspectorFormat.Vector(sequence.BoundsMin));
-        AddTo(_propertiesHost, "包围盒最大", InspectorFormat.Vector(sequence.BoundsMax));
-        AddTo(_propertiesHost, "序列组", sequence.SequenceGroup.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "混合数", sequence.BlendCount.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "混合父级", sequence.BlendParent.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "下一序列", sequence.NextSequence.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "入口节点", sequence.EntryNode.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "出口节点", sequence.ExitNode.ToString(CultureInfo.InvariantCulture));
-        AddTo(_propertiesHost, "节点标志", sequence.NodeFlags.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Name", sequence.Name);
+        AddTo(_propertiesHost, "Frames", sequence.FrameCount.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "FPS", sequence.Fps.ToString("0.###", CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Duration", InspectorFormat.Duration(sequence.FrameCount, sequence.Fps));
+        AddTo(_propertiesHost, "Looping Mode", (sequence.Flags & StudioSequenceFlags.Looping) != 0 ? "Yes" : "No");
+        AddTo(_propertiesHost, "Activity", sequence.Activity.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Activity Weight", sequence.ActivityWeight.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Motion Type", sequence.MotionType.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Motion Bone", sequence.MotionBone.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Linear Movement", InspectorFormat.Vector(sequence.LinearMovement));
+        AddTo(_propertiesHost, "Bounding Box Min", InspectorFormat.Vector(sequence.BoundsMin));
+        AddTo(_propertiesHost, "Bounding Box Max", InspectorFormat.Vector(sequence.BoundsMax));
+        AddTo(_propertiesHost, "Sequence Group", sequence.SequenceGroup.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Blends", sequence.BlendCount.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Blend Parent", sequence.BlendParent.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Next Sequence", sequence.NextSequence.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Entry Node", sequence.EntryNode.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Exit Node", sequence.ExitNode.ToString(CultureInfo.InvariantCulture));
+        AddTo(_propertiesHost, "Node Flags", sequence.NodeFlags.ToString(CultureInfo.InvariantCulture));
 
         foreach (var blend in sequence.Blends)
         {
-            AddTo(_propertiesHost, "混合轴", $"{InspectorFormat.MotionAxes(blend.Type)} · "
+            AddTo(_propertiesHost, "Blend Axis", $"{InspectorFormat.MotionAxes(blend.Type)} · "
                 + $"{blend.Start:0.###} → {blend.End:0.###}");
         }
         foreach (var pivot in sequence.Pivots)
         {
-            AddTo(_propertiesHost, "支点", $"{InspectorFormat.Vector(pivot.Origin)} · 帧 {pivot.Start}–{pivot.End}");
+            AddTo(_propertiesHost, "Pivot", $"{InspectorFormat.Vector(pivot.Origin)} · frame {pivot.Start}–{pivot.End}");
         }
 
         var events = sequence.Events;
         if (events.Count == 0)
         {
-            AddTo(_eventsHost, "状态", "此序列没有事件");
+            AddTo(_eventsHost, "Status", "This sequence has no events");
             return;
         }
         foreach (var item in events)
         {
-            AddTo(_eventsHost, $"帧 {item.Frame}", $"事件 {item.Event} · 类型 {item.Type} · {item.Options}");
+            AddTo(_eventsHost, $"Frame {item.Frame}", $"Event {item.Event} · Type {item.Type} · {item.Options}");
         }
     }
 

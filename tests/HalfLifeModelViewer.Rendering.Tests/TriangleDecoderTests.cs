@@ -153,6 +153,6 @@ internal static class TestPaths
             directory = directory.Parent;
         }
 
-        throw new InvalidOperationException("找不到包含 player.mdl 的仓库根目录。");
+        throw new InvalidOperationException("Cannot find repository root containing player.mdl.");
     }
 }

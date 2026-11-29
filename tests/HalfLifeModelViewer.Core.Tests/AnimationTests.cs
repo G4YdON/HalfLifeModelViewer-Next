@@ -110,7 +110,7 @@ public sealed class AnimationTests
             new PoseInputs { SequenceIndex = 0, Frame = 0, Scale = Vector3.One },
             animated);
 
-        Assert.True(HasDifference(bindPose, animated), "序列 0 第 0 帧与骨骼姿态完全相同。");
+        Assert.True(HasDifference(bindPose, animated), "Sequence 0 frame 0 is identical to bone pose.");
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class AnimationTests
         Evaluate(document, sequence.Index, 0, blendX: 0, first);
         Evaluate(document, sequence.Index, sequence.FrameCount - 1, blendX: 0, last);
 
-        Assert.True(HasDifference(first, last), $"序列“{sequence.Name}”首帧与末帧姿态相同。");
+        Assert.True(HasDifference(first, last), $"Sequence \"{sequence.Name}\" first and last frames have identical poses.");
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class AnimationTests
             },
             turned);
 
-        Assert.True(HasDifference(neutral, turned), "控制器 0 未改变序列姿态。");
+        Assert.True(HasDifference(neutral, turned), "Controller 0 did not change the sequence pose.");
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public sealed class AnimationTests
             },
             second);
 
-        Assert.True(HasDifference(first, second), $"序列“{sequence.Name}”的两个混合方向姿态相同。");
+        Assert.True(HasDifference(first, second), $"The two blend directions of sequence \"{sequence.Name}\" have identical poses.");
     }
 
     [Fact]
@@ -277,7 +277,7 @@ public sealed class AnimationTests
             if (!IsFinite(matrices[i]) || !IsOrthonormal(matrices[i]))
             {
                 Assert.Fail(
-                    $"序列“{sequence.Name}”（{sequence.Index}）第 {frame} 帧的骨骼 {i} 矩阵无效：{matrices[i]}。");
+                    $"Sequence \"{sequence.Name}\" ({sequence.Index}) frame {frame} bone {i} matrix is invalid: {matrices[i]}.");
             }
         }
     }

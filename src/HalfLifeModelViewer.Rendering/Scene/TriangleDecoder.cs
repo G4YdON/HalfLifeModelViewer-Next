@@ -54,7 +54,7 @@ public static class TriangleDecoder
         {
             if (cursor >= commands.Length)
             {
-                throw new InvalidOperationException($"网格 {mesh.Index} 的三角形命令缺少结束标记。");
+                throw new InvalidOperationException($"Mesh {mesh.Index} triangle commands are missing the end marker.");
             }
 
             short count = commands[cursor++];
@@ -67,7 +67,7 @@ public static class TriangleDecoder
             int cornerCount = Math.Abs((int)count);
             if (cornerCount < 3 || cursor + (cornerCount * 4) > commands.Length)
             {
-                throw new InvalidOperationException($"网格 {mesh.Index} 的三角形命令长度无效：{count}。");
+                throw new InvalidOperationException($"Mesh {mesh.Index} triangle command length is invalid: {count}.");
             }
 
             int firstVertex = vertices.Count;
@@ -82,7 +82,7 @@ public static class TriangleDecoder
                 if ((uint)vertexIndex >= (uint)subModel.Vertices.Count
                     || (uint)normalIndex >= (uint)subModel.Normals.Count)
                 {
-                    throw new InvalidOperationException($"网格 {mesh.Index} 的顶点或法线索引超出范围。");
+                    throw new InvalidOperationException($"Mesh {mesh.Index} vertex or normal index out of range.");
                 }
 
                 var position = subModel.Vertices[vertexIndex];

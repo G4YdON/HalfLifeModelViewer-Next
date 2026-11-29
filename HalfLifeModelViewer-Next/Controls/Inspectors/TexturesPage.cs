@@ -2,7 +2,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
-/// <summary>纹理列表：名称、标志、尺寸、像素与皮肤族引用。</summary>
+/// <summary>Texture列表：Name、Flags、Dimensions、像素与Skin Family Reference。</summary>
 internal sealed class TexturesPage : InspectorPageBase
 {
     private ComboBox? _textures;
@@ -14,18 +14,18 @@ internal sealed class TexturesPage : InspectorPageBase
         _textures = null;
         if (Tab is null)
         {
-            AddRow("状态", "没有打开的模型");
+            AddRow("Status", "No model open");
             return;
         }
 
         var textures = Tab.Document.Textures;
         if (textures.Count == 0)
         {
-            AddRow("状态", "模型没有纹理");
+            AddRow("Status", "Model has no textures");
             return;
         }
 
-        _textures = AddCombo("纹理", combo =>
+        _textures = AddCombo("Texture", combo =>
         {
             for (int i = 0; i < textures.Count; i++)
             {
@@ -52,26 +52,26 @@ internal sealed class TexturesPage : InspectorPageBase
             Root.Children.RemoveAt(Root.Children.Count - 1);
         }
 
-        AddSection("属性");
-        AddRow("名称", texture.Name);
-        AddRow("尺寸", $"{texture.Width} × {texture.Height}");
-        AddRow("来源", texture.IsExternal ? "外部 T.mdl" : "主文件");
-        AddRow("标志", InspectorFormat.TextureFlags(texture.Flags));
-        AddRow("像素数", texture.Pixels.Length.ToString());
-        AddRow("调色板字节", texture.Palette.Length.ToString());
+        AddSection("Properties");
+        AddRow("Name", texture.Name);
+        AddRow("Dimensions", $"{texture.Width} × {texture.Height}");
+        AddRow("Source", texture.IsExternal ? "External T.mdl" : "Main File");
+        AddRow("Flags", InspectorFormat.TextureFlags(texture.Flags));
+        AddRow("Pixel Count", texture.Pixels.Length.ToString());
+        AddRow("Palette Bytes", texture.Palette.Length.ToString());
 
-        AddSection("皮肤族引用");
+        AddSection("Skin Family Reference");
         int count = 0;
         foreach (var family in Tab.Document.SkinFamilies)
         {
             if (family.TextureIndices.Contains(texture.Index) && count++ < 8)
             {
-                AddRow($"皮肤 #{family.Index}", "引用此纹理");
+                AddRow($"Skin #{family.Index}", "References this texture");
             }
         }
         if (count == 0)
         {
-            AddRow("状态", "无皮肤族引用此纹理");
+            AddRow("Status", "No skin family references this texture");
         }
     }
 }

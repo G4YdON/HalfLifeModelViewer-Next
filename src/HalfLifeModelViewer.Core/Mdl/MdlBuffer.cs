@@ -25,7 +25,7 @@ internal readonly struct MdlBuffer
         if (offset < 0 || length < 0 || (long)offset + length > _data.Length)
         {
             throw new MdlFormatException(
-                $"{what} 越界：偏移 {offset}，长度 {length}，文件共 {_data.Length} 字节（{SourcePath}）。");
+                $"{what} out of range: offset {offset}, length {length}, file has {_data.Length} bytes ({SourcePath}).");
         }
     }
 
@@ -34,7 +34,7 @@ internal readonly struct MdlBuffer
     {
         if (count < 0)
         {
-            throw new MdlFormatException($"{what}数量为负：{count}（{SourcePath}）。");
+            throw new MdlFormatException($"{what} count is negative: {count} ({SourcePath}).");
         }
 
         if (count == 0)

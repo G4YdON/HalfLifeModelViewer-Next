@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
-/// <summary>骨骼列表与 6 轴静止值、缩放、控制器。</summary>
+/// <summary>Bone列表与 6 轴静止值、缩放、控制器。</summary>
 internal sealed class BonesPage : InspectorPageBase
 {
     private ComboBox? _bones;
@@ -17,18 +17,18 @@ internal sealed class BonesPage : InspectorPageBase
         _bones = null;
         if (Tab is null)
         {
-            AddRow("状态", "没有打开的模型");
+            AddRow("Status", "No model open");
             return;
         }
 
         var bones = Tab.Document.Bones;
         if (bones.Count == 0)
         {
-            AddRow("状态", "模型没有骨骼");
+            AddRow("Status", "Model has no bones");
             return;
         }
 
-        _bones = AddCombo("骨骼", combo =>
+        _bones = AddCombo("Bone", combo =>
         {
             for (int i = 0; i < bones.Count; i++)
             {
@@ -50,25 +50,25 @@ internal sealed class BonesPage : InspectorPageBase
 
         var bone = Tab.Document.Bones[_bones.SelectedIndex];
 
-        // 移除上一次的详情，保留顶部的骨骼下拉框。
+        // 移除上一次的详情，保留顶部的Bone下拉框。
         while (Root.Children.Count > _detailStart)
         {
             Root.Children.RemoveAt(Root.Children.Count - 1);
         }
 
-        AddSection("属性");
-        AddRow("名称", bone.Name);
-        AddRow("父骨骼", bone.Parent?.Name ?? "无");
-        AddRow("父序号", bone.ParentIndex.ToString(CultureInfo.InvariantCulture));
-        AddRow("标志", bone.Flags.ToString(CultureInfo.InvariantCulture));
+        AddSection("Properties");
+        AddRow("Name", bone.Name);
+        AddRow("Parent Bone", bone.Parent?.Name ?? "None");
+        AddRow("Parent Index", bone.ParentIndex.ToString(CultureInfo.InvariantCulture));
+        AddRow("Flags", bone.Flags.ToString(CultureInfo.InvariantCulture));
 
-        AddSection("轴数据");
+        AddSection("Axis Data");
         for (int i = 0; i < StudioBone.AxisCount; i++)
         {
             string controller = bone.Controllers[i] is { } c
                 ? $"#{c.Index} ({InspectorFormat.MotionAxes(c.Type)})"
-                : "无";
-            AddRow(Axes[i], $"值 {bone.Values[i]:0.###} · 缩放 {bone.Scales[i]:0.###} · 控制器 {controller}");
+                : "None";
+            AddRow(Axes[i], $"Value {bone.Values[i]:0.###} · Scale {bone.Scales[i]:0.###} · Controller {controller}");
         }
     }
 }

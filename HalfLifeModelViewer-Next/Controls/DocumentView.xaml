@@ -45,7 +45,7 @@
                         x:Name="InspectorTitle"
                         FontSize="13"
                         FontWeight="SemiBold"
-                        Text="模型数据" />
+                        Text="Model Data" />
                 </Border>
 
                 <ScrollViewer Grid.Row="1" Padding="0">
@@ -105,15 +105,15 @@
                     <Button
                         x:Name="PlayButton"
                         Click="OnPlayPauseClick"
-                        ToolTipService.ToolTip="播放/暂停（空格）">
+                        ToolTipService.ToolTip="Play/Pause (Space)">
                         <FontIcon FontSize="14" Glyph="&#xE768;" />
                     </Button>
-                    <Button Click="OnPreviousFrameClick" ToolTipService.ToolTip="上一帧">
+                    <Button Click="OnPreviousFrameClick" ToolTipService.ToolTip="Previous Frame">
                         <FontIcon FontSize="14" Glyph="&#xE892;" />
                     </Button>
                     <Button Click="OnBackFiveClick" Content="−5" FontSize="12" />
                     <Button Click="OnForwardFiveClick" Content="+5" FontSize="12" />
-                    <Button Click="OnNextFrameClick" ToolTipService.ToolTip="下一帧">
+                    <Button Click="OnNextFrameClick" ToolTipService.ToolTip="Next Frame">
                         <FontIcon FontSize="14" Glyph="&#xE893;" />
                     </Button>
                 </StackPanel>
@@ -134,7 +134,7 @@
                     MinWidth="150"
                     VerticalAlignment="Center"
                     FontSize="12"
-                    Text="骨骼姿态" />
+                    Text="Bone Pose" />
             </Grid>
         </Border>
     </Grid>

@@ -35,7 +35,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 命令按钮左对齐；原菜单栏已移除，"关于"移至侧边栏底部。 -->
+        <!-- 命令按钮左对齐；原菜单栏已移除，"About"移至侧边栏底部。 -->
         <Grid Grid.Row="0" Padding="6,0,6,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -52,10 +52,10 @@
                     Background="Transparent"
                     BorderThickness="0"
                     Click="OnOpenClick"
-                    ToolTipService.ToolTip="打开模型">
+                    ToolTipService.ToolTip="Open Model">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE8E5;" />
-                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="打开" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Open" />
                     </StackPanel>
                 </Button>
                 <Button
@@ -63,10 +63,10 @@
                     Background="Transparent"
                     BorderThickness="0"
                     Click="OnCloseTabClick"
-                    ToolTipService.ToolTip="关闭当前标签（Ctrl+W）">
+                    ToolTipService.ToolTip="Close Tab (Ctrl+W)">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE711;" />
-                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="关闭" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Close" />
                     </StackPanel>
                 </Button>
                 <Border
@@ -79,10 +79,10 @@
                     Background="Transparent"
                     BorderThickness="0"
                     Click="OnScreenshotClick"
-                    ToolTipService.ToolTip="保存截图（F10）">
+                    ToolTipService.ToolTip="Save Screenshot (F10)">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE722;" />
-                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="截图" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Screenshot" />
                     </StackPanel>
                 </Button>
                 <Button
@@ -90,10 +90,10 @@
                     Background="Transparent"
                     BorderThickness="0"
                     Click="OnFullScreenClick"
-                    ToolTipService.ToolTip="切换全屏（F11）">
+                    ToolTipService.ToolTip="Toggle Full Screen (F11)">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE740;" />
-                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="全屏" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Full Screen" />
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -114,64 +114,64 @@
             Drop="OnPlaceholderDrop"
             SelectionChanged="OnSectionChanged">
                 <NavigationView.MenuItems>
-                    <NavigationViewItemHeader Content="视图" />
-                    <NavigationViewItem Content="相机" Tag="Cameras" ToolTipService.ToolTip="相机">
+                    <NavigationViewItemHeader Content="View" />
+                    <NavigationViewItem Content="Cameras" Tag="Cameras" ToolTipService.ToolTip="Cameras">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE722;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem Content="场景" Tag="Scene" ToolTipService.ToolTip="场景">
+                    <NavigationViewItem Content="Scene" Tag="Scene" ToolTipService.ToolTip="Scene">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B3;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem Content="模型显示" Tag="ModelDisplay" ToolTipService.ToolTip="模型显示">
+                    <NavigationViewItem Content="Model Display" Tag="ModelDisplay" ToolTipService.ToolTip="Model Display">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE9A1;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem Content="光照" Tag="Lighting" ToolTipService.ToolTip="光照">
+                    <NavigationViewItem Content="Lighting" Tag="Lighting" ToolTipService.ToolTip="Lighting">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE708;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
-                    <NavigationViewItemHeader Content="模型" />
-                    <NavigationViewItem Content="序列" Tag="Sequences" ToolTipService.ToolTip="序列">
+                    <NavigationViewItemHeader Content="Model" />
+                    <NavigationViewItem Content="Sequences" Tag="Sequences" ToolTipService.ToolTip="Sequences">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem Content="身体部件" Tag="BodyParts" ToolTipService.ToolTip="身体部件">
+                    <NavigationViewItem Content="Body Parts" Tag="BodyParts" ToolTipService.ToolTip="Body Parts">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B7;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem Content="纹理" Tag="Textures" ToolTipService.ToolTip="纹理">
+                    <NavigationViewItem Content="Textures" Tag="Textures" ToolTipService.ToolTip="Textures">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE91B;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="ModelDataSection" Content="模型数据" Tag="ModelData" IsSelected="True" ToolTipService.ToolTip="模型数据">
+                    <NavigationViewItem x:Name="ModelDataSection" Content="Model Data" Tag="ModelData" IsSelected="True" ToolTipService.ToolTip="Model Data">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
-                    <NavigationViewItemHeader Content="结构" />
-                    <NavigationViewItem Content="骨骼" Tag="Bones" ToolTipService.ToolTip="骨骼">
+                    <NavigationViewItemHeader Content="Structure" />
+                    <NavigationViewItem Content="Bones" Tag="Bones" ToolTipService.ToolTip="Bones">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE98E;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem Content="骨骼控制器" Tag="BoneControllers" ToolTipService.ToolTip="骨骼控制器">
+                    <NavigationViewItem Content="Bone Controllers" Tag="BoneControllers" ToolTipService.ToolTip="Bone Controllers">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE9C7;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem Content="附件" Tag="Attachments" ToolTipService.ToolTip="附件">
+                    <NavigationViewItem Content="Attachments" Tag="Attachments" ToolTipService.ToolTip="Attachments">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE948;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem Content="碰撞盒" Tag="Hitboxes" ToolTipService.ToolTip="碰撞盒">
+                    <NavigationViewItem Content="Hitboxes" Tag="Hitboxes" ToolTipService.ToolTip="Hitboxes">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C5;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
-                    <NavigationViewItemHeader Content="其它" />
-                    <NavigationViewItem Content="变换" Tag="Transformation" ToolTipService.ToolTip="变换">
+                    <NavigationViewItemHeader Content="Other" />
+                    <NavigationViewItem Content="Transformation" Tag="Transformation" ToolTipService.ToolTip="Transformation">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B4;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                 </NavigationView.MenuItems>
                 <NavigationView.FooterMenuItems>
-                    <NavigationViewItem Content="关于" ToolTipService.ToolTip="关于" SelectsOnInvoked="False" Tapped="OnAboutTapped">
+                    <NavigationViewItem Content="About" ToolTipService.ToolTip="About" SelectsOnInvoked="False" Tapped="OnAboutTapped">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                 </NavigationView.FooterMenuItems>
                 <NavigationView.Content>
                     <Grid x:Name="ContentHost">
-                        <!-- 无模型时的空白占位区：实际可命中测试，拖入 .mdl 文件即可打开。 -->
+                        <!-- 无Model时的空白占位区：实际可命中测试，拖入 .mdl 文件即可Open。 -->
                         <Grid
                             x:Name="DropPlaceholder"
                             AllowDrop="True"
@@ -183,7 +183,7 @@
                                 VerticalAlignment="Center"
                                 FontSize="16"
                                 Opacity="0.5"
-                                Text="拖入 .mdl 文件打开" />
+                                Text="Drop .mdl file to open" />
                         </Grid>
 
                         <TabView
@@ -211,7 +211,7 @@
             <TextBlock
                 x:Name="StatusText"
                 FontSize="12"
-                Text="准备就绪" />
+                Text="Ready" />
         </Border>
     </Grid>
 </Window>

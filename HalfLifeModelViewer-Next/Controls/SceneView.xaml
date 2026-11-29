@@ -23,7 +23,7 @@
                 x:Name="StatsText"
                 FontSize="12"
                 Foreground="White"
-                Text="准备中" />
+                Text="Preparing" />
         </Border>
     </Grid>
 </UserControl>

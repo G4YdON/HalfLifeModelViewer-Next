@@ -21,7 +21,7 @@ internal static class InspectorFormat
         CultureInfo.InvariantCulture, $"#{ToByte(v.X):X2}{ToByte(v.Y):X2}{ToByte(v.Z):X2}");
 
     public static string Duration(int frameCount, float fps) =>
-        fps > 0f ? $"{frameCount / fps:0.###} 秒" : "—";
+        fps > 0f ? $"{frameCount / fps:0.###} s" : "—";
 
     public static string AttachmentQc(StudioAttachment a)
     {
@@ -52,31 +52,31 @@ internal static class InspectorFormat
     public static string ModelFlags(StudioModelFlags flags)
     {
         var names = new List<string>();
-        if (flags.HasFlag(StudioModelFlags.Rocket)) names.Add("火箭尾迹");
-        if (flags.HasFlag(StudioModelFlags.Grenade)) names.Add("手雷烟雾");
-        if (flags.HasFlag(StudioModelFlags.Gib)) names.Add("碎尸血液");
-        if (flags.HasFlag(StudioModelFlags.Rotate)) names.Add("旋转模型");
-        if (flags.HasFlag(StudioModelFlags.Tracer)) names.Add("绿色尾迹");
-        if (flags.HasFlag(StudioModelFlags.ZombieGib)) names.Add("僵尸血液");
-        if (flags.HasFlag(StudioModelFlags.Tracer2)) names.Add("橙色尾迹");
-        if (flags.HasFlag(StudioModelFlags.Tracer3)) names.Add("紫色尾迹");
-        if (flags.HasFlag(StudioModelFlags.NoShadeLight)) names.Add("无光照着色");
-        if (flags.HasFlag(StudioModelFlags.HitboxCollisions)) names.Add("碰撞盒碰撞");
-        if (flags.HasFlag(StudioModelFlags.ForceSkyLight)) names.Add("强制天光");
-        return names.Count == 0 ? "无" : string.Join("、", names);
+        if (flags.HasFlag(StudioModelFlags.Rocket)) names.Add("Rocket Trail");
+        if (flags.HasFlag(StudioModelFlags.Grenade)) names.Add("Grenade Smoke");
+        if (flags.HasFlag(StudioModelFlags.Gib)) names.Add("Gib Blood");
+        if (flags.HasFlag(StudioModelFlags.Rotate)) names.Add("Model Rotate");
+        if (flags.HasFlag(StudioModelFlags.Tracer)) names.Add("Green Trail");
+        if (flags.HasFlag(StudioModelFlags.ZombieGib)) names.Add("Zombie Blood");
+        if (flags.HasFlag(StudioModelFlags.Tracer2)) names.Add("Orange Trail");
+        if (flags.HasFlag(StudioModelFlags.Tracer3)) names.Add("Purple Trail");
+        if (flags.HasFlag(StudioModelFlags.NoShadeLight)) names.Add("No Shade Light");
+        if (flags.HasFlag(StudioModelFlags.HitboxCollisions)) names.Add("Hitbox Collision");
+        if (flags.HasFlag(StudioModelFlags.ForceSkyLight)) names.Add("Force Skylight");
+        return names.Count == 0 ? "None" : string.Join("、", names);
     }
 
     public static string TextureFlags(StudioTextureFlags flags)
     {
         var names = new List<string>();
-        if (flags.HasFlag(StudioTextureFlags.FlatShade)) names.Add("平面着色");
-        if (flags.HasFlag(StudioTextureFlags.Chrome)) names.Add("铬金属");
-        if (flags.HasFlag(StudioTextureFlags.FullBright)) names.Add("全亮");
+        if (flags.HasFlag(StudioTextureFlags.FlatShade)) names.Add("Flat Shade");
+        if (flags.HasFlag(StudioTextureFlags.Chrome)) names.Add("Chrome");
+        if (flags.HasFlag(StudioTextureFlags.FullBright)) names.Add("Fullbright");
         if (flags.HasFlag(StudioTextureFlags.Mipmaps)) names.Add("Mipmap");
-        if (flags.HasFlag(StudioTextureFlags.Alpha)) names.Add("透明");
-        if (flags.HasFlag(StudioTextureFlags.Additive)) names.Add("叠加");
-        if (flags.HasFlag(StudioTextureFlags.Masked)) names.Add("遮罩");
-        return names.Count == 0 ? "无" : string.Join("、", names);
+        if (flags.HasFlag(StudioTextureFlags.Alpha)) names.Add("Transparent");
+        if (flags.HasFlag(StudioTextureFlags.Additive)) names.Add("Additive");
+        if (flags.HasFlag(StudioTextureFlags.Masked)) names.Add("Masked");
+        return names.Count == 0 ? "None" : string.Join("、", names);
     }
 
     public static string FileSize(string path)

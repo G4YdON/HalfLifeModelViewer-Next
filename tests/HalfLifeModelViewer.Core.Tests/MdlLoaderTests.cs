@@ -166,7 +166,7 @@ public sealed class MdlLoaderTests
         File.WriteAllBytes(path, bytes.AsSpan(0, 1024).ToArray());
 
         var exception = Assert.Throws<MdlFormatException>(() => StudioModelLoader.Load(path));
-        Assert.Contains("截断", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Truncated", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -282,6 +282,6 @@ internal static class TestPaths
             directory = directory.Parent;
         }
 
-        throw new InvalidOperationException("找不到包含 player.mdl 的仓库根目录。");
+        throw new InvalidOperationException("Cannot find repository root containing player.mdl.");
     }
 }

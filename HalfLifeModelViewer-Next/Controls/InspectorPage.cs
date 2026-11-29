@@ -23,19 +23,19 @@ public static class InspectorPageInfo
 {
     public static string GetTitle(InspectorPage page) => page switch
     {
-        InspectorPage.Cameras => "相机",
-        InspectorPage.Scene => "场景",
-        InspectorPage.ModelDisplay => "模型显示",
-        InspectorPage.Lighting => "光照",
-        InspectorPage.Sequences => "序列",
-        InspectorPage.BodyParts => "身体部件",
-        InspectorPage.Textures => "纹理",
-        InspectorPage.ModelData => "模型数据",
-        InspectorPage.Bones => "骨骼",
-        InspectorPage.BoneControllers => "骨骼控制器",
-        InspectorPage.Attachments => "附件",
-        InspectorPage.Hitboxes => "碰撞盒",
-        InspectorPage.Transformation => "变换",
+        InspectorPage.Cameras => "Cameras",
+        InspectorPage.Scene => "Scene",
+        InspectorPage.ModelDisplay => "Model Display",
+        InspectorPage.Lighting => "Lighting",
+        InspectorPage.Sequences => "Sequences",
+        InspectorPage.BodyParts => "Body Parts",
+        InspectorPage.Textures => "Textures",
+        InspectorPage.ModelData => "Model Data",
+        InspectorPage.Bones => "Bones",
+        InspectorPage.BoneControllers => "Bone Controllers",
+        InspectorPage.Attachments => "Attachments",
+        InspectorPage.Hitboxes => "Hitboxes",
+        InspectorPage.Transformation => "Transformation",
         _ => string.Empty,
     };
 

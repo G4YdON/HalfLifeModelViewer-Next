@@ -39,7 +39,7 @@ public static class BoneAnimator
         if (boneMatrices.Length < boneCount)
         {
             throw new ArgumentException(
-                $"骨骼矩阵数量 {boneMatrices.Length} 小于骨骼数 {boneCount}。",
+                $"Bone matrix count {boneMatrices.Length} is less than bone count {boneCount}.",
                 nameof(boneMatrices));
         }
 

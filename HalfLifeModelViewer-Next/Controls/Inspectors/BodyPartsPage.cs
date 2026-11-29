@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
-/// <summary>身体部件页：部件、子模型、皮肤三段内容竖直平铺。</summary>
+/// <summary>身体Part页：Part、Submodel、Skin三段内容竖直平铺。</summary>
 internal sealed class BodyPartsPage : InspectorPageBase
 {
     private ComboBox? _parts;
@@ -21,19 +21,19 @@ internal sealed class BodyPartsPage : InspectorPageBase
         _partsHost = _subModelsHost = _skinsHost = null;
         if (Tab is null || Scene is null)
         {
-            AddRow("状态", "没有打开的模型");
+            AddRow("Status", "No model open");
             return;
         }
 
         var parts = Tab.Document.BodyParts;
         if (parts.Count == 0)
         {
-            AddRow("状态", "模型没有身体部件");
+            AddRow("Status", "Model has no body parts");
             return;
         }
 
-        // 部件
-        AddSection("部件");
+        // Part
+        AddSection("Part");
         _parts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
         for (int i = 0; i < parts.Count; i++)
         {
@@ -45,8 +45,8 @@ internal sealed class BodyPartsPage : InspectorPageBase
         _partsHost = new StackPanel();
         Root.Children.Add(_partsHost);
 
-        // 子模型
-        AddSection("子模型");
+        // Submodel
+        AddSection("Submodel");
         _subParts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
         foreach (var part in parts)
         {
@@ -68,19 +68,19 @@ internal sealed class BodyPartsPage : InspectorPageBase
         _subModelsHost = new StackPanel();
         Root.Children.Add(_subModelsHost);
 
-        // 皮肤
-        AddSection("皮肤");
+        // Skin
+        AddSection("Skin");
         var families = Tab.Document.SkinFamilies;
         if (families.Count == 0)
         {
-            Root.Children.Add(new TextBlock { Text = "模型没有皮肤族", FontSize = 12, Opacity = 0.65 });
+            Root.Children.Add(new TextBlock { Text = "Model has no skin families", FontSize = 12, Opacity = 0.65 });
         }
         else
         {
             _skins = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
             for (int i = 0; i < families.Count; i++)
             {
-                _skins.Items.Add($"皮肤 #{i}");
+                _skins.Items.Add($"Skin #{i}");
             }
             _skins.SelectedIndex = 0;
             _skins.SelectionChanged += (_, _) =>
@@ -111,12 +111,12 @@ internal sealed class BodyPartsPage : InspectorPageBase
 
         _partsHost.Children.Clear();
         var part = Tab.Document.BodyParts[_parts.SelectedIndex];
-        AddTo(_partsHost, "名称", part.Name);
-        AddTo(_partsHost, "起始子模型", part.Base.ToString());
-        AddTo(_partsHost, "子模型数", part.SubModels.Count.ToString());
-        AddTo(_partsHost, "网格数", part.SubModels.Sum(s => s.Meshes.Count).ToString());
-        AddTo(_partsHost, "顶点数", part.SubModels.Sum(s => s.Vertices.Count).ToString());
-        AddTo(_partsHost, "法线数", part.SubModels.Sum(s => s.Normals.Count).ToString());
+        AddTo(_partsHost, "Name", part.Name);
+        AddTo(_partsHost, "Starting Submodel", part.Base.ToString());
+        AddTo(_partsHost, "Submodel Count", part.SubModels.Count.ToString());
+        AddTo(_partsHost, "Mesh Count", part.SubModels.Sum(s => s.Meshes.Count).ToString());
+        AddTo(_partsHost, "Vertex Count", part.SubModels.Sum(s => s.Vertices.Count).ToString());
+        AddTo(_partsHost, "Normal Count", part.SubModels.Sum(s => s.Normals.Count).ToString());
     }
 
     private void FillSubModelCombo()
@@ -146,16 +146,16 @@ internal sealed class BodyPartsPage : InspectorPageBase
 
         _subModelsHost.Children.Clear();
         var sub = Tab.Document.BodyParts[_subParts.SelectedIndex].SubModels[_subModels.SelectedIndex];
-        AddTo(_subModelsHost, "名称", sub.Name);
-        AddTo(_subModelsHost, "类型", sub.Type.ToString());
-        AddTo(_subModelsHost, "包围半径", sub.BoundingRadius.ToString("0.##"));
-        AddTo(_subModelsHost, "网格数", sub.Meshes.Count.ToString());
-        AddTo(_subModelsHost, "顶点数", sub.Vertices.Count.ToString());
-        AddTo(_subModelsHost, "法线数", sub.Normals.Count.ToString());
+        AddTo(_subModelsHost, "Name", sub.Name);
+        AddTo(_subModelsHost, "Type", sub.Type.ToString());
+        AddTo(_subModelsHost, "Bounding Radius", sub.BoundingRadius.ToString("0.##"));
+        AddTo(_subModelsHost, "Mesh Count", sub.Meshes.Count.ToString());
+        AddTo(_subModelsHost, "Vertex Count", sub.Vertices.Count.ToString());
+        AddTo(_subModelsHost, "Normal Count", sub.Normals.Count.ToString());
         foreach (var mesh in sub.Meshes)
         {
-            AddTo(_subModelsHost, $"网格 #{mesh.Index}",
-                $"三角形 {mesh.TriangleCount} · 法线 {mesh.NormalCount} · 皮肤 {mesh.SkinRef}");
+            AddTo(_subModelsHost, $"Mesh #{mesh.Index}",
+                $"Triangles {mesh.TriangleCount} · Normals {mesh.NormalCount} · Skin {mesh.SkinRef}");
         }
     }
 
@@ -173,12 +173,12 @@ internal sealed class BodyPartsPage : InspectorPageBase
         }
 
         var family = Tab.Document.SkinFamilies[_skins.SelectedIndex];
-        AddTo(_skinsHost, "纹理数", family.TextureIndices.Count.ToString());
+        AddTo(_skinsHost, "Texture Count", family.TextureIndices.Count.ToString());
         for (int i = 0; i < family.TextureIndices.Count && i < 12; i++)
         {
             int index = family.TextureIndices[i];
-            string name = Tab.Document.Textures.ElementAtOrDefault(index)?.Name ?? "未知";
-            AddTo(_skinsHost, $"槽 #{i}", $"{index}: {name}");
+            string name = Tab.Document.Textures.ElementAtOrDefault(index)?.Name ?? "Unknown";
+            AddTo(_skinsHost, $"Slot #{i}", $"{index}: {name}");
         }
     }
 

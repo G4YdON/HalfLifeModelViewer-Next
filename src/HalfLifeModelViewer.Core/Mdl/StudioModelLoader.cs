@@ -36,7 +36,7 @@ public static class StudioModelLoader
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            throw new ArgumentException("模型路径为空。", nameof(path));
+            throw new ArgumentException("Model path is empty.", nameof(path));
         }
 
         string fullPath = Path.GetFullPath(path);
@@ -50,7 +50,7 @@ public static class StudioModelLoader
         {
             diagnostics.Add(new LoadDiagnostic(
                 DiagnosticSeverity.Info,
-                $"文件比头部声明长 {mainBytes.Length - header.Length} 字节，尾部数据已忽略。",
+                $"File is {mainBytes.Length - header.Length} bytes longer than declared in header, trailing data ignored.",
                 fullPath));
         }
 
@@ -89,78 +89,78 @@ public static class StudioModelLoader
         if (buffer.Length < HeaderSize)
         {
             throw new MdlFormatException(
-                $"文件长度 {buffer.Length} 小于头部长度 {HeaderSize}（{buffer.SourcePath}）。");
+                $"File length {buffer.Length} is less than header length {HeaderSize} ({buffer.SourcePath}).");
         }
 
-        string id = NameDecoder.Decode(buffer.Slice(0, 4, "文件标识"));
+        string id = NameDecoder.Decode(buffer.Slice(0, 4, "File ID"));
         if (!string.Equals(id, "IDST", StringComparison.Ordinal))
         {
             string hint = string.Equals(id, "IDSQ", StringComparison.Ordinal)
-                ? "这是序列组文件，请打开主文件。"
+                ? "This is a sequence group file, please open the main file."
                 : string.Empty;
-            throw new MdlFormatException($"文件标识为 \"{id}\"，不是 IDST 模型文件。{hint}");
+            throw new MdlFormatException($"File ID is \"{id}\", not an IDST model file. {hint}");
         }
 
-        int version = buffer.ReadInt32(4, "版本");
+        int version = buffer.ReadInt32(4, "Version");
         if (version != ExpectedVersion)
         {
-            throw new MdlFormatException($"不支持的模型版本 {version}，仅支持 {ExpectedVersion}。");
+            throw new MdlFormatException($"Unsupported model version {version}, only {ExpectedVersion} is supported.");
         }
 
         var header = new StudioHeader
         {
-            Id = buffer.ReadInt32(0, "文件标识"),
+            Id = buffer.ReadInt32(0, "File ID"),
             Version = version,
-            Name = buffer.ReadName(8, ModelNameBytes, "模型名称"),
-            Length = buffer.ReadInt32(72, "文件长度"),
-            EyePosition = buffer.ReadVector3(76, "视点"),
-            Min = buffer.ReadVector3(88, "运动包围盒最小点"),
-            Max = buffer.ReadVector3(100, "运动包围盒最大点"),
-            ClipMin = buffer.ReadVector3(112, "裁剪盒最小点"),
-            ClipMax = buffer.ReadVector3(124, "裁剪盒最大点"),
-            Flags = (StudioModelFlags)buffer.ReadInt32(136, "模型标志"),
-            NumBones = buffer.ReadInt32(140, "骨骼数量"),
-            BoneIndex = buffer.ReadInt32(144, "骨骼偏移"),
-            NumBoneControllers = buffer.ReadInt32(148, "骨骼控制器数量"),
-            BoneControllerIndex = buffer.ReadInt32(152, "骨骼控制器偏移"),
-            NumHitboxes = buffer.ReadInt32(156, "碰撞盒数量"),
-            HitboxIndex = buffer.ReadInt32(160, "碰撞盒偏移"),
-            NumSequences = buffer.ReadInt32(164, "序列数量"),
-            SequenceIndex = buffer.ReadInt32(168, "序列偏移"),
-            NumSequenceGroups = buffer.ReadInt32(172, "序列组数量"),
-            SequenceGroupIndex = buffer.ReadInt32(176, "序列组偏移"),
-            NumTextures = buffer.ReadInt32(180, "纹理数量"),
-            TextureIndex = buffer.ReadInt32(184, "纹理表偏移"),
-            TextureDataIndex = buffer.ReadInt32(188, "纹理数据偏移"),
-            NumSkinRefs = buffer.ReadInt32(192, "皮肤引用数量"),
-            NumSkinFamilies = buffer.ReadInt32(196, "皮肤族数量"),
-            SkinIndex = buffer.ReadInt32(200, "皮肤表偏移"),
-            NumBodyParts = buffer.ReadInt32(204, "身体部件数量"),
-            BodyPartIndex = buffer.ReadInt32(208, "身体部件偏移"),
-            NumAttachments = buffer.ReadInt32(212, "附件数量"),
-            AttachmentIndex = buffer.ReadInt32(216, "附件偏移"),
-            SoundTable = buffer.ReadInt32(220, "声音表"),
-            SoundIndex = buffer.ReadInt32(224, "声音数据偏移"),
-            SoundGroups = buffer.ReadInt32(228, "声音组数量"),
-            SoundGroupIndex = buffer.ReadInt32(232, "声音组偏移"),
-            NumTransitions = buffer.ReadInt32(236, "过渡数量"),
-            TransitionIndex = buffer.ReadInt32(240, "过渡偏移"),
+            Name = buffer.ReadName(8, ModelNameBytes, "Model name"),
+            Length = buffer.ReadInt32(72, "File length"),
+            EyePosition = buffer.ReadVector3(76, "Eye position"),
+            Min = buffer.ReadVector3(88, "Motion bounding box min"),
+            Max = buffer.ReadVector3(100, "Motion bounding box max"),
+            ClipMin = buffer.ReadVector3(112, "Clipping box min"),
+            ClipMax = buffer.ReadVector3(124, "Clipping box max"),
+            Flags = (StudioModelFlags)buffer.ReadInt32(136, "Model flags"),
+            NumBones = buffer.ReadInt32(140, "Bone count"),
+            BoneIndex = buffer.ReadInt32(144, "Bone offset"),
+            NumBoneControllers = buffer.ReadInt32(148, "Bone controller count"),
+            BoneControllerIndex = buffer.ReadInt32(152, "Bone controller offset"),
+            NumHitboxes = buffer.ReadInt32(156, "Hitbox count"),
+            HitboxIndex = buffer.ReadInt32(160, "Hitbox offset"),
+            NumSequences = buffer.ReadInt32(164, "Sequence count"),
+            SequenceIndex = buffer.ReadInt32(168, "Sequence offset"),
+            NumSequenceGroups = buffer.ReadInt32(172, "Sequence group count"),
+            SequenceGroupIndex = buffer.ReadInt32(176, "Sequence group offset"),
+            NumTextures = buffer.ReadInt32(180, "Texture count"),
+            TextureIndex = buffer.ReadInt32(184, "Texture table offset"),
+            TextureDataIndex = buffer.ReadInt32(188, "Texture data offset"),
+            NumSkinRefs = buffer.ReadInt32(192, "Skin reference count"),
+            NumSkinFamilies = buffer.ReadInt32(196, "Skin family count"),
+            SkinIndex = buffer.ReadInt32(200, "Skin table offset"),
+            NumBodyParts = buffer.ReadInt32(204, "Body part count"),
+            BodyPartIndex = buffer.ReadInt32(208, "Body part offset"),
+            NumAttachments = buffer.ReadInt32(212, "Attachment count"),
+            AttachmentIndex = buffer.ReadInt32(216, "Attachment offset"),
+            SoundTable = buffer.ReadInt32(220, "Sound table"),
+            SoundIndex = buffer.ReadInt32(224, "Sound data offset"),
+            SoundGroups = buffer.ReadInt32(228, "Sound group count"),
+            SoundGroupIndex = buffer.ReadInt32(232, "Sound group offset"),
+            NumTransitions = buffer.ReadInt32(236, "Transition count"),
+            TransitionIndex = buffer.ReadInt32(240, "Transition offset"),
         };
 
         if (header.Length < HeaderSize)
         {
-            throw new MdlFormatException($"头部声明文件长度为 {header.Length}，小于头部大小 {HeaderSize}。");
+            throw new MdlFormatException($"Declared file length in header is {header.Length}, less than header size {HeaderSize}.");
         }
 
         if (header.Length > buffer.Length)
         {
             throw new MdlFormatException(
-                $"文件被截断：头部声明 {header.Length} 字节，实际 {buffer.Length} 字节（{buffer.SourcePath}）。");
+                $"File truncated: header declares {header.Length} bytes, actual {buffer.Length} bytes ({buffer.SourcePath}).");
         }
 
         if (requireName && header.Name.Length == 0)
         {
-            throw new MdlFormatException("文件缺少主模型名称，可能是外部纹理文件。");
+            throw new MdlFormatException("File lacks main model name, may be an external texture file.");
         }
 
         return header;
@@ -168,7 +168,7 @@ public static class StudioModelLoader
 
     private static IReadOnlyList<StudioBoneController> ReadBoneControllers(MdlBuffer buffer, StudioHeader header)
     {
-        buffer.EnsureArray(header.BoneControllerIndex, header.NumBoneControllers, BoneControllerSize, "骨骼控制器");
+        buffer.EnsureArray(header.BoneControllerIndex, header.NumBoneControllers, BoneControllerSize, "Bone controller");
 
         var controllers = new StudioBoneController[header.NumBoneControllers];
 
@@ -179,18 +179,18 @@ public static class StudioModelLoader
             var controller = new StudioBoneController
             {
                 Index = i,
-                BoneIndex = buffer.ReadInt32(offset, "控制器骨骼"),
-                Type = buffer.ReadInt32(offset + 4, "控制器类型"),
-                Start = buffer.ReadSingle(offset + 8, "控制器起点"),
-                End = buffer.ReadSingle(offset + 12, "控制器终点"),
-                Rest = buffer.ReadInt32(offset + 16, "控制器静止值"),
-                UserIndex = buffer.ReadInt32(offset + 20, "控制器序号"),
+                BoneIndex = buffer.ReadInt32(offset, "Controller bone"),
+                Type = buffer.ReadInt32(offset + 4, "Controller type"),
+                Start = buffer.ReadSingle(offset + 8, "Controller start"),
+                End = buffer.ReadSingle(offset + 12, "Controller end"),
+                Rest = buffer.ReadInt32(offset + 16, "Controller rest"),
+                UserIndex = buffer.ReadInt32(offset + 20, "Controller index"),
             };
 
             if (controller.BoneIndex < -1 || controller.BoneIndex >= header.NumBones)
             {
                 throw new MdlFormatException(
-                    $"骨骼控制器 {i} 的骨骼序号 {controller.BoneIndex} 超出范围 0–{header.NumBones - 1}。");
+                    $"Bone controller {i} bone index {controller.BoneIndex} out of range 0–{header.NumBones - 1}.");
             }
 
             controllers[i] = controller;
@@ -204,7 +204,7 @@ public static class StudioModelLoader
         StudioHeader header,
         IReadOnlyList<StudioBoneController> controllers)
     {
-        buffer.EnsureArray(header.BoneIndex, header.NumBones, BoneSize, "骨骼");
+        buffer.EnsureArray(header.BoneIndex, header.NumBones, BoneSize, "Bone");
 
         var bones = new StudioBone[header.NumBones];
 
@@ -215,24 +215,24 @@ public static class StudioModelLoader
             var bone = new StudioBone
             {
                 Index = i,
-                Name = buffer.ReadName(offset, BoneNameBytes, "骨骼名称"),
-                ParentIndex = buffer.ReadInt32(offset + 32, "父骨骼"),
-                Flags = buffer.ReadInt32(offset + 36, "骨骼标志"),
+                Name = buffer.ReadName(offset, BoneNameBytes, "Bone name"),
+                ParentIndex = buffer.ReadInt32(offset + 32, "Parent bone"),
+                Flags = buffer.ReadInt32(offset + 36, "Bone flags"),
             };
 
             for (int axis = 0; axis < BoneAxisCount; axis++)
             {
-                int controllerIndex = buffer.ReadInt32(offset + 40 + axis * 4, "骨骼控制器引用");
+                int controllerIndex = buffer.ReadInt32(offset + 40 + axis * 4, "Bone controller reference");
 
                 if (controllerIndex < -1 || controllerIndex >= controllers.Count)
                 {
                     throw new MdlFormatException(
-                        $"骨骼 {i} 第 {axis} 轴的控制器序号 {controllerIndex} 超出范围。");
+                        $"Bone {i} axis {axis} controller index {controllerIndex} out of range.");
                 }
 
                 bone.Controllers[axis] = controllerIndex >= 0 ? controllers[controllerIndex] : null;
-                bone.Values[axis] = buffer.ReadSingle(offset + 64 + axis * 4, "骨骼静止值");
-                bone.Scales[axis] = buffer.ReadSingle(offset + 88 + axis * 4, "骨骼缩放");
+                bone.Values[axis] = buffer.ReadSingle(offset + 64 + axis * 4, "Bone rest");
+                bone.Scales[axis] = buffer.ReadSingle(offset + 88 + axis * 4, "Bone scale");
             }
 
             bones[i] = bone;
@@ -248,7 +248,7 @@ public static class StudioModelLoader
             if (bone.ParentIndex < 0 || bone.ParentIndex >= bones.Length)
             {
                 throw new MdlFormatException(
-                    $"骨骼 {bone.Index} 的父骨骼序号 {bone.ParentIndex} 超出范围。");
+                    $"Bone {bone.Index} parent bone index {bone.ParentIndex} out of range.");
             }
 
             bone.Parent = bones[bone.ParentIndex];
@@ -262,7 +262,7 @@ public static class StudioModelLoader
         StudioHeader header,
         IReadOnlyList<StudioBone> bones)
     {
-        buffer.EnsureArray(header.HitboxIndex, header.NumHitboxes, HitboxSize, "碰撞盒");
+        buffer.EnsureArray(header.HitboxIndex, header.NumHitboxes, HitboxSize, "Hitbox");
 
         var hitboxes = new StudioHitbox[header.NumHitboxes];
 
@@ -273,16 +273,16 @@ public static class StudioModelLoader
             var hitbox = new StudioHitbox
             {
                 Index = i,
-                BoneIndex = buffer.ReadInt32(offset, "碰撞盒骨骼"),
-                Group = buffer.ReadInt32(offset + 4, "碰撞盒组"),
-                Min = buffer.ReadVector3(offset + 8, "碰撞盒最小点"),
-                Max = buffer.ReadVector3(offset + 20, "碰撞盒最大点"),
+                BoneIndex = buffer.ReadInt32(offset, "Hitbox bone"),
+                Group = buffer.ReadInt32(offset + 4, "Hitbox group"),
+                Min = buffer.ReadVector3(offset + 8, "Hitbox min"),
+                Max = buffer.ReadVector3(offset + 20, "Hitbox max"),
             };
 
             if (hitbox.BoneIndex < 0 || hitbox.BoneIndex >= bones.Count)
             {
                 throw new MdlFormatException(
-                    $"碰撞盒 {i} 的骨骼序号 {hitbox.BoneIndex} 超出范围。");
+                    $"Hitbox {i} bone index {hitbox.BoneIndex} out of range.");
             }
 
             hitbox.Bone = bones[hitbox.BoneIndex];
@@ -305,7 +305,7 @@ public static class StudioModelLoader
             return groups;
         }
 
-        mainBuffer.EnsureArray(header.SequenceGroupIndex, header.NumSequenceGroups, SequenceGroupSize, "序列组");
+        mainBuffer.EnsureArray(header.SequenceGroupIndex, header.NumSequenceGroups, SequenceGroupSize, "Sequence group");
 
         string directory = Path.GetDirectoryName(fullPath) ?? ".";
         string stem = Path.GetFileNameWithoutExtension(fullPath);
@@ -318,14 +318,14 @@ public static class StudioModelLoader
             var group = new StudioSequenceGroup
             {
                 Index = i,
-                Label = mainBuffer.ReadName(offset, 32, "序列组名称"),
+                Label = mainBuffer.ReadName(offset, 32, "Sequence group name"),
             };
 
             if (i == 0)
             {
                 group.FilePath = fullPath;
                 group.Data = mainBuffer.Bytes;
-                group.AnimationBaseOffset = mainBuffer.ReadInt32(offset + 100, "序列组动画基址");
+                group.AnimationBaseOffset = mainBuffer.ReadInt32(offset + 100, "Sequence group animation base");
                 groups.Add(group);
                 continue;
             }
@@ -337,7 +337,7 @@ public static class StudioModelLoader
             {
                 diagnostics.Add(new LoadDiagnostic(
                     DiagnosticSeverity.Warning,
-                    $"序列组文件 {fileName} 不存在，该组动画不可用。",
+                    $"Sequence group file {fileName} does not exist, animation for this group unavailable.",
                     fullPath));
                 groups.Add(group);
                 continue;
@@ -347,7 +347,7 @@ public static class StudioModelLoader
             {
                 diagnostics.Add(new LoadDiagnostic(
                     DiagnosticSeverity.Warning,
-                    $"序列组文件 {fileName} 无法使用：{error}",
+                    $"Cannot use sequence group file {fileName}: {error}",
                     groupPath));
                 groups.Add(group);
                 continue;
@@ -372,31 +372,31 @@ public static class StudioModelLoader
 
             if (data.Length < SequenceGroupHeaderSize)
             {
-                error = $"文件长度 {data.Length} 小于序列组头部长度 {SequenceGroupHeaderSize}。";
+                error = $"File length {data.Length} is less than sequence group header length {SequenceGroupHeaderSize}.";
                 return false;
             }
 
             var buffer = new MdlBuffer(data, path);
-            string id = NameDecoder.Decode(buffer.Slice(0, 4, "序列组标识"));
+            string id = NameDecoder.Decode(buffer.Slice(0, 4, "Sequence group ID"));
 
             if (!string.Equals(id, "IDSQ", StringComparison.Ordinal)
                 && !string.Equals(id, "IDST", StringComparison.Ordinal))
             {
-                error = $"文件标识为 \"{id}\"，不是序列组文件。";
+                error = $"File ID is \"{id}\", not a sequence group file.";
                 return false;
             }
 
-            int version = buffer.ReadInt32(4, "序列组版本");
+            int version = buffer.ReadInt32(4, "Sequence group version");
             if (version != ExpectedVersion)
             {
-                error = $"序列组版本为 {version}，仅支持 {ExpectedVersion}。";
+                error = $"Sequence group version is {version}, only {ExpectedVersion} is supported.";
                 return false;
             }
 
-            int declaredLength = buffer.ReadInt32(72, "序列组长度");
+            int declaredLength = buffer.ReadInt32(72, "Sequence group length");
             if (declaredLength > data.Length)
             {
-                error = $"序列组被截断：声明 {declaredLength} 字节，实际 {data.Length} 字节。";
+                error = $"Sequence group truncated: declared {declaredLength} bytes, actual {data.Length} bytes.";
                 return false;
             }
 
@@ -422,7 +422,7 @@ public static class StudioModelLoader
         IReadOnlyList<StudioSequenceGroup> groups,
         List<LoadDiagnostic> diagnostics)
     {
-        buffer.EnsureArray(header.SequenceIndex, header.NumSequences, SequenceSize, "序列");
+        buffer.EnsureArray(header.SequenceIndex, header.NumSequences, SequenceSize, "Sequence");
 
         var sequences = new StudioSequence[header.NumSequences];
         bool warnedMissingGroups = false;
@@ -434,55 +434,55 @@ public static class StudioModelLoader
             var sequence = new StudioSequence
             {
                 Index = i,
-                Name = buffer.ReadName(offset, SequenceLabelBytes, "序列名称"),
-                Fps = buffer.ReadSingle(offset + 32, "序列帧率"),
-                Flags = (StudioSequenceFlags)buffer.ReadInt32(offset + 36, "序列标志"),
-                Activity = buffer.ReadInt32(offset + 40, "序列活动"),
-                ActivityWeight = buffer.ReadInt32(offset + 44, "序列活动权重"),
-                FrameCount = buffer.ReadInt32(offset + 56, "序列帧数"),
-                MotionType = buffer.ReadInt32(offset + 68, "移动类型"),
-                MotionBone = buffer.ReadInt32(offset + 72, "移动骨骼"),
-                LinearMovement = buffer.ReadVector3(offset + 76, "线性移动"),
-                BoundsMin = buffer.ReadVector3(offset + 96, "序列包围盒最小点"),
-                BoundsMax = buffer.ReadVector3(offset + 108, "序列包围盒最大点"),
-                BlendCount = buffer.ReadInt32(offset + 120, "混合数量"),
-                AnimationIndex = buffer.ReadInt32(offset + 124, "动画偏移"),
-                BlendParent = buffer.ReadInt32(offset + 152, "混合父节点"),
-                SequenceGroup = buffer.ReadInt32(offset + 156, "序列组"),
-                EntryNode = buffer.ReadInt32(offset + 160, "入口节点"),
-                ExitNode = buffer.ReadInt32(offset + 164, "出口节点"),
-                NodeFlags = buffer.ReadInt32(offset + 168, "节点标志"),
-                NextSequence = buffer.ReadInt32(offset + 172, "下一序列"),
+                Name = buffer.ReadName(offset, SequenceLabelBytes, "Sequence name"),
+                Fps = buffer.ReadSingle(offset + 32, "Sequence frame rate"),
+                Flags = (StudioSequenceFlags)buffer.ReadInt32(offset + 36, "Sequence flags"),
+                Activity = buffer.ReadInt32(offset + 40, "Sequence activity"),
+                ActivityWeight = buffer.ReadInt32(offset + 44, "Sequence activity weight"),
+                FrameCount = buffer.ReadInt32(offset + 56, "Sequence frame count"),
+                MotionType = buffer.ReadInt32(offset + 68, "Motion type"),
+                MotionBone = buffer.ReadInt32(offset + 72, "Motion bone"),
+                LinearMovement = buffer.ReadVector3(offset + 76, "Linear movement"),
+                BoundsMin = buffer.ReadVector3(offset + 96, "Sequence bounding box min"),
+                BoundsMax = buffer.ReadVector3(offset + 108, "Sequence bounding box max"),
+                BlendCount = buffer.ReadInt32(offset + 120, "Blend count"),
+                AnimationIndex = buffer.ReadInt32(offset + 124, "Animation offset"),
+                BlendParent = buffer.ReadInt32(offset + 152, "Blend parent"),
+                SequenceGroup = buffer.ReadInt32(offset + 156, "Sequence group"),
+                EntryNode = buffer.ReadInt32(offset + 160, "Entry node"),
+                ExitNode = buffer.ReadInt32(offset + 164, "Exit node"),
+                NodeFlags = buffer.ReadInt32(offset + 168, "Node flags"),
+                NextSequence = buffer.ReadInt32(offset + 172, "Next sequence"),
             };
 
             sequence.Events = ReadSequenceEvents(
                 buffer,
-                buffer.ReadInt32(offset + 48, "事件数量"),
-                buffer.ReadInt32(offset + 52, "事件偏移"),
+                buffer.ReadInt32(offset + 48, "Event count"),
+                buffer.ReadInt32(offset + 52, "Event offset"),
                 i);
 
             sequence.Pivots = ReadSequencePivots(
                 buffer,
-                buffer.ReadInt32(offset + 60, "轴心数量"),
-                buffer.ReadInt32(offset + 64, "轴心偏移"),
+                buffer.ReadInt32(offset + 60, "Pivot count"),
+                buffer.ReadInt32(offset + 64, "Pivot offset"),
                 i);
 
             sequence.Blends = new[]
             {
                 new StudioSequenceBlend(
-                    buffer.ReadInt32(offset + 128, "混合轴类型"),
-                    buffer.ReadSingle(offset + 136, "混合起点"),
-                    buffer.ReadSingle(offset + 144, "混合终点")),
+                    buffer.ReadInt32(offset + 128, "Blend axis type"),
+                    buffer.ReadSingle(offset + 136, "Blend start"),
+                    buffer.ReadSingle(offset + 144, "Blend end")),
                 new StudioSequenceBlend(
-                    buffer.ReadInt32(offset + 132, "混合轴类型"),
-                    buffer.ReadSingle(offset + 140, "混合起点"),
-                    buffer.ReadSingle(offset + 148, "混合终点")),
+                    buffer.ReadInt32(offset + 132, "Blend axis type"),
+                    buffer.ReadSingle(offset + 140, "Blend start"),
+                    buffer.ReadSingle(offset + 148, "Blend end")),
             };
 
             if (sequence.FrameCount < 0 || sequence.BlendCount < 0)
             {
                 throw new MdlFormatException(
-                    $"序列 {i} 的帧数或混合数量为负：{sequence.FrameCount} / {sequence.BlendCount}。");
+                    $"Sequence {i} frame count or blend count is negative: {sequence.FrameCount} / {sequence.BlendCount}.");
             }
 
             ValidateSequenceAnimation(buffer, sequence, bones.Count, groups, i, diagnostics, ref warnedMissingGroups);
@@ -498,7 +498,7 @@ public static class StudioModelLoader
         int offset,
         int sequenceIndex)
     {
-        buffer.EnsureArray(offset, count, SequenceEventSize, $"序列 {sequenceIndex} 事件");
+        buffer.EnsureArray(offset, count, SequenceEventSize, $"Sequence {sequenceIndex} event");
 
         var events = new StudioSequenceEvent[count];
 
@@ -508,10 +508,10 @@ public static class StudioModelLoader
 
             events[i] = new StudioSequenceEvent
             {
-                Frame = buffer.ReadInt32(eventOffset, "事件帧"),
-                Event = buffer.ReadInt32(eventOffset + 4, "事件编号"),
-                Type = buffer.ReadInt32(eventOffset + 8, "事件类型"),
-                Options = buffer.ReadName(eventOffset + 12, EventOptionsBytes, "事件参数"),
+                Frame = buffer.ReadInt32(eventOffset, "Event frame"),
+                Event = buffer.ReadInt32(eventOffset + 4, "Event ID"),
+                Type = buffer.ReadInt32(eventOffset + 8, "Event type"),
+                Options = buffer.ReadName(eventOffset + 12, EventOptionsBytes, "Event options"),
             };
         }
 
@@ -524,7 +524,7 @@ public static class StudioModelLoader
         int offset,
         int sequenceIndex)
     {
-        buffer.EnsureArray(offset, count, SequencePivotSize, $"序列 {sequenceIndex} 轴心");
+        buffer.EnsureArray(offset, count, SequencePivotSize, $"Sequence {sequenceIndex} pivot");
 
         var pivots = new StudioSequencePivot[count];
 
@@ -534,9 +534,9 @@ public static class StudioModelLoader
 
             pivots[i] = new StudioSequencePivot
             {
-                Origin = buffer.ReadVector3(pivotOffset, "轴心位置"),
-                Start = buffer.ReadInt32(pivotOffset + 12, "轴心起始帧"),
-                End = buffer.ReadInt32(pivotOffset + 16, "轴心结束帧"),
+                Origin = buffer.ReadVector3(pivotOffset, "Pivot position"),
+                Start = buffer.ReadInt32(pivotOffset + 12, "Pivot start frame"),
+                End = buffer.ReadInt32(pivotOffset + 16, "Pivot end frame"),
             };
         }
 
@@ -558,7 +558,7 @@ public static class StudioModelLoader
             {
                 diagnostics.Add(new LoadDiagnostic(
                     DiagnosticSeverity.Warning,
-                    "模型没有序列组，动画不可用。",
+                    "Model has no sequence groups, animation unavailable.",
                     buffer.SourcePath));
                 warnedMissingGroups = true;
             }
@@ -569,7 +569,7 @@ public static class StudioModelLoader
         if (sequence.SequenceGroup < 0 || sequence.SequenceGroup >= groups.Count)
         {
             throw new MdlFormatException(
-                $"序列 {sequenceIndex} 的序列组序号 {sequence.SequenceGroup} 超出范围 0–{groups.Count - 1}。");
+                $"Sequence {sequenceIndex} sequence group index {sequence.SequenceGroup} out of range 0–{groups.Count - 1}.");
         }
 
         StudioSequenceGroup group = groups[sequence.SequenceGroup];
@@ -584,8 +584,8 @@ public static class StudioModelLoader
         if (sequence.AnimationIndex < 0 || tableOffset + tableSize > group.Data.Length)
         {
             throw new MdlFormatException(
-                $"序列 {sequenceIndex} 的动画表越界：偏移 {tableOffset}，长度 {tableSize}，"
-                + $"组数据 {group.Data.Length} 字节（{group.FilePath}）。");
+                $"Sequence {sequenceIndex} animation table out of range: offset {tableOffset}, length {tableSize}, "
+                + $"Group data {group.Data.Length} bytes ({group.FilePath}).");
         }
     }
 
@@ -610,7 +610,7 @@ public static class StudioModelLoader
             {
                 diagnostics.Add(new LoadDiagnostic(
                     DiagnosticSeverity.Warning,
-                    $"外部纹理文件 {fileName} 不存在，纹理不可用。",
+                    $"External texture file {fileName} does not exist, texture unavailable.",
                     fullPath));
                 return (Array.Empty<StudioTexture>(), Array.Empty<StudioSkinFamily>());
             }
@@ -623,7 +623,7 @@ public static class StudioModelLoader
 
                 if (externalHeader.NumTextures == 0)
                 {
-                    throw new MdlFormatException("纹理文件不包含纹理。");
+                    throw new MdlFormatException("Texture file contains no textures.");
                 }
 
                 textureBuffer = buffer;
@@ -634,7 +634,7 @@ public static class StudioModelLoader
             {
                 diagnostics.Add(new LoadDiagnostic(
                     DiagnosticSeverity.Warning,
-                    $"外部纹理文件无法使用：{ex.Message}",
+                    $"Cannot use external texture file: {ex.Message}",
                     texturePath));
                 return (Array.Empty<StudioTexture>(), Array.Empty<StudioSkinFamily>());
             }
@@ -642,7 +642,7 @@ public static class StudioModelLoader
             {
                 diagnostics.Add(new LoadDiagnostic(
                     DiagnosticSeverity.Warning,
-                    $"外部纹理文件无法读取：{ex.Message}",
+                    $"Cannot read external texture file: {ex.Message}",
                     texturePath));
                 return (Array.Empty<StudioTexture>(), Array.Empty<StudioSkinFamily>());
             }
@@ -652,7 +652,7 @@ public static class StudioModelLoader
 
         if (textureHeader.NumTextures > 0 && textureHeader.TextureIndex != 0)
         {
-            textureBuffer.EnsureArray(textureHeader.TextureIndex, textureHeader.NumTextures, TextureSize, "纹理表");
+            textureBuffer.EnsureArray(textureHeader.TextureIndex, textureHeader.NumTextures, TextureSize, "Texture table");
 
             for (int i = 0; i < textureHeader.NumTextures; i++)
             {
@@ -661,10 +661,10 @@ public static class StudioModelLoader
                 var texture = new StudioTexture
                 {
                     Index = i,
-                    Name = textureBuffer.ReadName(offset, TextureNameBytes, "纹理名称"),
-                    Flags = (StudioTextureFlags)textureBuffer.ReadInt32(offset + 64, "纹理标志"),
-                    Width = textureBuffer.ReadInt32(offset + 68, "纹理宽度"),
-                    Height = textureBuffer.ReadInt32(offset + 72, "纹理高度"),
+                    Name = textureBuffer.ReadName(offset, TextureNameBytes, "Texture name"),
+                    Flags = (StudioTextureFlags)textureBuffer.ReadInt32(offset + 64, "Texture flags"),
+                    Width = textureBuffer.ReadInt32(offset + 68, "Texture width"),
+                    Height = textureBuffer.ReadInt32(offset + 72, "Texture height"),
                     IsExternal = isExternal,
                 };
 
@@ -672,7 +672,7 @@ public static class StudioModelLoader
                 {
                     diagnostics.Add(new LoadDiagnostic(
                         DiagnosticSeverity.Warning,
-                        $"纹理 {i}（{texture.Name}）尺寸无效：{texture.Width}x{texture.Height}。",
+                        $"Texture {i} ({texture.Name}) has invalid size: {texture.Width}x{texture.Height}.",
                         textureBuffer.SourcePath));
                     texture.Palette = new byte[PaletteSize];
                     textures.Add(texture);
@@ -682,15 +682,15 @@ public static class StudioModelLoader
                 long pixelCount = (long)texture.Width * texture.Height;
                 if (pixelCount > int.MaxValue)
                 {
-                    throw new MdlFormatException($"纹理 {i} 尺寸过大：{texture.Width}x{texture.Height}。");
+                    throw new MdlFormatException($"Texture {i} size too large: {texture.Width}x{texture.Height}.");
                 }
 
-                int dataOffset = textureBuffer.ReadInt32(offset + 76, "纹理数据偏移");
-                textureBuffer.EnsureRange(dataOffset, pixelCount + PaletteSize, $"纹理 {i} 数据");
+                int dataOffset = textureBuffer.ReadInt32(offset + 76, "Texture data offset");
+                textureBuffer.EnsureRange(dataOffset, pixelCount + PaletteSize, $"Texture {i} data");
 
-                texture.Pixels = textureBuffer.Memory(dataOffset, (int)pixelCount, $"纹理 {i} 像素");
+                texture.Pixels = textureBuffer.Memory(dataOffset, (int)pixelCount, $"Texture {i} pixels");
                 texture.Palette = textureBuffer.Memory(
-                    dataOffset + (int)pixelCount, PaletteSize, $"纹理 {i} 调色板");
+                    dataOffset + (int)pixelCount, PaletteSize, $"Texture {i} palette");
                 textures.Add(texture);
             }
         }
@@ -708,10 +708,10 @@ public static class StudioModelLoader
         long totalRefs = (long)header.NumSkinFamilies * header.NumSkinRefs;
         if (totalRefs > int.MaxValue)
         {
-            throw new MdlFormatException($"皮肤族数据过大：{header.NumSkinFamilies} x {header.NumSkinRefs}。");
+            throw new MdlFormatException($"Skin family data too large: {header.NumSkinFamilies} x {header.NumSkinRefs}.");
         }
 
-        buffer.EnsureRange(header.SkinIndex, totalRefs * sizeof(short), "皮肤表");
+        buffer.EnsureRange(header.SkinIndex, totalRefs * sizeof(short), "Skin table");
 
         var families = new StudioSkinFamily[header.NumSkinFamilies];
 
@@ -722,7 +722,7 @@ public static class StudioModelLoader
             for (int r = 0; r < indices.Length; r++)
             {
                 int offset = header.SkinIndex + (i * header.NumSkinRefs + r) * sizeof(short);
-                indices[r] = buffer.ReadInt16(offset, "皮肤引用");
+                indices[r] = buffer.ReadInt16(offset, "Skin reference");
             }
 
             families[i] = new StudioSkinFamily { Index = i, TextureIndices = indices };
@@ -736,7 +736,7 @@ public static class StudioModelLoader
         StudioHeader header,
         IReadOnlyList<StudioBone> bones)
     {
-        buffer.EnsureArray(header.BodyPartIndex, header.NumBodyParts, BodyPartSize, "身体部件");
+        buffer.EnsureArray(header.BodyPartIndex, header.NumBodyParts, BodyPartSize, "Body part");
 
         var bodyParts = new StudioBodyPart[header.NumBodyParts];
         int subModelIndex = 0;
@@ -748,14 +748,14 @@ public static class StudioModelLoader
             var bodyPart = new StudioBodyPart
             {
                 Index = i,
-                Name = buffer.ReadName(offset, ModelNameBytes, "身体部件名称"),
-                Base = buffer.ReadInt32(offset + 64, "身体部件基址"),
+                Name = buffer.ReadName(offset, ModelNameBytes, "Body part name"),
+                Base = buffer.ReadInt32(offset + 64, "Body part base"),
             };
 
-            int modelCount = buffer.ReadInt32(offset + 68, "子模型数量");
-            int modelIndex = buffer.ReadInt32(offset + 72, "子模型偏移");
+            int modelCount = buffer.ReadInt32(offset + 68, "Submodel count");
+            int modelIndex = buffer.ReadInt32(offset + 72, "Submodel offset");
 
-            buffer.EnsureArray(modelIndex, modelCount, SubModelSize, $"身体部件 {i} 子模型");
+            buffer.EnsureArray(modelIndex, modelCount, SubModelSize, $"Body part {i} submodel");
 
             var subModels = new StudioSubModel[modelCount];
 
@@ -777,26 +777,26 @@ public static class StudioModelLoader
         IReadOnlyList<StudioBone> bones,
         int index)
     {
-        int type = buffer.ReadInt32(offset + 64, "子模型类型");
-        float boundingRadius = buffer.ReadSingle(offset + 68, "子模型包围半径");
-        int meshCount = buffer.ReadInt32(offset + 72, "网格数量");
-        int meshIndex = buffer.ReadInt32(offset + 76, "网格偏移");
-        int vertexCount = buffer.ReadInt32(offset + 80, "顶点数量");
-        int vertexInfoIndex = buffer.ReadInt32(offset + 84, "顶点骨骼信息偏移");
-        int vertexIndex = buffer.ReadInt32(offset + 88, "顶点偏移");
-        int normalCount = buffer.ReadInt32(offset + 92, "法线数量");
-        int normalInfoIndex = buffer.ReadInt32(offset + 96, "法线骨骼信息偏移");
-        int normalIndex = buffer.ReadInt32(offset + 100, "法线偏移");
+        int type = buffer.ReadInt32(offset + 64, "Submodel type");
+        float boundingRadius = buffer.ReadSingle(offset + 68, "Submodel bounding radius");
+        int meshCount = buffer.ReadInt32(offset + 72, "Mesh count");
+        int meshIndex = buffer.ReadInt32(offset + 76, "Mesh offset");
+        int vertexCount = buffer.ReadInt32(offset + 80, "Vertex count");
+        int vertexInfoIndex = buffer.ReadInt32(offset + 84, "Vertex bone info offset");
+        int vertexIndex = buffer.ReadInt32(offset + 88, "Vertex offset");
+        int normalCount = buffer.ReadInt32(offset + 92, "Normal count");
+        int normalInfoIndex = buffer.ReadInt32(offset + 96, "Normal bone info offset");
+        int normalIndex = buffer.ReadInt32(offset + 100, "Normal offset");
 
         return new StudioSubModel
         {
             Index = index,
-            Name = buffer.ReadName(offset, ModelNameBytes, "子模型名称"),
+            Name = buffer.ReadName(offset, ModelNameBytes, "Submodel name"),
             Type = type,
             BoundingRadius = boundingRadius,
             Meshes = ReadMeshes(buffer, meshIndex, meshCount, vertexCount, normalCount, index),
-            Vertices = ReadVertices(buffer, vertexIndex, vertexInfoIndex, vertexCount, bones, index, "顶点"),
-            Normals = ReadVertices(buffer, normalIndex, normalInfoIndex, normalCount, bones, index, "法线"),
+            Vertices = ReadVertices(buffer, vertexIndex, vertexInfoIndex, vertexCount, bones, index, "Vertex"),
+            Normals = ReadVertices(buffer, normalIndex, normalInfoIndex, normalCount, bones, index, "Normal"),
         };
     }
 
@@ -808,7 +808,7 @@ public static class StudioModelLoader
         int normalCount,
         int subModelIndex)
     {
-        buffer.EnsureArray(meshIndex, meshCount, MeshSize, $"子模型 {subModelIndex} 网格");
+        buffer.EnsureArray(meshIndex, meshCount, MeshSize, $"Submodel {subModelIndex} mesh");
 
         var meshes = new StudioMesh[meshCount];
 
@@ -819,12 +819,12 @@ public static class StudioModelLoader
             meshes[i] = new StudioMesh
             {
                 Index = i,
-                TriangleCount = buffer.ReadInt32(offset, "三角形数量"),
-                NormalCount = buffer.ReadInt32(offset + 12, "网格法线数量"),
-                SkinRef = buffer.ReadInt32(offset + 8, "皮肤引用"),
+                TriangleCount = buffer.ReadInt32(offset, "Triangle count"),
+                NormalCount = buffer.ReadInt32(offset + 12, "Mesh normal count"),
+                SkinRef = buffer.ReadInt32(offset + 8, "Skin reference"),
                 TriangleCommands = ReadTriangleCommands(
                     buffer,
-                    buffer.ReadInt32(offset + 4, "三角形命令偏移"),
+                    buffer.ReadInt32(offset + 4, "Triangle command offset"),
                     vertexCount,
                     normalCount,
                     subModelIndex,
@@ -843,7 +843,7 @@ public static class StudioModelLoader
         int subModelIndex,
         int meshIndex)
     {
-        string what = $"子模型 {subModelIndex} 网格 {meshIndex} 三角形命令";
+        string what = $"Submodel {subModelIndex} mesh {meshIndex} triangle commands";
         var values = new List<short>();
         int cursor = offset;
 
@@ -873,13 +873,13 @@ public static class StudioModelLoader
                 if ((uint)(ushort)vertexIndex >= (uint)vertexCount)
                 {
                     throw new MdlFormatException(
-                        $"{what} 的顶点索引 {vertexIndex} 超出范围 0–{vertexCount - 1}。");
+                        $"{what} vertex index {vertexIndex} out of range 0–{vertexCount - 1}.");
                 }
 
                 if ((uint)(ushort)normalIndex >= (uint)normalCount)
                 {
                     throw new MdlFormatException(
-                        $"{what} 的法线索引 {normalIndex} 超出范围 0–{normalCount - 1}。");
+                        $"{what} normal index {normalIndex} out of range 0–{normalCount - 1}.");
                 }
 
                 values.Add(vertexIndex);
@@ -905,7 +905,7 @@ public static class StudioModelLoader
     {
         if (count < 0)
         {
-            throw new MdlFormatException($"子模型 {subModelIndex} 的{what}数量为负：{count}。");
+            throw new MdlFormatException($"Submodel {subModelIndex} {what} count is negative: {count}.");
         }
 
         if (count == 0)
@@ -913,7 +913,7 @@ public static class StudioModelLoader
             return Array.Empty<StudioVertex>();
         }
 
-        string label = $"子模型 {subModelIndex} {what}";
+        string label = $"Submodel {subModelIndex} {what}";
         buffer.EnsureRange(positionIndex, (long)count * 12, label);
         buffer.EnsureRange(boneInfoIndex, count, label);
 
@@ -926,7 +926,7 @@ public static class StudioModelLoader
             if (boneIndex >= bones.Count)
             {
                 throw new MdlFormatException(
-                    $"{label} {i} 的骨骼序号 {boneIndex} 超出范围 0–{bones.Count - 1}。");
+                    $"{label} {i} bone index {boneIndex} out of range 0–{bones.Count - 1}.");
             }
 
             vertices[i] = new StudioVertex(
@@ -942,7 +942,7 @@ public static class StudioModelLoader
         StudioHeader header,
         IReadOnlyList<StudioBone> bones)
     {
-        buffer.EnsureArray(header.AttachmentIndex, header.NumAttachments, AttachmentSize, "附件");
+        buffer.EnsureArray(header.AttachmentIndex, header.NumAttachments, AttachmentSize, "Attachment");
 
         var attachments = new StudioAttachment[header.NumAttachments];
 
@@ -953,22 +953,22 @@ public static class StudioModelLoader
             var attachment = new StudioAttachment
             {
                 Index = i,
-                Name = buffer.ReadName(offset, AttachmentNameBytes, "附件名称"),
-                Type = buffer.ReadInt32(offset + 32, "附件类型"),
-                BoneIndex = buffer.ReadInt32(offset + 36, "附件骨骼"),
-                Origin = buffer.ReadVector3(offset + 40, "附件原点"),
+                Name = buffer.ReadName(offset, AttachmentNameBytes, "Attachment name"),
+                Type = buffer.ReadInt32(offset + 32, "Attachment type"),
+                BoneIndex = buffer.ReadInt32(offset + 36, "Attachment bone"),
+                Origin = buffer.ReadVector3(offset + 40, "Attachment origin"),
                 Vectors = new[]
                 {
-                    buffer.ReadVector3(offset + 52, "附件方向"),
-                    buffer.ReadVector3(offset + 64, "附件方向"),
-                    buffer.ReadVector3(offset + 76, "附件方向"),
+                    buffer.ReadVector3(offset + 52, "Attachment vectors"),
+                    buffer.ReadVector3(offset + 64, "Attachment vectors"),
+                    buffer.ReadVector3(offset + 76, "Attachment vectors"),
                 },
             };
 
             if (attachment.BoneIndex < 0 || attachment.BoneIndex >= bones.Count)
             {
                 throw new MdlFormatException(
-                    $"附件 {i} 的骨骼序号 {attachment.BoneIndex} 超出范围。");
+                    $"Attachment {i} bone index {attachment.BoneIndex} out of range.");
             }
 
             attachment.Bone = bones[attachment.BoneIndex];
@@ -986,7 +986,7 @@ public static class StudioModelLoader
         }
 
         int count = header.NumTransitions;
-        buffer.EnsureRange(header.TransitionIndex, (long)count * count, "过渡");
+        buffer.EnsureRange(header.TransitionIndex, (long)count * count, "Transition");
 
         var transitions = new StudioTransition[count];
 
@@ -995,7 +995,7 @@ public static class StudioModelLoader
             transitions[i] = new StudioTransition
             {
                 Index = i,
-                RawData = buffer.Memory(header.TransitionIndex + i * count, count, "过渡行"),
+                RawData = buffer.Memory(header.TransitionIndex + i * count, count, "Transition row"),
             };
         }
 

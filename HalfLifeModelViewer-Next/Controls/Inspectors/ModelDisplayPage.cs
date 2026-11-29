@@ -3,10 +3,10 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
-/// <summary>渲染模式、不透明度与显示开关。</summary>
+/// <summary>Render Mode、Opacity与Display开关。</summary>
 internal sealed class ModelDisplayPage : InspectorPageBase
 {
-    private static readonly string[] ModeNames = { "纹理", "平滑", "平面", "线框" };
+    private static readonly string[] ModeNames = { "Textures", "Smooth", "Flat", "Wireframe" };
     private static readonly RenderMode[] Modes =
     {
         RenderMode.TextureShaded, RenderMode.SmoothShaded, RenderMode.FlatShaded, RenderMode.Wireframe,
@@ -17,15 +17,15 @@ internal sealed class ModelDisplayPage : InspectorPageBase
         ClearContent();
         if (Scene is null)
         {
-            AddRow("状态", "没有打开的模型");
+            AddRow("Status", "No model open");
             return;
         }
 
         EnterUpdating();
         var settings = Scene.Settings;
 
-        AddSection("渲染");
-        ComboBox modeCombo = AddCombo("渲染模式", combo =>
+        AddSection("Rendering");
+        ComboBox modeCombo = AddCombo("Render Mode", combo =>
         {
             foreach (string name in ModeNames)
             {
@@ -41,22 +41,22 @@ internal sealed class ModelDisplayPage : InspectorPageBase
             };
         });
 
-        AddSlider("不透明度", 100, settings.Opacity * 100f, v =>
+        AddSlider("Opacity", 100, settings.Opacity * 100f, v =>
             Write(s => s with { Opacity = (float)(v / 100.0) }));
 
-        AddSection("显示");
-        AddCheck("背面剔除", settings.CullBackfaces, v => Write(s => s with { CullBackfaces = v }));
-        AddCheck("线框叠加", settings.WireframeOverlay, v => Write(s => s with { WireframeOverlay = v }));
-        AddCheck("骨骼", settings.ShowBones, v => Write(s => s with { ShowBones = v }));
-        AddCheck("附件", settings.ShowAttachments, v => Write(s => s with { ShowAttachments = v }));
-        AddCheck("视点", settings.ShowEyePosition, v => Write(s => s with { ShowEyePosition = v }));
-        AddCheck("法线", settings.ShowNormals, v => Write(s => s with { ShowNormals = v }));
+        AddSection("Display");
+        AddCheck("Backface Culling", settings.CullBackfaces, v => Write(s => s with { CullBackfaces = v }));
+        AddCheck("Wireframe Overlay", settings.WireframeOverlay, v => Write(s => s with { WireframeOverlay = v }));
+        AddCheck("Bones", settings.ShowBones, v => Write(s => s with { ShowBones = v }));
+        AddCheck("Attachments", settings.ShowAttachments, v => Write(s => s with { ShowAttachments = v }));
+        AddCheck("Eye Position", settings.ShowEyePosition, v => Write(s => s with { ShowEyePosition = v }));
+        AddCheck("Normals", settings.ShowNormals, v => Write(s => s with { ShowNormals = v }));
 
-        AddSection("包围与碰撞");
-        AddCheck("碰撞盒", settings.ShowHitboxes, v => Write(s => s with { ShowHitboxes = v }));
-        AddCheck("包围盒", settings.ShowBoundingBox, v => Write(s => s with { ShowBoundingBox = v }));
-        AddCheck("裁剪盒", settings.ShowClippingBox, v => Write(s => s with { ShowClippingBox = v }));
-        AddCheck("玩家碰撞盒", settings.ShowPlayerHitbox, v => Write(s => s with { ShowPlayerHitbox = v }));
+        AddSection("Bounds & Collision");
+        AddCheck("Hitboxes", settings.ShowHitboxes, v => Write(s => s with { ShowHitboxes = v }));
+        AddCheck("Bounding Box", settings.ShowBoundingBox, v => Write(s => s with { ShowBoundingBox = v }));
+        AddCheck("Clipping Box", settings.ShowClippingBox, v => Write(s => s with { ShowClippingBox = v }));
+        AddCheck("Player Hitbox", settings.ShowPlayerHitbox, v => Write(s => s with { ShowPlayerHitbox = v }));
 
         LeaveUpdating();
     }

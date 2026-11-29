@@ -74,8 +74,8 @@ internal static unsafe class ShaderLibrary
             if (result.Failure)
             {
                 var message = errors is null
-                    ? $"着色器 {fileName} 编译失败（HRESULT 0x{result.Code:X8}）。"
-                    : $"着色器 {fileName} 编译失败：{ReadBlobText(errors)}";
+                    ? $"Shader {fileName} compilation failed (HRESULT 0x{result.Code:X8})."
+                    : $"Shader {fileName} compilation failed: {ReadBlobText(errors)}";
                 errors?.Dispose();
                 code?.Dispose();
                 throw new InvalidOperationException(message);
@@ -94,7 +94,7 @@ internal static unsafe class ShaderLibrary
     {
         var resourceName = $"HalfLifeModelViewer.Rendering.Shaders.{fileName}";
         using var stream = ShaderAssembly.GetManifestResourceStream(resourceName)
-            ?? throw new InvalidOperationException($"找不到嵌入的着色器资源 {resourceName}。");
+            ?? throw new InvalidOperationException($"Cannot find embedded shader resource {resourceName}.");
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
         return buffer.ToArray();
