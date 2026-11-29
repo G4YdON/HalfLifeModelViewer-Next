@@ -26,6 +26,8 @@
                 Modifiers="Control" />
             <KeyboardAccelerator Key="Space" Invoked="OnPlayPauseAccelerator" />
             <KeyboardAccelerator Key="F10" Invoked="OnScreenshotAccelerator" />
+            <KeyboardAccelerator Key="Z" Invoked="OnUndoAccelerator" Modifiers="Control" />
+            <KeyboardAccelerator Key="Y" Invoked="OnRedoAccelerator" Modifiers="Control" />
         </Grid.KeyboardAccelerators>
 
         <Grid.RowDefinitions>
@@ -60,6 +62,32 @@
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE722;" />
                         <TextBlock VerticalAlignment="Center" FontSize="12" Text="Screenshot" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="UndoButton"
+                    Padding="10,5"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    IsEnabled="False"
+                    Click="OnUndoClick"
+                    ToolTipService.ToolTip="Undo (Ctrl+Z)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE7A8;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Undo" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="RedoButton"
+                    Padding="10,5"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    IsEnabled="False"
+                    Click="OnRedoClick"
+                    ToolTipService.ToolTip="Redo (Ctrl+Y)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE7A7;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Redo" />
                     </StackPanel>
                 </Button>
             </StackPanel>

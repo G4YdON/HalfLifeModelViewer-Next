@@ -276,6 +276,23 @@ public sealed partial class SceneView : UserControl
         CreateSceneRenderer();
     }
 
+    /// <summary>
+    /// 编辑命令改变模型后，按影响范围刷新渲染资源。几何与纹理标志都体现在批次里，
+    /// 所以统一重建批次。皮肤与身体部件选择保留在渲染器中，不受影响。
+    /// </summary>
+    public void RefreshDocument(ModelChangeKind kind)
+    {
+        if (!_isInitialized || _modelRenderer is null)
+        {
+            return;
+        }
+
+        if ((kind & (ModelChangeKind.Geometry | ModelChangeKind.Textures)) != 0)
+        {
+            _modelRenderer.RebuildGeometry();
+        }
+    }
+
     /// <summary>把相机恢复到默认轨道视角。</summary>
     public void ResetCamera() => _camera = _defaultCamera;
 

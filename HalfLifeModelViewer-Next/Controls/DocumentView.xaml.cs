@@ -1,4 +1,5 @@
 using System.IO;
+using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer_Next.Controls.Inspectors;
 using HalfLifeModelViewer_Next.Models;
 using HalfLifeModelViewer_Next.Services;
@@ -40,6 +41,9 @@ public sealed partial class DocumentView : UserControl
     /// <summary>拖入 .mdl 文件时回传路径，由窗口新建标签页打开。</summary>
     public event EventHandler<IReadOnlyList<string>>? FilesDropped;
 
+    /// <summary>撤销栈变化（执行、撤销、重做）时触发，供窗口更新按钮与标签标题。</summary>
+    public event EventHandler? UndoChanged;
+
     public DocumentTab? Tab => _tab;
 
     /// <summary>加载文档并建立时间轴与信息面板。</summary>
@@ -52,6 +56,8 @@ public sealed partial class DocumentView : UserControl
         Scene.FrameChanged += OnSceneFrameChanged;
         Scene.SequenceChanged += OnSceneSequenceChanged;
         Scene.StatisticsUpdated += OnSceneStatistics;
+        tab.Document.Changed += OnDocumentChanged;
+        tab.Undo.Changed += OnUndoChanged;
 
         BuildSequenceList();
 
@@ -154,6 +160,12 @@ public sealed partial class DocumentView : UserControl
         }
 
         _disposed = true;
+        if (_tab is not null)
+        {
+            _tab.Document.Changed -= OnDocumentChanged;
+            _tab.Undo.Changed -= OnUndoChanged;
+        }
+
         Scene.FrameChanged -= OnSceneFrameChanged;
         Scene.SequenceChanged -= OnSceneSequenceChanged;
         Scene.StatisticsUpdated -= OnSceneStatistics;
@@ -208,6 +220,16 @@ public sealed partial class DocumentView : UserControl
 
     private void OnSceneStatistics(object? sender, SceneStatistics statistics)
         => StatisticsUpdated?.Invoke(this, statistics);
+
+    /// <summary>编辑命令完成后：按影响范围刷新三维视图，再回填当前信息页。</summary>
+    private void OnDocumentChanged(object? sender, ModelChangedEventArgs e)
+    {
+        Scene.RefreshDocument(e.Kind);
+        RefreshActivePage();
+    }
+
+    private void OnUndoChanged(object? sender, EventArgs e)
+        => UndoChanged?.Invoke(this, EventArgs.Empty);
 
     private void UpdateFrameDisplay()
     {

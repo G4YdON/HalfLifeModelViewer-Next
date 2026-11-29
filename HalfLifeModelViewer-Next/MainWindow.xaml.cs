@@ -1,4 +1,5 @@
 using System.IO;
+using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer_Next.Controls;
 using HalfLifeModelViewer_Next.Models;
@@ -75,6 +76,7 @@ public sealed partial class MainWindow : Window
             view.ApplySettings(App.Settings);
             view.StatisticsUpdated += OnStatisticsUpdated;
             view.FilesDropped += OnViewFilesDropped;
+            view.UndoChanged += OnViewUndoChanged;
 
             var item = new TabViewItem
             {
@@ -167,12 +169,14 @@ public sealed partial class MainWindow : Window
         {
             view.StatisticsUpdated -= OnStatisticsUpdated;
             view.FilesDropped -= OnViewFilesDropped;
+            view.UndoChanged -= OnViewUndoChanged;
             view.Dispose();
         }
 
         Tabs.TabItems.Remove(item);
         UpdateContentVisibility();
         UpdateFilePath();
+        UpdateUndoRedoButtons();
 
         if (Tabs.TabItems.Count == 0)
         {
@@ -215,6 +219,44 @@ public sealed partial class MainWindow : Window
         {
             StatusText.Text = "Settings";
         }
+
+        UpdateUndoRedoButtons();
+    }
+
+    /// <summary>撤销栈变化后：已修改的标签在标题后加“*”，并刷新撤销/重做按钮状态。</summary>
+    private void OnViewUndoChanged(object? sender, EventArgs e)
+    {
+        if (Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(item => ReferenceEquals(item.Content, sender))
+            is { } item
+            && sender is DocumentView { Tab: { } tab })
+        {
+            item.Header = tab.IsModified ? $"{tab.Title} *" : tab.Title;
+        }
+
+        UpdateUndoRedoButtons();
+    }
+
+    private void UpdateUndoRedoButtons()
+    {
+        UndoStack? undo = ActiveView?.Tab?.Undo;
+        UndoButton.IsEnabled = undo?.CanUndo == true;
+        RedoButton.IsEnabled = undo?.CanRedo == true;
+    }
+
+    private void OnUndoClick(object sender, RoutedEventArgs e) => ActiveView?.Tab?.Undo.Undo();
+
+    private void OnRedoClick(object sender, RoutedEventArgs e) => ActiveView?.Tab?.Undo.Redo();
+
+    private void OnUndoAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ActiveView?.Tab?.Undo.Undo();
+    }
+
+    private void OnRedoAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ActiveView?.Tab?.Undo.Redo();
     }
 
     private async void OnOpenClick(object sender, RoutedEventArgs e) => await OpenViaPickerAsync();
