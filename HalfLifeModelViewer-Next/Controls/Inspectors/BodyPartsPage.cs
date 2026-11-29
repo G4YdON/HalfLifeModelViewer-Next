@@ -42,7 +42,7 @@ internal sealed class BodyPartsPage : InspectorPageBase
         _parts.SelectedIndex = 0;
         _parts.SelectionChanged += (_, _) => FillParts();
         Root.Children.Add(_parts);
-        _partsHost = new StackPanel();
+        _partsHost = new StackPanel { Spacing = 6 };
         Root.Children.Add(_partsHost);
 
         // Submodel
@@ -65,7 +65,7 @@ internal sealed class BodyPartsPage : InspectorPageBase
         };
         Root.Children.Add(_subParts);
         Root.Children.Add(_subModels);
-        _subModelsHost = new StackPanel();
+        _subModelsHost = new StackPanel { Spacing = 6 };
         Root.Children.Add(_subModelsHost);
 
         // Skin
@@ -92,7 +92,7 @@ internal sealed class BodyPartsPage : InspectorPageBase
                 FillSkins();
             };
             Root.Children.Add(_skins);
-            _skinsHost = new StackPanel();
+            _skinsHost = new StackPanel { Spacing = 6 };
             Root.Children.Add(_skinsHost);
         }
 
@@ -187,8 +187,23 @@ internal sealed class BodyPartsPage : InspectorPageBase
         var grid = new Grid { ColumnSpacing = 8 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.Children.Add(new TextBlock { Text = label, FontSize = 12, Opacity = 0.65, TextWrapping = TextWrapping.Wrap });
-        var valueText = new TextBlock { Text = value, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+        grid.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 12,
+            Opacity = 0.65,
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 18,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+        });
+        var valueText = new TextBlock
+        {
+            Text = value,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 18,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+        };
         Grid.SetColumn(valueText, 1);
         grid.Children.Add(valueText);
         host.Children.Add(grid);

@@ -49,11 +49,11 @@ internal sealed class SequencesPage : InspectorPageBase
         Root.Children.Add(_sequences);
 
         AddSection("Properties");
-        _propertiesHost = new StackPanel();
+        _propertiesHost = new StackPanel { Spacing = 6 };
         Root.Children.Add(_propertiesHost);
 
         AddSection("Events");
-        _eventsHost = new StackPanel();
+        _eventsHost = new StackPanel { Spacing = 6 };
         Root.Children.Add(_eventsHost);
 
         FillDetails();
@@ -127,8 +127,23 @@ internal sealed class SequencesPage : InspectorPageBase
         var grid = new Grid { ColumnSpacing = 8 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.Children.Add(new TextBlock { Text = label, FontSize = 12, Opacity = 0.65, TextWrapping = TextWrapping.Wrap });
-        var valueText = new TextBlock { Text = value, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+        grid.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 12,
+            Opacity = 0.65,
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 18,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+        });
+        var valueText = new TextBlock
+        {
+            Text = value,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 18,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+        };
         Grid.SetColumn(valueText, 1);
         grid.Children.Add(valueText);
         host.Children.Add(grid);

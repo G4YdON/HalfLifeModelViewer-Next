@@ -17,7 +17,7 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
 
     protected InspectorPageBase()
     {
-        Root = new StackPanel { Padding = new Thickness(12, 10, 12, 12), Spacing = 4 };
+        Root = new StackPanel { Padding = new Thickness(12, 10, 12, 12), Spacing = 8 };
         Content = Root;
         HorizontalContentAlignment = HorizontalAlignment.Stretch;
         VerticalContentAlignment = VerticalAlignment.Stretch;
@@ -42,7 +42,7 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         var block = new TextBlock
         {
             Text = text,
-            Margin = new Thickness(0, 10, 0, 2),
+            Margin = new Thickness(0, 14, 0, 4),
             FontSize = 12,
             FontWeight = FontWeights.SemiBold,
         };
@@ -63,6 +63,8 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
             FontSize = 12,
             Opacity = 0.65,
             TextWrapping = TextWrapping.Wrap,
+            LineHeight = 18,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             VerticalAlignment = VerticalAlignment.Center,
         });
 
@@ -71,6 +73,8 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
             Text = value,
             FontSize = 12,
             TextWrapping = TextWrapping.Wrap,
+            LineHeight = 18,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(valueText, 1);
