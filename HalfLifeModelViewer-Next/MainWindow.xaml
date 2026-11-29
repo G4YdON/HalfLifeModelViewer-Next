@@ -102,17 +102,17 @@
         <NavigationView
             x:Name="Sections"
             Grid.Row="1"
-            PaneDisplayMode="LeftCompact"
-                IsPaneOpen="True"
-                IsPaneToggleButtonVisible="True"
-                IsBackButtonVisible="Collapsed"
-                IsSettingsVisible="False"
-                OpenPaneLength="176"
-                CompactPaneLength="48"
-                AllowDrop="True"
-                DragOver="OnPlaceholderDragOver"
-                Drop="OnPlaceholderDrop"
-                SelectionChanged="OnSectionChanged">
+            PaneDisplayMode="Left"
+            IsPaneOpen="True"
+            IsPaneToggleButtonVisible="True"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            OpenPaneLength="176"
+            CompactPaneLength="48"
+            AllowDrop="True"
+            DragOver="OnPlaceholderDragOver"
+            Drop="OnPlaceholderDrop"
+            SelectionChanged="OnSectionChanged">
                 <NavigationView.MenuItems>
                     <NavigationViewItemHeader Content="视图" />
                     <NavigationViewItem Content="相机" Tag="Cameras" ToolTipService.ToolTip="相机">
