@@ -1,0 +1,145 @@
+using HalfLifeModelViewer.Rendering;
+using HalfLifeModelViewer_Next.Models;
+using Microsoft.UI.Text;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+
+namespace HalfLifeModelViewer_Next.Controls.Inspectors;
+
+/// <summary>信息页基类：提供统一的字段行、分组与控件构造，所有页面以代码构建 UI。</summary>
+internal abstract class InspectorPageBase : UserControl, IInspectorPage
+{
+    protected StackPanel Root { get; }
+    protected DocumentTab? Tab { get; private set; }
+    protected SceneView? Scene { get; private set; }
+    protected bool Updating { get; private set; }
+
+    protected InspectorPageBase()
+    {
+        Root = new StackPanel { Padding = new Thickness(12, 10, 12, 12), Spacing = 4 };
+        Content = Root;
+    }
+
+    public virtual void Bind(DocumentTab tab, SceneView scene)
+    {
+        Tab = tab;
+        Scene = scene;
+    }
+
+    public abstract void Refresh();
+
+    protected void EnterUpdating() => Updating = true;
+
+    protected void LeaveUpdating() => Updating = false;
+
+    protected void ClearContent() => Root.Children.Clear();
+
+    protected TextBlock AddSection(string text)
+    {
+        var block = new TextBlock
+        {
+            Text = text,
+            Margin = new Thickness(0, 10, 0, 2),
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+        };
+        Root.Children.Add(block);
+        return block;
+    }
+
+    protected TextBlock AddRow(string label, string value)
+    {
+        var grid = new Grid { ColumnSpacing = 8 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        grid.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 12,
+            Opacity = 0.65,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+
+        var valueText = new TextBlock
+        {
+            Text = value,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(valueText, 1);
+        grid.Children.Add(valueText);
+
+        Root.Children.Add(grid);
+        return valueText;
+    }
+
+    protected CheckBox AddCheck(string label, bool value, Action<bool> onChanged)
+    {
+        var box = new CheckBox { Content = label, IsChecked = value, FontSize = 12 };
+        box.Click += (_, _) =>
+        {
+            if (!Updating)
+            {
+                onChanged(box.IsChecked == true);
+            }
+        };
+        Root.Children.Add(box);
+        return box;
+    }
+
+    protected ComboBox AddCombo(string label, Action<ComboBox> initialized)
+    {
+        Root.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 12,
+            Opacity = 0.65,
+            Margin = new Thickness(0, 6, 0, 2),
+        });
+        var combo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        initialized(combo);
+        Root.Children.Add(combo);
+        return combo;
+    }
+
+    protected Slider AddSlider(string label, double maximum, double value, Action<double> onChanged, double stepFrequency = 1)
+    {
+        Root.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 12,
+            Opacity = 0.65,
+            Margin = new Thickness(0, 6, 0, 0),
+        });
+        var slider = new Slider
+        {
+            Maximum = maximum,
+            Minimum = 0,
+            StepFrequency = stepFrequency,
+            Value = value,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        slider.ValueChanged += (_, e) =>
+        {
+            if (!Updating)
+            {
+                onChanged(e.NewValue);
+            }
+        };
+        Root.Children.Add(slider);
+        return slider;
+    }
+
+    protected Button AddButton(string label, Action onClick)
+    {
+        var button = new Button { Content = label, FontSize = 12, Margin = new Thickness(0, 8, 0, 0) };
+        button.Click += (_, _) => onClick();
+        Root.Children.Add(button);
+        return button;
+    }
+
+    protected static void SetSettings(SceneView scene, RenderSettings settings) => scene.Settings = settings;
+}

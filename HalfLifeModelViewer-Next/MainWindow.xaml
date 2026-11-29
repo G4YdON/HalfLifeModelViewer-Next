@@ -38,43 +38,15 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- 菜单与快捷按钮同处一行，右侧对齐，避免菜单栏与命令栏之间出现空白。 -->
-        <Grid Grid.Row="0" Padding="2,0,6,0">
+        <!-- 命令按钮左对齐；原菜单栏已移除，"关于"移至侧边栏底部。 -->
+        <Grid Grid.Row="0" Padding="6,0,6,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <MenuBar Grid.Column="0" VerticalAlignment="Center">
-                <MenuBarItem Title="文件">
-                    <MenuFlyoutItem
-                        Click="OnOpenClick"
-                        Text="打开…" />
-                    <MenuFlyoutItem
-                        Click="OnCloseTabClick"
-                        KeyboardAcceleratorTextOverride="Ctrl+W"
-                        Text="关闭标签" />
-                    <MenuFlyoutSeparator />
-                    <MenuFlyoutItem Click="OnExitClick" Text="退出" />
-                </MenuBarItem>
-                <MenuBarItem Title="视图">
-                    <MenuFlyoutItem
-                        Click="OnFullScreenClick"
-                        KeyboardAcceleratorTextOverride="F11"
-                        Text="全屏" />
-                    <MenuFlyoutItem
-                        Click="OnScreenshotClick"
-                        KeyboardAcceleratorTextOverride="F10"
-                        Text="截图" />
-                </MenuBarItem>
-                <MenuBarItem Title="帮助">
-                    <MenuFlyoutItem Click="OnAboutClick" Text="关于" />
-                </MenuBarItem>
-            </MenuBar>
-
             <StackPanel
-                Grid.Column="2"
+                Grid.Column="0"
                 Orientation="Horizontal"
                 Spacing="2"
                 VerticalAlignment="Center">
@@ -147,22 +119,66 @@
                 IsSettingsVisible="False"
                 OpenPaneLength="176"
                 CompactPaneLength="48"
+                AllowDrop="True"
+                DragOver="OnRootDragOver"
+                Drop="OnRootDrop"
                 SelectionChanged="OnSectionChanged">
                 <NavigationView.MenuItems>
-                    <NavigationViewItem
-                        Content="模型信息"
-                        IsSelected="True"
-                        Tag="ModelInfo">
-                        <NavigationViewItem.Icon>
-                            <FontIcon Glyph="&#xE946;" />
-                        </NavigationViewItem.Icon>
+                    <NavigationViewItemHeader Content="视图" />
+                    <NavigationViewItem Content="相机" Tag="Cameras" ToolTipService.ToolTip="相机">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE722;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem Content="显示辅助" Tag="DisplayOptions">
-                        <NavigationViewItem.Icon>
-                            <FontIcon Glyph="&#xE7B3;" />
-                        </NavigationViewItem.Icon>
+                    <NavigationViewItem Content="场景" Tag="Scene" ToolTipService.ToolTip="场景">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B3;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="模型显示" Tag="ModelDisplay" ToolTipService.ToolTip="模型显示">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE9A1;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="光照" Tag="Lighting" ToolTipService.ToolTip="光照">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE708;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItemSeparator />
+                    <NavigationViewItemHeader Content="模型" />
+                    <NavigationViewItem Content="序列" Tag="Sequences" ToolTipService.ToolTip="序列">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="身体部件" Tag="BodyParts" ToolTipService.ToolTip="身体部件">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B7;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="纹理" Tag="Textures" ToolTipService.ToolTip="纹理">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE91B;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem x:Name="ModelDataSection" Content="模型数据" Tag="ModelData" IsSelected="True" ToolTipService.ToolTip="模型数据">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItemSeparator />
+                    <NavigationViewItemHeader Content="结构" />
+                    <NavigationViewItem Content="骨骼" Tag="Bones" ToolTipService.ToolTip="骨骼">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE98E;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="骨骼控制器" Tag="BoneControllers" ToolTipService.ToolTip="骨骼控制器">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE9C7;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="附件" Tag="Attachments" ToolTipService.ToolTip="附件">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE948;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="碰撞盒" Tag="Hitboxes" ToolTipService.ToolTip="碰撞盒">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C5;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItemSeparator />
+                    <NavigationViewItemHeader Content="其它" />
+                    <NavigationViewItem Content="变换" Tag="Transformation" ToolTipService.ToolTip="变换">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B4;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                 </NavigationView.MenuItems>
+                <NavigationView.FooterMenuItems>
+                    <NavigationViewItem Content="关于" ToolTipService.ToolTip="关于" SelectsOnInvoked="False" Tapped="OnAboutTapped">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                </NavigationView.FooterMenuItems>
             </NavigationView>
 
             <TabView
@@ -172,6 +188,9 @@
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
                 VerticalContentAlignment="Stretch"
+                AllowDrop="True"
+                DragOver="OnRootDragOver"
+                Drop="OnRootDrop"
                 AddTabButtonClick="OnAddTabClick"
                 CloseButtonOverlayMode="OnPointerOver"
                 IsAddTabButtonVisible="True"

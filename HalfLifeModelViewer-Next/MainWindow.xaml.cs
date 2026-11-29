@@ -31,6 +31,9 @@ public sealed partial class MainWindow : Window
         Sections.RegisterPropertyChangedCallback(NavigationView.IsPaneOpenProperty, (_, _) =>
             PaneColumn.Width = new GridLength(Sections.IsPaneOpen ? 176 : 48));
 
+        // 显式选中默认页，避免 NavigationView 在绑定前选中第一个可用项。
+        Sections.SelectedItem = ModelDataSection;
+
         foreach (var path in App.Options.Files)
         {
             OpenModel(path);
@@ -131,9 +134,10 @@ public sealed partial class MainWindow : Window
 
     private void ApplyInspectorPage()
     {
-        var page = (Sections.SelectedItem as NavigationViewItem)?.Tag as string == "DisplayOptions"
-            ? InspectorPage.DisplayOptions
-            : InspectorPage.ModelInfo;
+        string? tag = (Sections.SelectedItem as NavigationViewItem)?.Tag as string;
+        var page = Enum.TryParse(tag, ignoreCase: true, out InspectorPage parsed)
+            ? parsed
+            : InspectorPage.ModelData;
 
         foreach (var item in Tabs.TabItems.OfType<TabViewItem>())
         {
@@ -201,7 +205,10 @@ public sealed partial class MainWindow : Window
         AppWindow.SetPresenter(_isFullScreen ? AppWindowPresenterKind.FullScreen : AppWindowPresenterKind.Overlapped);
     }
 
-    private async void OnAboutClick(object sender, RoutedEventArgs e)
+    private void OnAboutTapped(object sender, TappedRoutedEventArgs e)
+        => _ = ShowAboutDialogAsync();
+
+    private async Task ShowAboutDialogAsync()
     {
         var dialog = new ContentDialog
         {
@@ -254,6 +261,8 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // 标记为已处理，阻止冒泡到外层 Root 重复触发。
+        e.Handled = true;
         e.AcceptedOperation = DataPackageOperation.Copy;
         e.DragUIOverride.IsCaptionVisible = true;
         e.DragUIOverride.Caption = "打开模型";
@@ -266,6 +275,8 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        // 标记为已处理，阻止冒泡到外层 Root 重复加载同一文件。
+        e.Handled = true;
         var items = await e.DataView.GetStorageItemsAsync();
         foreach (var file in items.OfType<StorageFile>())
         {

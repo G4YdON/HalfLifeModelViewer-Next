@@ -1,0 +1,196 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+
+namespace HalfLifeModelViewer_Next.Controls.Inspectors;
+
+/// <summary>身体部件页：部件、子模型、皮肤三段内容竖直平铺。</summary>
+internal sealed class BodyPartsPage : InspectorPageBase
+{
+    private ComboBox? _parts;
+    private ComboBox? _subParts;
+    private ComboBox? _subModels;
+    private ComboBox? _skins;
+    private StackPanel? _partsHost;
+    private StackPanel? _subModelsHost;
+    private StackPanel? _skinsHost;
+
+    public override void Refresh()
+    {
+        ClearContent();
+        _parts = _subParts = _subModels = _skins = null;
+        _partsHost = _subModelsHost = _skinsHost = null;
+        if (Tab is null || Scene is null)
+        {
+            AddRow("状态", "没有打开的模型");
+            return;
+        }
+
+        var parts = Tab.Document.BodyParts;
+        if (parts.Count == 0)
+        {
+            AddRow("状态", "模型没有身体部件");
+            return;
+        }
+
+        // 部件
+        AddSection("部件");
+        _parts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        for (int i = 0; i < parts.Count; i++)
+        {
+            _parts.Items.Add($"{i}: {parts[i].Name}");
+        }
+        _parts.SelectedIndex = 0;
+        _parts.SelectionChanged += (_, _) => FillParts();
+        Root.Children.Add(_parts);
+        _partsHost = new StackPanel();
+        Root.Children.Add(_partsHost);
+
+        // 子模型
+        AddSection("子模型");
+        _subParts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        foreach (var part in parts)
+        {
+            _subParts.Items.Add(part.Name);
+        }
+        _subParts.SelectedIndex = 0;
+        _subModels = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        _subParts.SelectionChanged += (_, _) => FillSubModelCombo();
+        _subModels.SelectionChanged += (_, _) =>
+        {
+            if (_subParts.SelectedIndex >= 0 && _subModels.SelectedIndex >= 0 && Scene is not null)
+            {
+                Scene.SetBodyPartSubModel(_subParts.SelectedIndex, _subModels.SelectedIndex);
+            }
+            FillSubModels();
+        };
+        Root.Children.Add(_subParts);
+        Root.Children.Add(_subModels);
+        _subModelsHost = new StackPanel();
+        Root.Children.Add(_subModelsHost);
+
+        // 皮肤
+        AddSection("皮肤");
+        var families = Tab.Document.SkinFamilies;
+        if (families.Count == 0)
+        {
+            Root.Children.Add(new TextBlock { Text = "模型没有皮肤族", FontSize = 12, Opacity = 0.65 });
+        }
+        else
+        {
+            _skins = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+            for (int i = 0; i < families.Count; i++)
+            {
+                _skins.Items.Add($"皮肤 #{i}");
+            }
+            _skins.SelectedIndex = 0;
+            _skins.SelectionChanged += (_, _) =>
+            {
+                if (_skins.SelectedIndex >= 0 && Scene is not null)
+                {
+                    Scene.SetSkin(_skins.SelectedIndex);
+                }
+                FillSkins();
+            };
+            Root.Children.Add(_skins);
+            _skinsHost = new StackPanel();
+            Root.Children.Add(_skinsHost);
+        }
+
+        FillParts();
+        FillSubModelCombo();
+        FillSubModels();
+        FillSkins();
+    }
+
+    private void FillParts()
+    {
+        if (_partsHost is null || Tab is null || _parts is null || _parts.SelectedIndex < 0)
+        {
+            return;
+        }
+
+        _partsHost.Children.Clear();
+        var part = Tab.Document.BodyParts[_parts.SelectedIndex];
+        AddTo(_partsHost, "名称", part.Name);
+        AddTo(_partsHost, "起始子模型", part.Base.ToString());
+        AddTo(_partsHost, "子模型数", part.SubModels.Count.ToString());
+        AddTo(_partsHost, "网格数", part.SubModels.Sum(s => s.Meshes.Count).ToString());
+        AddTo(_partsHost, "顶点数", part.SubModels.Sum(s => s.Vertices.Count).ToString());
+        AddTo(_partsHost, "法线数", part.SubModels.Sum(s => s.Normals.Count).ToString());
+    }
+
+    private void FillSubModelCombo()
+    {
+        if (_subParts is null || _subModels is null || Tab is null || _subParts.SelectedIndex < 0)
+        {
+            return;
+        }
+
+        _subModels.Items.Clear();
+        var subs = Tab.Document.BodyParts[_subParts.SelectedIndex].SubModels;
+        for (int i = 0; i < subs.Count; i++)
+        {
+            _subModels.Items.Add($"{i}: {subs[i].Name}");
+        }
+        _subModels.SelectedIndex = subs.Count > 0 ? 0 : -1;
+        FillSubModels();
+    }
+
+    private void FillSubModels()
+    {
+        if (_subModelsHost is null || Tab is null || _subParts is null || _subModels is null
+            || _subParts.SelectedIndex < 0 || _subModels.SelectedIndex < 0)
+        {
+            return;
+        }
+
+        _subModelsHost.Children.Clear();
+        var sub = Tab.Document.BodyParts[_subParts.SelectedIndex].SubModels[_subModels.SelectedIndex];
+        AddTo(_subModelsHost, "名称", sub.Name);
+        AddTo(_subModelsHost, "类型", sub.Type.ToString());
+        AddTo(_subModelsHost, "包围半径", sub.BoundingRadius.ToString("0.##"));
+        AddTo(_subModelsHost, "网格数", sub.Meshes.Count.ToString());
+        AddTo(_subModelsHost, "顶点数", sub.Vertices.Count.ToString());
+        AddTo(_subModelsHost, "法线数", sub.Normals.Count.ToString());
+        foreach (var mesh in sub.Meshes)
+        {
+            AddTo(_subModelsHost, $"网格 #{mesh.Index}",
+                $"三角形 {mesh.TriangleCount} · 法线 {mesh.NormalCount} · 皮肤 {mesh.SkinRef}");
+        }
+    }
+
+    private void FillSkins()
+    {
+        if (_skinsHost is null || Tab is null)
+        {
+            return;
+        }
+
+        _skinsHost.Children.Clear();
+        if (_skins is null || _skins.SelectedIndex < 0 || _skins.SelectedIndex >= Tab.Document.SkinFamilies.Count)
+        {
+            return;
+        }
+
+        var family = Tab.Document.SkinFamilies[_skins.SelectedIndex];
+        AddTo(_skinsHost, "纹理数", family.TextureIndices.Count.ToString());
+        for (int i = 0; i < family.TextureIndices.Count && i < 12; i++)
+        {
+            int index = family.TextureIndices[i];
+            string name = Tab.Document.Textures.ElementAtOrDefault(index)?.Name ?? "未知";
+            AddTo(_skinsHost, $"槽 #{i}", $"{index}: {name}");
+        }
+    }
+
+    private static void AddTo(StackPanel host, string label, string value)
+    {
+        var grid = new Grid { ColumnSpacing = 8 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.Children.Add(new TextBlock { Text = label, FontSize = 12, Opacity = 0.65 });
+        var valueText = new TextBlock { Text = value, FontSize = 12, TextWrapping = TextWrapping.Wrap };
+        Grid.SetColumn(valueText, 1);
+        grid.Children.Add(valueText);
+        host.Children.Add(grid);
+    }
+}
