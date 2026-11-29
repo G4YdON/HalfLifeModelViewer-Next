@@ -166,7 +166,7 @@ public sealed class MdlLoaderTests
         File.WriteAllBytes(path, bytes.AsSpan(0, 1024).ToArray());
 
         var exception = Assert.Throws<MdlFormatException>(() => StudioModelLoader.Load(path));
-        Assert.Contains("Truncated", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("truncated", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

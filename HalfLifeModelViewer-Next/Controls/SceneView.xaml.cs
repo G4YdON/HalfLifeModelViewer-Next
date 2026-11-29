@@ -533,6 +533,14 @@ public sealed partial class SceneView : UserControl
         _modelRenderer.SetPose(_boneMatrices);
         _helpers?.SetPose(_boneMatrices);
 
+        // 序列动画把模型原点放在身体中心，按序列包围盒把脚底抬回地面，
+        // 与参考查看器 SetOrigin({0,0,-BBMin.z}) 一致。
+        var offset = _sequenceIndex >= 0 && _sequenceIndex < _document.Sequences.Count
+            ? new Vector3(0f, 0f, -_document.Sequences[_sequenceIndex].BoundsMin.Z)
+            : Vector3.Zero;
+        _modelRenderer.SetModelOffset(offset);
+        _helpers?.SetModelOffset(offset);
+
         _appliedSequence = _sequenceIndex;
         _appliedFrame = _frame;
     }

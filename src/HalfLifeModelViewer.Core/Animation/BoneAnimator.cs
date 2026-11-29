@@ -13,8 +13,11 @@ public static class BoneAnimator
     /// <summary>mstudioanim_t 为 6 个 16 位偏移。</summary>
     private const int AnimationEntrySize = AxisCount * sizeof(ushort);
 
-    /// <summary>mstudioanimvalue_t 为 4 字节：valid、total 与 16 位数值复用同一空间。</summary>
-    private const int AnimationValueSize = sizeof(int);
+    /// <summary>
+    /// mstudioanimvalue_t 为 2 字节：valid/total 与 16 位数值共用同一空间。
+    /// 若按 4 字节推进，所有采样都会偏移到相邻记录，姿态完全错乱。
+    /// </summary>
+    private const int AnimationValueSize = sizeof(short);
 
     /// <summary>总状态数不超过该值时使用栈内存，避免每帧分配。</summary>
     private const int StackStateLimit = 512;

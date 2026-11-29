@@ -119,12 +119,49 @@ public sealed class AnimationTests
         StudioModelDocument document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
         StudioSequence sequence = document.Sequences[0];
         var first = new Matrix4x4[document.Bones.Count];
-        var last = new Matrix4x4[document.Bones.Count];
+        var middle = new Matrix4x4[document.Bones.Count];
 
         Evaluate(document, sequence.Index, 0, blendX: 0, first);
-        Evaluate(document, sequence.Index, sequence.FrameCount - 1, blendX: 0, last);
+        // 循环动画的末帧与首帧相同，因此取中间帧比较。
+        Evaluate(document, sequence.Index, sequence.FrameCount / 2, blendX: 0, middle);
 
-        Assert.True(HasDifference(first, last), $"Sequence \"{sequence.Name}\" first and last frames have identical poses.");
+        Assert.True(HasDifference(first, middle), $"Sequence \"{sequence.Name}\" first and middle frames have identical poses.");
+    }
+
+    /// <summary>
+    /// 固定姿态基准：数值来自参考实现（GoldSrc 动画采样）对同一文件的计算结果。
+    /// 采样步长一旦出错（例如把 mstudioanimvalue_t 当成 4 字节），这里会立即失败。
+    /// </summary>
+    [Fact]
+    public void LookIdle_FirstFrame_MatchesReferencePose()
+    {
+        StudioModelDocument document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
+        StudioSequence sequence = document.Sequences.First(item => item.Name == "look_idle");
+        var matrices = new Matrix4x4[document.Bones.Count];
+
+        BoneAnimator.Evaluate(
+            document,
+            new PoseInputs { SequenceIndex = sequence.Index, Frame = 0, Scale = Vector3.One },
+            matrices);
+
+        AssertTranslation(matrices, document, "Bip01", new Vector3(-3.297f, 0.356f, 1.541f));
+        AssertTranslation(matrices, document, "Bip01 L Hand", new Vector3(3.189f, -6.914f, 0.525f));
+        AssertTranslation(matrices, document, "Bip01 Head", new Vector3(-3.095f, -1.229f, 27.131f));
+        AssertTranslation(matrices, document, "Bip01 R Foot", new Vector3(-9.777f, -3.331f, -32.069f));
+    }
+
+    private static void AssertTranslation(
+        Matrix4x4[] matrices,
+        StudioModelDocument document,
+        string boneName,
+        Vector3 expected)
+    {
+        int index = document.Bones.First(bone => bone.Name == boneName).Index;
+        Vector3 actual = matrices[index].Translation;
+
+        Assert.True(
+            Vector3.Distance(expected, actual) < 0.01f,
+            $"Bone \"{boneName}\" translation is {actual}, expected {expected}.");
     }
 
     [Fact]

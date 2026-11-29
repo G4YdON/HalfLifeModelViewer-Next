@@ -38,6 +38,7 @@ public sealed class SceneRenderer : IDisposable
     private readonly Matrix4x4[] _boneMatrices;
 
     private int _skinIndex;
+    private Vector3 _modelOffset;
     private bool _disposed;
 
     public SceneRenderer(GraphicsDevice device, StudioModelDocument document)
@@ -196,6 +197,15 @@ public sealed class SceneRenderer : IDisposable
         }
     }
 
+    /// <summary>
+    /// 设置模型整体偏移（GoldSrc 模型空间）。
+    /// 序列动画把原点放在身体中心，需要按序列包围盒把脚底移到地面。
+    /// </summary>
+    public void SetModelOffset(Vector3 offset)
+    {
+        _modelOffset = offset;
+    }
+
     /// <summary>绘制一帧并呈递；设备失效时返回 <see langword="false"/>。</summary>
     public bool Render(SwapChainTarget target, in RenderSettings settings, in CameraState camera)
     {
@@ -231,7 +241,9 @@ public sealed class SceneRenderer : IDisposable
         var aspect = target.PixelHeight > 0 ? (float)target.PixelWidth / target.PixelHeight : 1f;
         var view = camera.CreateViewMatrix();
         var viewProjection = view * camera.CreateProjectionMatrix(aspect);
-        var world = HelperGeometry.CreateMirror(settings.MirrorX, settings.MirrorY, settings.MirrorZ);
+        // 模型偏移在镜像之前施加，镜像时随之翻转。
+        var world = Matrix4x4.CreateTranslation(TriangleDecoder.ToD3D(_modelOffset))
+            * HelperGeometry.CreateMirror(settings.MirrorX, settings.MirrorY, settings.MirrorZ);
         var worldViewProjection = world * viewProjection;
 
         var frame = new ModelConstants

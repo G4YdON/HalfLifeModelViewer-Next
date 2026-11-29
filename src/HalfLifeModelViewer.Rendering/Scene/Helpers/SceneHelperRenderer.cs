@@ -77,6 +77,7 @@ public sealed class SceneHelperRenderer : IDisposable
     private ID3D11ShaderResourceView? _backgroundTexture;
     private int _backgroundWidth;
     private int _backgroundHeight;
+    private Vector3 _modelOffset;
     private bool _disposed;
 
     public SceneHelperRenderer(GraphicsDevice device, StudioModelDocument document)
@@ -138,6 +139,12 @@ public sealed class SceneHelperRenderer : IDisposable
         {
             _subModelSelection[bodyPartIndex] = Math.Clamp(subModelIndex, 0, count - 1);
         }
+    }
+
+    /// <summary>设置模型整体偏移（GoldSrc 模型空间），使骨骼、附件与碰撞盒跟随模型。</summary>
+    public void SetModelOffset(Vector3 offset)
+    {
+        _modelOffset = offset;
     }
 
     /// <summary>设置背景图；传 <see langword="null"/> 清除。</summary>
@@ -336,11 +343,11 @@ public sealed class SceneHelperRenderer : IDisposable
         for (int i = 0; i < _document.Bones.Count && i < _boneMatrices.Length; i++)
         {
             var bone = _document.Bones[i];
-            var position = TriangleDecoder.ToD3D(_boneMatrices[i].Translation);
+            var position = TriangleDecoder.ToD3D(_boneMatrices[i].Translation + _modelOffset);
 
             if (bone.ParentIndex >= 0 && bone.ParentIndex < _boneMatrices.Length)
             {
-                var parent = TriangleDecoder.ToD3D(_boneMatrices[bone.ParentIndex].Translation);
+                var parent = TriangleDecoder.ToD3D(_boneMatrices[bone.ParentIndex].Translation + _modelOffset);
                 AddLine(_alwaysVisibleLines, parent, position, BoneColor, mirror);
             }
             else
@@ -361,11 +368,11 @@ public sealed class SceneHelperRenderer : IDisposable
             }
 
             var boneMatrix = _boneMatrices[boneIndex];
-            var origin = TriangleDecoder.ToD3D(Vector3.Transform(attachment.Origin, boneMatrix));
+            var origin = TriangleDecoder.ToD3D(Vector3.Transform(attachment.Origin, boneMatrix) + _modelOffset);
 
             foreach (var vector in attachment.Vectors)
             {
-                var endpoint = TriangleDecoder.ToD3D(Vector3.Transform(vector, boneMatrix));
+                var endpoint = TriangleDecoder.ToD3D(Vector3.Transform(vector, boneMatrix) + _modelOffset);
                 AddLine(_alwaysVisibleLines, origin, endpoint, AttachmentColor, mirror);
             }
 
@@ -386,8 +393,8 @@ public sealed class SceneHelperRenderer : IDisposable
             var boneMatrix = _boneMatrices[boneIndex];
             foreach (var edge in HelperGeometry.CreateBoxEdges(hitbox.Min, hitbox.Max))
             {
-                var from = TriangleDecoder.ToD3D(Vector3.Transform(edge.From, boneMatrix));
-                var to = TriangleDecoder.ToD3D(Vector3.Transform(edge.To, boneMatrix));
+                var from = TriangleDecoder.ToD3D(Vector3.Transform(edge.From, boneMatrix) + _modelOffset);
+                var to = TriangleDecoder.ToD3D(Vector3.Transform(edge.To, boneMatrix) + _modelOffset);
                 AddLine(_depthTestedLines, from, to, HitboxColor, mirror);
             }
         }
@@ -459,8 +466,8 @@ public sealed class SceneHelperRenderer : IDisposable
                 direction = Vector3.Normalize(direction);
                 AddLine(
                     _alwaysVisibleLines,
-                    TriangleDecoder.ToD3D(position),
-                    TriangleDecoder.ToD3D(position + (direction * 4f)),
+                    TriangleDecoder.ToD3D(position + _modelOffset),
+                    TriangleDecoder.ToD3D(position + (direction * 4f) + _modelOffset),
                     NormalColor,
                     mirror);
             }
