@@ -111,8 +111,6 @@
                     <Button Click="OnPreviousFrameClick" ToolTipService.ToolTip="Previous Frame">
                         <FontIcon FontSize="14" Glyph="&#xE892;" />
                     </Button>
-                    <Button Click="OnBackFiveClick" Content="−5" FontSize="12" />
-                    <Button Click="OnForwardFiveClick" Content="+5" FontSize="12" />
                     <Button Click="OnNextFrameClick" ToolTipService.ToolTip="Next Frame">
                         <FontIcon FontSize="14" Glyph="&#xE893;" />
                     </Button>

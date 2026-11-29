@@ -217,10 +217,6 @@ public sealed partial class DocumentView : UserControl
 
     private void OnNextFrameClick(object sender, RoutedEventArgs e) => StepFrames(1);
 
-    private void OnBackFiveClick(object sender, RoutedEventArgs e) => StepFrames(-5);
-
-    private void OnForwardFiveClick(object sender, RoutedEventArgs e) => StepFrames(5);
-
     private void OnFrameSliderChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
         if (_updatingTimeline || Scene is null)
