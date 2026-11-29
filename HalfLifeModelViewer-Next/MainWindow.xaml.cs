@@ -2,7 +2,6 @@ using System.IO;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer_Next.Controls;
 using HalfLifeModelViewer_Next.Models;
-using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -19,8 +18,6 @@ namespace HalfLifeModelViewer_Next;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
-    private bool _isFullScreen;
-
     public MainWindow()
     {
         InitializeComponent();
@@ -35,6 +32,7 @@ public sealed partial class MainWindow : Window
         }
 
         UpdateContentVisibility();
+        UpdateFilePath();
         if (Tabs.TabItems.Count == 0)
         {
             StatusText.Text = "Open or drop a .mdl model to start.";
@@ -42,6 +40,10 @@ public sealed partial class MainWindow : Window
     }
 
     private DocumentView? ActiveView => (Tabs.SelectedItem as TabViewItem)?.Content as DocumentView;
+
+    /// <summary>顶部栏显示当前活动标签的模型完整路径；无模型时清空。</summary>
+    private void UpdateFilePath()
+        => FilePathText.Text = ActiveView?.Tab?.SourcePath ?? string.Empty;
 
     /// <summary>加载模型并在新标签中打开；失败时在状态栏提示，不抛出。</summary>
     private void OpenModel(string path)
@@ -75,6 +77,7 @@ public sealed partial class MainWindow : Window
             Tabs.TabItems.Add(item);
             Tabs.SelectedItem = item;
             UpdateContentVisibility();
+            UpdateFilePath();
 
             ApplyInspectorPage();
             StatusText.Text = Describe(tab);
@@ -125,6 +128,7 @@ public sealed partial class MainWindow : Window
 
         Tabs.TabItems.Remove(item);
         UpdateContentVisibility();
+        UpdateFilePath();
 
         if (Tabs.TabItems.Count == 0)
         {
@@ -158,6 +162,7 @@ public sealed partial class MainWindow : Window
 
     private void OnTabSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        UpdateFilePath();
         if (ActiveView?.Tab is { } tab)
         {
             StatusText.Text = Describe(tab);
@@ -166,19 +171,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnOpenClick(object sender, RoutedEventArgs e) => await OpenViaPickerAsync();
 
-    private void OnCloseTabClick(object sender, RoutedEventArgs e)
-    {
-        if (Tabs.SelectedItem is TabViewItem item)
-        {
-            CloseTab(item);
-        }
-    }
-
-    private void OnExitClick(object sender, RoutedEventArgs e) => Close();
-
     private void OnScreenshotClick(object sender, RoutedEventArgs e) => TakeScreenshot();
-
-    private void OnFullScreenClick(object sender, RoutedEventArgs e) => ToggleFullScreen();
 
     private void TakeScreenshot()
     {
@@ -197,12 +190,6 @@ public sealed partial class MainWindow : Window
         {
             StatusText.Text = $"Screenshot failed: {ex.Message}";
         }
-    }
-
-    private void ToggleFullScreen()
-    {
-        _isFullScreen = !_isFullScreen;
-        AppWindow.SetPresenter(_isFullScreen ? AppWindowPresenterKind.FullScreen : AppWindowPresenterKind.Overlapped);
     }
 
     private void OnAboutTapped(object sender, TappedRoutedEventArgs e)
@@ -246,12 +233,6 @@ public sealed partial class MainWindow : Window
     {
         args.Handled = true;
         TakeScreenshot();
-    }
-
-    private void OnFullScreenAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        args.Handled = true;
-        ToggleFullScreen();
     }
 
     /// <summary>无标签时显示拖放占位控件，有标签时显示 TabView。</summary>
