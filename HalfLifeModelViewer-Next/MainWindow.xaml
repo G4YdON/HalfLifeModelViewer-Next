@@ -14,9 +14,6 @@
 
     <Grid
         x:Name="Root"
-        AllowDrop="True"
-        DragOver="OnRootDragOver"
-        Drop="OnRootDrop"
         KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator
@@ -102,11 +99,7 @@
             </StackPanel>
         </Grid>
 
-        <Grid
-            Grid.Row="1"
-            AllowDrop="True"
-            DragOver="OnRootDragOver"
-            Drop="OnRootDrop">
+        <Grid Grid.Row="1">
             <!-- 列宽固定并随 IsPaneOpen 同步切换：Auto 列在窗格收起后不会回缩，
                  会留下 OpenPaneLength 与 CompactPaneLength 之间的空白。 -->
             <Grid.ColumnDefinitions>
@@ -123,9 +116,6 @@
                 IsSettingsVisible="False"
                 OpenPaneLength="176"
                 CompactPaneLength="48"
-                AllowDrop="True"
-                DragOver="OnRootDragOver"
-                Drop="OnRootDrop"
                 SelectionChanged="OnSectionChanged">
                 <NavigationView.MenuItems>
                     <NavigationViewItemHeader Content="视图" />
@@ -185,6 +175,22 @@
                 </NavigationView.FooterMenuItems>
             </NavigationView>
 
+            <!-- 无模型时的空白占位区：实际可命中测试，拖入 .mdl 文件即可打开。 -->
+            <Grid
+                x:Name="DropPlaceholder"
+                Grid.Column="1"
+                AllowDrop="True"
+                DragOver="OnPlaceholderDragOver"
+                Drop="OnPlaceholderDrop"
+                Background="Transparent">
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="16"
+                    Opacity="0.5"
+                    Text="拖入 .mdl 文件打开" />
+            </Grid>
+
             <TabView
                 x:Name="Tabs"
                 Grid.Column="1"
@@ -192,9 +198,6 @@
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
                 VerticalContentAlignment="Stretch"
-                AllowDrop="True"
-                DragOver="OnRootDragOver"
-                Drop="OnRootDrop"
                 AddTabButtonClick="OnAddTabClick"
                 CloseButtonOverlayMode="OnPointerOver"
                 IsAddTabButtonVisible="True"

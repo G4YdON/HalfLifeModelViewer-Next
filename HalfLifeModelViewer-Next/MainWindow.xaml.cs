@@ -39,6 +39,7 @@ public sealed partial class MainWindow : Window
             OpenModel(path);
         }
 
+        UpdateContentVisibility();
         if (Tabs.TabItems.Count == 0)
         {
             StatusText.Text = "打开或拖入 .mdl 模型开始。";
@@ -77,6 +78,7 @@ public sealed partial class MainWindow : Window
 
             Tabs.TabItems.Add(item);
             Tabs.SelectedItem = item;
+            UpdateContentVisibility();
 
             ApplyInspectorPage();
             StatusText.Text = Describe(tab);
@@ -125,6 +127,7 @@ public sealed partial class MainWindow : Window
         }
 
         Tabs.TabItems.Remove(item);
+        UpdateContentVisibility();
 
         if (Tabs.TabItems.Count == 0)
         {
@@ -254,7 +257,15 @@ public sealed partial class MainWindow : Window
         ToggleFullScreen();
     }
 
-    private void OnRootDragOver(object sender, DragEventArgs e)
+    /// <summary>无标签时显示拖放占位控件，有标签时显示 TabView。</summary>
+    private void UpdateContentVisibility()
+    {
+        bool empty = Tabs.TabItems.Count == 0;
+        DropPlaceholder.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        Tabs.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnPlaceholderDragOver(object sender, DragEventArgs e)
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems))
         {
@@ -262,20 +273,16 @@ public sealed partial class MainWindow : Window
         }
 
         // 使用 Windows 原生拖放提示（"+ 复制"），不自定义 Caption。
-        // Handled 阻止冒泡到其它绑定元素重复处理。
-        e.Handled = true;
         e.AcceptedOperation = DataPackageOperation.Copy;
     }
 
-    private async void OnRootDrop(object sender, DragEventArgs e)
+    private async void OnPlaceholderDrop(object sender, DragEventArgs e)
     {
         if (!e.DataView.Contains(StandardDataFormats.StorageItems))
         {
             return;
         }
 
-        // 标记为已处理，阻止冒泡到外层 Root 重复加载同一文件。
-        e.Handled = true;
         var items = await e.DataView.GetStorageItemsAsync();
         foreach (var file in items.OfType<StorageFile>())
         {
