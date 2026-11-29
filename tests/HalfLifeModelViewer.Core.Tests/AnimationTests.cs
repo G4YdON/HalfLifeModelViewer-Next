@@ -131,6 +131,7 @@ public sealed class AnimationTests
     /// <summary>
     /// 固定姿态基准：数值来自参考实现（GoldSrc 动画采样）对同一文件的计算结果。
     /// 采样步长一旦出错（例如把 mstudioanimvalue_t 当成 4 字节），这里会立即失败。
+    /// 这里显式传入原始字节 0，使基准只校验采样与矩阵构造，不受控制器默认值影响。
     /// </summary>
     [Fact]
     public void LookIdle_FirstFrame_MatchesReferencePose()
@@ -141,13 +142,80 @@ public sealed class AnimationTests
 
         BoneAnimator.Evaluate(
             document,
-            new PoseInputs { SequenceIndex = sequence.Index, Frame = 0, Scale = Vector3.One },
+            new PoseInputs
+            {
+                SequenceIndex = sequence.Index,
+                Frame = 0,
+                Scale = Vector3.One,
+                Controller0 = 0,
+                Controller1 = 0,
+                Controller2 = 0,
+                Controller3 = 0,
+            },
             matrices);
 
         AssertTranslation(matrices, document, "Bip01", new Vector3(-3.297f, 0.356f, 1.541f));
         AssertTranslation(matrices, document, "Bip01 L Hand", new Vector3(3.189f, -6.914f, 0.525f));
         AssertTranslation(matrices, document, "Bip01 Head", new Vector3(-3.095f, -1.229f, 27.131f));
         AssertTranslation(matrices, document, "Bip01 R Foot", new Vector3(-9.777f, -3.331f, -32.069f));
+    }
+
+    /// <summary>
+    /// 未指定控制器输入时必须取“角度 0”，而不是原始字节 0。
+    /// 参考查看器以 <c>SetController(i, 0)</c> 初始化，对 ±30° 的脊柱控制器即字节 127；
+    /// 若取 0，每个脊柱骨骼都会额外旋转 −30°，模型整体扭转。
+    /// </summary>
+    [Fact]
+    public void DefaultControllerInput_UsesNeutralAngle()
+    {
+        StudioModelDocument document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
+        Assert.NotEmpty(document.BoneControllers);
+
+        foreach (StudioBoneController controller in document.BoneControllers)
+        {
+            Assert.Equal(-30f, controller.Start);
+            Assert.Equal(30f, controller.End);
+        }
+
+        var defaults = new Matrix4x4[document.Bones.Count];
+        var neutral = new Matrix4x4[document.Bones.Count];
+        var rawZero = new Matrix4x4[document.Bones.Count];
+
+        BoneAnimator.Evaluate(
+            document,
+            new PoseInputs { SequenceIndex = 0, Frame = 0, Scale = Vector3.One },
+            defaults);
+
+        BoneAnimator.Evaluate(
+            document,
+            new PoseInputs
+            {
+                SequenceIndex = 0,
+                Frame = 0,
+                Scale = Vector3.One,
+                Controller0 = 127,
+                Controller1 = 127,
+                Controller2 = 127,
+                Controller3 = 127,
+            },
+            neutral);
+
+        BoneAnimator.Evaluate(
+            document,
+            new PoseInputs
+            {
+                SequenceIndex = 0,
+                Frame = 0,
+                Scale = Vector3.One,
+                Controller0 = 0,
+                Controller1 = 0,
+                Controller2 = 0,
+                Controller3 = 0,
+            },
+            rawZero);
+
+        AssertPoseEqual(neutral, defaults);
+        Assert.True(HasDifference(neutral, rawZero), "Raw byte 0 must not be the neutral default.");
     }
 
     private static void AssertTranslation(

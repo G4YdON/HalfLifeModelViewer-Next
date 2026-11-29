@@ -232,10 +232,10 @@ public static class BoneAnimator
             {
                 byte raw = userIndex switch
                 {
-                    0 => inputs.Controller0,
-                    1 => inputs.Controller1,
-                    2 => inputs.Controller2,
-                    _ => inputs.Controller3,
+                    0 => inputs.Controller0 ?? NeutralControllerValue(controller),
+                    1 => inputs.Controller1 ?? NeutralControllerValue(controller),
+                    2 => inputs.Controller2 ?? NeutralControllerValue(controller),
+                    _ => inputs.Controller3 ?? NeutralControllerValue(controller),
                 };
 
                 if ((controller.Type & (int)StudioMotionFlags.Loop) != 0)
@@ -270,6 +270,24 @@ public static class BoneAnimator
                 adjust[controller.Index] = value;
             }
         }
+    }
+
+    /// <summary>
+    /// 控制器输入的中性值：把角度 0 换算成 0–255 的字节。
+    /// 与参考实现的 <c>SetController(i, 0)</c> 一致，即
+    /// <c>255 * (0 - Start) / (End - Start)</c> 后截断并收敛到 0–255。
+    /// </summary>
+    private static byte NeutralControllerValue(StudioBoneController controller)
+    {
+        float span = controller.End - controller.Start;
+
+        if (!float.IsFinite(span) || MathF.Abs(span) < 1e-4f)
+        {
+            return 0;
+        }
+
+        double setting = 255.0 * (0.0 - controller.Start) / span;
+        return (byte)Math.Clamp(setting, 0.0, 255.0);
     }
 
     private static void FillRestState(IReadOnlyList<StudioBone> bones, Span<BoneState> state)

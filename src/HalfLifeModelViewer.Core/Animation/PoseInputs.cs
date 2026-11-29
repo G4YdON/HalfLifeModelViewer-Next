@@ -17,13 +17,18 @@ public readonly record struct PoseInputs
     /// <summary>第二混合轴，0–255。</summary>
     public byte BlendY { get; init; }
 
-    public byte Controller0 { get; init; }
+    /// <summary>
+    /// 第一路骨骼控制器输入，0–255；<see langword="null"/> 表示使用中性值。
+    /// 中性值按控制器角度 0 换算，与参考实现的 <c>SetController(i, 0)</c> 一致；
+    /// 若直接取 0，取值会落在 <c>Start</c> 上，带控制器的模型会整体偏转。
+    /// </summary>
+    public byte? Controller0 { get; init; }
 
-    public byte Controller1 { get; init; }
+    public byte? Controller1 { get; init; }
 
-    public byte Controller2 { get; init; }
+    public byte? Controller2 { get; init; }
 
-    public byte Controller3 { get; init; }
+    public byte? Controller3 { get; init; }
 
     /// <summary>嘴部控制器，0–64 映射到开合范围。</summary>
     public byte Mouth { get; init; }
