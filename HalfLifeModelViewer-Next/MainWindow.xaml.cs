@@ -26,10 +26,13 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
 
-        // NavigationView 在 Left 模式下收起后自身宽度仍是 OpenPaneLength，
-        // 外层 Grid 的 Auto 列不会回缩，因此按展开状态同步列宽。
+        // LeftCompact 收起时 NavigationView 自身仍占 OpenPaneLength（176），图标条只占
+        // CompactPaneLength（48），右侧留下空白。用负右边距抵消这段空白，使 Auto 列
+        // 回缩到图标条宽度，同时不裁剪图标。
         Sections.RegisterPropertyChangedCallback(NavigationView.IsPaneOpenProperty, (_, _) =>
-            PaneColumn.Width = new GridLength(Sections.IsPaneOpen ? 176 : 48));
+            Sections.Margin = Sections.IsPaneOpen
+                ? new Thickness(0)
+                : new Thickness(0, 0, -128, 0));
 
         // 显式选中默认页，避免 NavigationView 在绑定前选中第一个可用项。
         Sections.SelectedItem = ModelDataSection;
@@ -64,6 +67,7 @@ public sealed partial class MainWindow : Window
             var view = new DocumentView();
             view.Load(tab);
             view.StatisticsUpdated += OnStatisticsUpdated;
+            view.FilesDropped += OnViewFilesDropped;
 
             var item = new TabViewItem
             {
@@ -123,6 +127,7 @@ public sealed partial class MainWindow : Window
         if (item.Content is DocumentView view)
         {
             view.StatisticsUpdated -= OnStatisticsUpdated;
+            view.FilesDropped -= OnViewFilesDropped;
             view.Dispose();
         }
 
@@ -290,6 +295,15 @@ public sealed partial class MainWindow : Window
             {
                 OpenModel(file.Path);
             }
+        }
+    }
+
+    /// <summary>文档区拖入文件时，为每个路径新建标签页。</summary>
+    private void OnViewFilesDropped(object? sender, IReadOnlyList<string> paths)
+    {
+        foreach (var path in paths)
+        {
+            OpenModel(path);
         }
     }
 }

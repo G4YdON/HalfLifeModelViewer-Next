@@ -103,19 +103,22 @@
             <!-- 列宽固定并随 IsPaneOpen 同步切换：Auto 列在窗格收起后不会回缩，
                  会留下 OpenPaneLength 与 CompactPaneLength 之间的空白。 -->
             <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="PaneColumn" Width="176" />
+                <ColumnDefinition x:Name="PaneColumn" Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
             <NavigationView
                 x:Name="Sections"
-                PaneDisplayMode="Left"
+                PaneDisplayMode="LeftCompact"
                 IsPaneOpen="True"
                 IsPaneToggleButtonVisible="True"
                 IsBackButtonVisible="Collapsed"
                 IsSettingsVisible="False"
                 OpenPaneLength="176"
                 CompactPaneLength="48"
+                AllowDrop="True"
+                DragOver="OnPlaceholderDragOver"
+                Drop="OnPlaceholderDrop"
                 SelectionChanged="OnSectionChanged">
                 <NavigationView.MenuItems>
                     <NavigationViewItemHeader Content="视图" />

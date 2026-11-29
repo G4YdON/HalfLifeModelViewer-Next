@@ -4,6 +4,8 @@ using HalfLifeModelViewer_Next.Models;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
 
 namespace HalfLifeModelViewer_Next.Controls;
 
@@ -33,6 +35,9 @@ public sealed partial class DocumentView : UserControl
 
     /// <summary>统计信息刷新，供窗口状态栏显示。</summary>
     public event EventHandler<SceneStatistics>? StatisticsUpdated;
+
+    /// <summary>拖入 .mdl 文件时回传路径，由窗口新建标签页打开。</summary>
+    public event EventHandler<IReadOnlyList<string>>? FilesDropped;
 
     public DocumentTab? Tab => _tab;
 
@@ -256,5 +261,35 @@ public sealed partial class DocumentView : UserControl
 
         _splitterDragging = false;
         InspectorSplitter.ReleasePointerCapture(e.Pointer);
+    }
+
+    private void OnViewDragOver(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            return;
+        }
+
+        // 原生 Windows 拖放提示（"+ 复制"）。
+        e.AcceptedOperation = DataPackageOperation.Copy;
+    }
+
+    private async void OnViewDrop(object sender, DragEventArgs e)
+    {
+        if (!e.DataView.Contains(StandardDataFormats.StorageItems))
+        {
+            return;
+        }
+
+        var items = await e.DataView.GetStorageItemsAsync();
+        var paths = items.OfType<StorageFile>()
+            .Where(f => string.Equals(f.FileType, ".mdl", StringComparison.OrdinalIgnoreCase))
+            .Select(f => f.Path)
+            .ToList();
+
+        if (paths.Count > 0)
+        {
+            FilesDropped?.Invoke(this, paths);
+        }
     }
 }

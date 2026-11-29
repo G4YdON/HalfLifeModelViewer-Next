@@ -8,7 +8,10 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Grid>
+    <Grid
+        AllowDrop="True"
+        DragOver="OnViewDragOver"
+        Drop="OnViewDrop">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
@@ -22,6 +25,9 @@
         <!-- 信息面板紧贴左侧导航栏，三维视图占据剩余宽度。 -->
         <Border
             Grid.Column="0"
+            AllowDrop="True"
+            DragOver="OnViewDragOver"
+            Drop="OnViewDrop"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
             BorderThickness="0,0,1,0">
@@ -53,7 +59,12 @@
             </Grid>
         </Border>
 
-        <controls:SceneView x:Name="Scene" Grid.Column="2" />
+        <controls:SceneView
+            x:Name="Scene"
+            Grid.Column="2"
+            AllowDrop="True"
+            DragOver="OnViewDragOver"
+            Drop="OnViewDrop" />
 
         <Border
             x:Name="InspectorSplitter"
