@@ -10,6 +10,9 @@ namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 /// <summary>信息页基类：提供统一的字段行、分组与控件构造，所有页面以代码构建 UI。</summary>
 internal abstract class InspectorPageBase : UserControl, IInspectorPage
 {
+    /// <summary>键值行的标签列宽度；所有信息页共用，保证左列对齐一致。</summary>
+    protected const double LabelColumnWidth = 104;
+
     protected StackPanel Root { get; }
     protected DocumentTab? Tab { get; private set; }
     protected SceneView? Scene { get; private set; }
@@ -53,7 +56,7 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
     protected TextBlock AddRow(string label, string value)
     {
         var grid = new Grid { ColumnSpacing = 8 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(LabelColumnWidth) });
         // 值列使用星号宽度，使长文本按卡片实际宽度换行而不是撑宽面板。
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 

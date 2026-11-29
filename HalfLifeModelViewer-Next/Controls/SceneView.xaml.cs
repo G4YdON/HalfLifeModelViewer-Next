@@ -691,7 +691,10 @@ public sealed partial class SceneView : UserControl
         _framesInWindow = 0;
         _fpsWindowStart = _clock.Elapsed;
 
-        var size = _target is null ? "—" : $"{_target.PixelWidth}×{_target.PixelHeight} MSAA {_target.SampleCount}x";
+        var antialiasing = _target is null
+            ? "MSAA —"
+            : (_target.SampleCount > 1 ? $"MSAA {_target.SampleCount}x" : "MSAA off");
+        var size = _target is null ? "—" : $"{_target.PixelWidth}×{_target.PixelHeight} {antialiasing}";
         var model = _modelRenderer is null ? string.Empty : $" · {_modelRenderer.TriangleCount} triangles";
         StatsText.Text = $"{_framesPerSecond:F0} FPS · {size}{model}";
 
