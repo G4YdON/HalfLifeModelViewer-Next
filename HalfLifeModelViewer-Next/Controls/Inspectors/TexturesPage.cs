@@ -315,17 +315,18 @@ internal sealed class TexturesPage : InspectorPageBase
                 combo.Items.Add($"Mesh {i + 1}");
             }
 
-            // 多于一个网格时提供 “All”。
+            // 多于一个网格时提供 “All”；只有一个网格时它等同于 “All”，直接选中它。
+            bool hasAll = _meshes.Count > 1;
             int allIndex = _meshes.Count;
-            if (_meshes.Count > 1)
+            if (hasAll)
             {
                 combo.Items.Add("All");
             }
 
-            combo.SelectedIndex = _meshIndex < 0 ? allIndex : _meshIndex;
+            combo.SelectedIndex = _meshIndex >= 0 && _meshIndex < _meshes.Count ? _meshIndex : (hasAll ? allIndex : 0);
             combo.SelectionChanged += (_, _) =>
             {
-                _meshIndex = combo.SelectedIndex == allIndex ? -1 : combo.SelectedIndex;
+                _meshIndex = hasAll && combo.SelectedIndex == allIndex ? -1 : combo.SelectedIndex;
                 RenderPreview();
             };
         });

@@ -55,6 +55,9 @@ public sealed partial class MainWindow : Window
     private void UpdateFilePath()
         => FilePathText.Text = ActiveView?.Tab?.SourcePath ?? string.Empty;
 
+    /// <summary>在状态栏显示错误信息；供未处理异常的全局处理使用。</summary>
+    public void ReportError(string message) => StatusText.Text = message;
+
     /// <summary>
     /// 加载模型并在新标签中打开；失败时在状态栏提示，不抛出。
     /// <paramref name="activate"/> 为 false 时只在后台建立标签，用于一次打开多个文件，

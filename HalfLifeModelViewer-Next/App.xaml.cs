@@ -38,6 +38,21 @@ namespace HalfLifeModelViewer_Next
             InitializeComponent();
             Options = CommandLineOptions.Parse(Environment.GetCommandLineArgs().Skip(1));
             Settings = SettingsService.Load();
+            UnhandledException += OnUnhandledException;
+        }
+
+        /// <summary>
+        /// 界面回调中抛出的异常不再让程序直接崩溃：记录到 error.log，并在状态栏提示。
+        /// </summary>
+        private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
+        {
+            ErrorLog.Write("UnhandledException", e.Exception ?? new Exception(e.Message));
+            e.Handled = true;
+
+            if (_window is MainWindow window)
+            {
+                window.ReportError($"Error: {e.Message}");
+            }
         }
 
         /// <summary>当前进程的启动参数。</summary>
