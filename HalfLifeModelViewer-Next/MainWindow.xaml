@@ -16,7 +16,8 @@
         x:Name="Root"
         AllowDrop="True"
         DragOver="OnRootDragOver"
-        Drop="OnRootDrop">
+        Drop="OnRootDrop"
+        KeyboardAcceleratorPlacementMode="Hidden">
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator
                 Key="O"
@@ -130,8 +131,10 @@
         </Grid>
 
         <Grid Grid.Row="1">
+            <!-- 列宽固定并随 IsPaneOpen 同步切换：Auto 列在窗格收起后不会回缩，
+                 会留下 OpenPaneLength 与 CompactPaneLength 之间的空白。 -->
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition x:Name="PaneColumn" Width="176" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -139,10 +142,11 @@
                 x:Name="Sections"
                 PaneDisplayMode="Left"
                 IsPaneOpen="True"
-                IsPaneToggleButtonVisible="False"
+                IsPaneToggleButtonVisible="True"
                 IsBackButtonVisible="Collapsed"
                 IsSettingsVisible="False"
                 OpenPaneLength="176"
+                CompactPaneLength="48"
                 SelectionChanged="OnSectionChanged">
                 <NavigationView.MenuItems>
                     <NavigationViewItem

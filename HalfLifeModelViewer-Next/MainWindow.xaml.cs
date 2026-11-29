@@ -26,6 +26,11 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
 
+        // NavigationView 在 Left 模式下收起后自身宽度仍是 OpenPaneLength，
+        // 外层 Grid 的 Auto 列不会回缩，因此按展开状态同步列宽。
+        Sections.RegisterPropertyChangedCallback(NavigationView.IsPaneOpenProperty, (_, _) =>
+            PaneColumn.Width = new GridLength(Sections.IsPaneOpen ? 176 : 48));
+
         foreach (var path in App.Options.Files)
         {
             OpenModel(path);
