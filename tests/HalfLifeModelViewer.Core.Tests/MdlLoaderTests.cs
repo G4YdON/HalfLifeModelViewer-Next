@@ -257,7 +257,19 @@ internal static class TestPaths
 {
     public static string RepositoryRoot { get; } = FindRepositoryRoot();
 
-    public static string PlayerModel => Path.Combine(RepositoryRoot, "player.mdl");
+    // player.mdl 不在版本控制中；缺失时给出明确提示，而不是让每个测试分别报错。
+    public static string PlayerModel
+    {
+        get
+        {
+            string path = Path.Combine(RepositoryRoot, "player.mdl");
+            return File.Exists(path)
+                ? path
+                : throw new FileNotFoundException(
+                    "player.mdl is missing from the repository root. It is not tracked by git; copy it there before running tests.",
+                    path);
+        }
+    }
 
     public static string CreateTempDirectory()
     {
@@ -273,8 +285,8 @@ internal static class TestPaths
 
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "player.mdl"))
-                && Directory.Exists(Path.Combine(directory.FullName, "docs")))
+            // 以已纳入版本控制的 Directory.Build.props 定位仓库根，不依赖 docs/ 或 .git。
+            if (File.Exists(Path.Combine(directory.FullName, "Directory.Build.props")))
             {
                 return directory.FullName;
             }
@@ -282,6 +294,6 @@ internal static class TestPaths
             directory = directory.Parent;
         }
 
-        throw new InvalidOperationException("Cannot find repository root containing player.mdl.");
+        throw new InvalidOperationException("Cannot find repository root containing Directory.Build.props.");
     }
 }
