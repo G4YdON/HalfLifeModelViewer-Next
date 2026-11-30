@@ -42,18 +42,18 @@ public static class InspectorPageInfo
     public static string GetGlyph(InspectorPage page) => page switch
     {
         InspectorPage.Cameras => "\uE722",
-        InspectorPage.Scene => "\uE7B3",
-        InspectorPage.ModelDisplay => "\uE9A1",
-        InspectorPage.Lighting => "\uE708",
+        InspectorPage.Scene => "\uE74C",
+        InspectorPage.ModelDisplay => "\uE7B3",
+        InspectorPage.Lighting => "\uE793",
         InspectorPage.Sequences => "\uE768",
-        InspectorPage.BodyParts => "\uE8B7",
-        InspectorPage.Textures => "\uE91B",
+        InspectorPage.BodyParts => "\uE81E",
+        InspectorPage.Textures => "\uE7AA",
         InspectorPage.ModelData => "\uE946",
-        InspectorPage.Bones => "\uE98E",
-        InspectorPage.BoneControllers => "\uE9C7",
-        InspectorPage.Attachments => "\uE948",
-        InspectorPage.Hitboxes => "\uE7C5",
-        InspectorPage.Transformation => "\uE8B4",
+        InspectorPage.Bones => "\uE776",
+        InspectorPage.BoneControllers => "\uE9F5",
+        InspectorPage.Attachments => "\uE718",
+        InspectorPage.Hitboxes => "\uF158",
+        InspectorPage.Transformation => "\uE93A",
         _ => "\uE946",
     };
 }

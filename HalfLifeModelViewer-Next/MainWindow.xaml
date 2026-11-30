@@ -73,7 +73,7 @@
                     Click="OnUndoClick"
                     ToolTipService.ToolTip="Undo (Ctrl+Z)">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon FontSize="14" Glyph="&#xE7A8;" />
+                        <FontIcon FontSize="14" Glyph="&#xE7A7;" />
                         <TextBlock VerticalAlignment="Center" FontSize="12" Text="Undo" />
                     </StackPanel>
                 </Button>
@@ -86,7 +86,7 @@
                     Click="OnRedoClick"
                     ToolTipService.ToolTip="Redo (Ctrl+Y)">
                     <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon FontSize="14" Glyph="&#xE7A7;" />
+                        <FontIcon FontSize="14" Glyph="&#xE7A6;" />
                         <TextBlock VerticalAlignment="Center" FontSize="12" Text="Redo" />
                     </StackPanel>
                 </Button>
@@ -113,13 +113,13 @@
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE722;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem Content="Scene" Tag="Scene" ToolTipService.ToolTip="Scene">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B3;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE74C;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem Content="Model Display" Tag="ModelDisplay" ToolTipService.ToolTip="Model Display">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE9A1;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B3;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem Content="Lighting" Tag="Lighting" ToolTipService.ToolTip="Lighting">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE708;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE793;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
@@ -128,10 +128,10 @@
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem Content="Body Parts" Tag="BodyParts" ToolTipService.ToolTip="Body Parts">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B7;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE81E;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem Content="Textures" Tag="Textures" ToolTipService.ToolTip="Textures">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE91B;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7AA;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem x:Name="ModelDataSection" Content="Model Data" Tag="ModelData" IsSelected="True" ToolTipService.ToolTip="Model Data">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
@@ -140,22 +140,22 @@
                     <NavigationViewItemSeparator />
                     <NavigationViewItemHeader Content="Structure" />
                     <NavigationViewItem Content="Bones" Tag="Bones" ToolTipService.ToolTip="Bones">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE98E;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE776;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem Content="Bone Controllers" Tag="BoneControllers" ToolTipService.ToolTip="Bone Controllers">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE9C7;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE9F5;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem Content="Attachments" Tag="Attachments" ToolTipService.ToolTip="Attachments">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE948;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE718;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem Content="Hitboxes" Tag="Hitboxes" ToolTipService.ToolTip="Hitboxes">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7C5;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xF158;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
                     <NavigationViewItemHeader Content="Other" />
                     <NavigationViewItem Content="Transformation" Tag="Transformation" ToolTipService.ToolTip="Transformation">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE8B4;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE93A;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                 </NavigationView.MenuItems>
                 <NavigationView.FooterMenuItems>
