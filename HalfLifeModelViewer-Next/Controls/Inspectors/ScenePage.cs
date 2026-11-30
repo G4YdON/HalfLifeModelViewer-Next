@@ -1,8 +1,12 @@
+using System.Numerics;
 using HalfLifeModelViewer.Rendering;
+using HalfLifeModelViewer_Next.Services;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
-/// <summary>场景Background、Ground与Reference Overlay开关。</summary>
+/// <summary>场景背景色、Ground与Reference Overlay开关。</summary>
 internal sealed class ScenePage : InspectorPageBase
 {
     public override void Refresh()
@@ -18,13 +22,11 @@ internal sealed class ScenePage : InspectorPageBase
         var settings = Scene.Settings;
 
         AddSection("Background");
-        AddCheck("Show Background", settings.ShowBackground, v => Write(s => s with { ShowBackground = v }));
-        AddRow("Background Color", InspectorFormat.Color(settings.Background));
+        AddBackgroundPicker(settings.Background);
 
         AddSection("Ground");
         AddCheck("Show Ground", settings.ShowGround, v => Write(s => s with { ShowGround = v }));
         AddSlider("Tiling", 20, settings.GroundTiling, v => Write(s => s with { GroundTiling = (float)v }), 0.5);
-        AddCheck("Mirror Model", settings.GroundMirror, v => Write(s => s with { GroundMirror = v }));
 
         AddSection("Reference Overlay");
         AddCheck("Axes", settings.ShowAxes, v => Write(s => s with { ShowAxes = v }));
@@ -34,6 +36,39 @@ internal sealed class ScenePage : InspectorPageBase
         AddSlider("Reference Aspect Ratio", 4, settings.ReferenceAspectRatio, v => Write(s => s with { ReferenceAspectRatio = (float)v }), 0.05);
 
         LeaveUpdating();
+    }
+
+    /// <summary>背景色调色器：只影响本标签，拖动时立即重绘。背景不透明，不提供 alpha。</summary>
+    private void AddBackgroundPicker(Vector4 background)
+    {
+        Root.Children.Add(new TextBlock
+        {
+            Text = "Background Color",
+            FontSize = 12,
+            Opacity = 0.65,
+            Margin = new Thickness(0, 6, 0, 2),
+        });
+
+        var picker = new ColorPicker
+        {
+            Color = SceneColor.ToColor(background),
+            IsAlphaEnabled = false,
+            IsAlphaSliderVisible = false,
+            IsAlphaTextInputVisible = false,
+            IsColorChannelTextInputVisible = false,
+            IsHexInputVisible = true,
+            IsMoreButtonVisible = false,
+            ColorSpectrumShape = ColorSpectrumShape.Box,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        picker.ColorChanged += (_, e) =>
+        {
+            if (!Updating)
+            {
+                Write(s => s with { Background = SceneColor.FromColor(e.NewColor) });
+            }
+        };
+        Root.Children.Add(picker);
     }
 
     private void Write(Func<RenderSettings, RenderSettings> update)

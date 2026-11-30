@@ -1,4 +1,5 @@
 using System.IO;
+using System.Numerics;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer_Next.Controls.Inspectors;
 using HalfLifeModelViewer_Next.Models;
@@ -77,6 +78,13 @@ public sealed partial class DocumentView : UserControl
         ArgumentNullException.ThrowIfNull(settings);
         Scene.ApplyDisplaySettings(settings.SampleCount, settings.FrameRateLimit);
     }
+
+    /// <summary>
+    /// 应用全局设置的启动背景色。只在新标签打开时调用：之后的背景色由 Scene 页按标签单独调整，
+    /// 修改全局默认值不会覆盖已打开标签的选择。
+    /// </summary>
+    public void ApplyStartupBackground(Vector4 color)
+        => Scene.Settings = Scene.Settings with { Background = color };
 
     /// <summary>切换侧边面板的页；页面实例按需创建并缓存。</summary>
     public void ShowInspector(InspectorPage page)

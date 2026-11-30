@@ -165,13 +165,13 @@ public sealed class SceneHelperRenderer : IDisposable
         }
     }
 
-    /// <summary>绘制背景图，在清屏之后、模型之前调用。</summary>
-    public void DrawBackground(SwapChainTarget target, in RenderSettings settings)
+    /// <summary>绘制背景图，在清屏之后、模型之前调用；没有设置背景图时什么也不画。</summary>
+    public void DrawBackground(SwapChainTarget target)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(target);
 
-        if (!settings.ShowBackground || _backgroundTexture is null)
+        if (_backgroundTexture is null)
         {
             return;
         }
@@ -243,11 +243,7 @@ public sealed class SceneHelperRenderer : IDisposable
         };
 
         var context = _device.Context;
-        ApplyTexturedPipeline(
-            context,
-            constants,
-            _groundTexture,
-            settings.GroundMirror ? _device.States.LinearMirror : _device.States.LinearWrap);
+        ApplyTexturedPipeline(context, constants, _groundTexture, _device.States.LinearWrap);
         context.OMSetDepthStencilState(_device.States.DepthDefault);
         context.OMSetBlendState(_device.States.OpaqueBlend);
         context.IASetVertexBuffer(0, _groundVertexBuffer, TexturedVertex.SizeInBytes, 0);

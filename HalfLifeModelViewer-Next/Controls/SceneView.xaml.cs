@@ -874,7 +874,7 @@ public sealed partial class SceneView : UserControl
                     background.Y,
                     background.Z,
                     background.W));
-                _helpers?.DrawBackground(_target, _settings);
+                _helpers?.DrawBackground(_target);
                 if (!_textureViewActive)
                 {
                     _helpers?.DrawGround(_target, _settings, _camera);

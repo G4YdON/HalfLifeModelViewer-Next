@@ -77,6 +77,7 @@ public sealed partial class MainWindow : Window
             var view = new DocumentView();
             view.Load(tab);
             view.ApplySettings(App.Settings);
+            view.ApplyStartupBackground(SceneColor.FromHex(App.Settings.BackgroundColor));
             view.StatisticsUpdated += OnStatisticsUpdated;
             view.FilesDropped += OnViewFilesDropped;
             view.UndoChanged += OnViewUndoChanged;

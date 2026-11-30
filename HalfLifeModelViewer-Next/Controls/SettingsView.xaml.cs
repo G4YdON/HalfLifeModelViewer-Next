@@ -43,6 +43,7 @@ public sealed partial class SettingsView : UserControl
     {
         SelectByTag(SampleCountCombo, settings.SampleCount);
         SelectByTag(FrameRateCombo, settings.FrameRateLimit);
+        BackgroundColorPicker.Color = SceneColor.ToColor(SceneColor.FromHex(settings.BackgroundColor));
     }
 
     private static void SelectByTag(ComboBox combo, int tag)
@@ -61,7 +62,13 @@ public sealed partial class SettingsView : UserControl
     {
         int sampleCount = SampleCountCombo.SelectedItem is ComboBoxItem { Tag: int sample } ? sample : _baseline.SampleCount;
         int frameRate = FrameRateCombo.SelectedItem is ComboBoxItem { Tag: int fps } ? fps : _baseline.FrameRateLimit;
-        return _baseline with { SampleCount = sampleCount, FrameRateLimit = frameRate };
+        string background = SceneColor.ToHex(SceneColor.FromColor(BackgroundColorPicker.Color));
+        return _baseline with
+        {
+            SampleCount = sampleCount,
+            FrameRateLimit = frameRate,
+            BackgroundColor = background,
+        };
     }
 
     /// <summary>保存并应用当前选项；返回 false 表示保存失败。</summary>

@@ -61,8 +61,6 @@ public readonly record struct RenderSettings
 
     public bool ShowGround { get; init; }
 
-    public bool ShowBackground { get; init; }
-
     public bool ShowPlayerHitbox { get; init; }
 
     public bool ShowCrosshair { get; init; }
@@ -85,9 +83,6 @@ public readonly record struct RenderSettings
     /// <summary>地面纹理每边的重复次数。</summary>
     public float GroundTiling { get; init; }
 
-    /// <summary>地面纹理使用镜像寻址。</summary>
-    public bool GroundMirror { get; init; }
-
     /// <summary>投影阴影的不透明度。</summary>
     public float ShadowOpacity { get; init; }
 
@@ -106,10 +101,10 @@ public readonly record struct RenderSettings
         LightColor = new Vector3(0.85f, 0.85f, 0.85f),
         AmbientColor = new Vector3(0.45f, 0.45f, 0.45f),
         ShowGround = true,
-        ShowAxes = true,
+        // 坐标轴默认关闭：打开模型时画面只保留模型与地面。
+        ShowAxes = false,
         ReferenceAspectRatio = 4f / 3f,
         GroundTiling = 4f,
-        GroundMirror = false,
         ShadowOpacity = 0.5f,
         FixShadowZFighting = true,
     };

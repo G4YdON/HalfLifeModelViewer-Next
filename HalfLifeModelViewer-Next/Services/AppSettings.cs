@@ -9,6 +9,9 @@ public sealed record AppSettings
     /// <summary>渲染帧率上限；0 表示不限制，跟随显示器刷新率。</summary>
     public int FrameRateLimit { get; init; }
 
+    /// <summary>新打开标签的默认背景色，"#RRGGBB"；只影响之后打开的标签。</summary>
+    public string BackgroundColor { get; init; } = SceneColor.DefaultBackgroundHex;
+
     public static AppSettings Default => new();
 
     /// <summary>把读完或待保存的值收敛到受支持的取值，避免非法配置进入渲染层。</summary>
@@ -16,5 +19,6 @@ public sealed record AppSettings
     {
         SampleCount = SampleCount is 2 or 4 or 8 ? SampleCount : 1,
         FrameRateLimit = FrameRateLimit <= 0 ? 0 : Math.Clamp(FrameRateLimit, 10, 1000),
+        BackgroundColor = SceneColor.Normalize(BackgroundColor),
     };
 }
