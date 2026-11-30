@@ -36,9 +36,16 @@ internal static class SceneColor
     public static Windows.UI.Color ToColor(Vector4 value)
         => Windows.UI.Color.FromArgb(0xFF, ToByte(value.X), ToByte(value.Y), ToByte(value.Z));
 
+    /// <summary>渲染层的 RGB 颜色（如光照颜色）→ 调色器颜色。</summary>
+    public static Windows.UI.Color ToColor(Vector3 value) => ToColor(new Vector4(value, 1f));
+
     /// <summary>调色器颜色 → 渲染层颜色向量（alpha 固定为 1，背景不透明）。</summary>
     public static Vector4 FromColor(Windows.UI.Color color)
         => new(color.R / 255f, color.G / 255f, color.B / 255f, 1f);
+
+    /// <summary>调色器颜色 → 渲染层的 RGB 颜色（如光照颜色）。</summary>
+    public static Vector3 FromColorRgb(Windows.UI.Color color)
+        => new(color.R / 255f, color.G / 255f, color.B / 255f);
 
     private static string ToHex(int red, int green, int blue)
         => string.Create(CultureInfo.InvariantCulture, $"#{red:X2}{green:X2}{blue:X2}");
