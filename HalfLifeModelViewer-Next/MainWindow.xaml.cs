@@ -247,6 +247,12 @@ public sealed partial class MainWindow : Window
         overlay.Fill = new ImageBrush { ImageSource = snapshot, Stretch = Stretch.Fill };
         overlay.Stretch = Stretch.None;
         overlay.IsHitTestVisible = false;
+        // 固定元素尺寸为窗口大小：几何会随着圆长大而变大，如果让元素按几何自适应，
+        // 画刷就会按变大的包围盒重新铺图，旧画面看起来被放大变形。
+        overlay.Width = Root.ActualWidth;
+        overlay.Height = Root.ActualHeight;
+        overlay.HorizontalAlignment = HorizontalAlignment.Left;
+        overlay.VerticalAlignment = VerticalAlignment.Top;
         Grid.SetRowSpan(overlay, Math.Max(1, Root.RowDefinitions.Count));
         Root.Children.Add(overlay);
 
