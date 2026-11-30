@@ -10,7 +10,12 @@ namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 internal abstract class InspectorPageBase : UserControl, IInspectorPage
 {
     /// <summary>键值行的标签列宽度；所有信息页共用，保证左列对齐一致。</summary>
-    protected const double LabelColumnWidth = 104;
+    protected const double LabelColumnWidth = 112;
+
+    /// <summary>字号层级：页面标题 16（DocumentView）、分组标题 14、正文与控件 13。</summary>
+    protected const double SectionFontSize = 14;
+
+    protected const double BodyFontSize = 13;
 
     protected StackPanel Root { get; }
     protected DocumentTab? Tab { get; private set; }
@@ -44,8 +49,8 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         var block = new TextBlock
         {
             Text = text,
-            Margin = new Thickness(0, 14, 0, 4),
-            FontSize = 12,
+            Margin = new Thickness(0, 16, 0, 6),
+            FontSize = SectionFontSize,
             FontWeight = FontWeights.SemiBold,
         };
         Root.Children.Add(block);
@@ -62,10 +67,10 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         grid.Children.Add(new TextBlock
         {
             Text = label,
-            FontSize = 12,
+            FontSize = BodyFontSize,
             Opacity = 0.65,
             TextWrapping = TextWrapping.Wrap,
-            LineHeight = 18,
+            LineHeight = 20,
             LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             VerticalAlignment = VerticalAlignment.Center,
         });
@@ -73,9 +78,9 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         var valueText = new TextBlock
         {
             Text = value,
-            FontSize = 12,
+            FontSize = BodyFontSize,
             TextWrapping = TextWrapping.Wrap,
-            LineHeight = 18,
+            LineHeight = 20,
             LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -96,7 +101,7 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
     /// <summary>只构造复选框，不加入页面；用于一行放多个复选框的布局。</summary>
     protected CheckBox CreateCheck(string label, bool value, Action<bool> onChanged)
     {
-        var box = new CheckBox { Content = label, IsChecked = value, FontSize = 12 };
+        var box = new CheckBox { Content = label, IsChecked = value, FontSize = BodyFontSize };
         box.Click += (_, _) =>
         {
             if (!Updating)
@@ -145,7 +150,7 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         Root.Children.Add(new TextBlock
         {
             Text = label,
-            FontSize = 12,
+            FontSize = BodyFontSize,
             Opacity = 0.65,
             Margin = new Thickness(0, 6, 0, 2),
         });
@@ -156,7 +161,7 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
     }
 
     protected ComboBox CreateCombo()
-        => new() { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        => new() { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = BodyFontSize };
 
     protected Slider AddSlider(string label, double maximum, double value, Action<double> onChanged, double stepFrequency = 1)
         => AddSliderInRange(label, 0, maximum, value, onChanged, stepFrequency);
@@ -173,7 +178,7 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         Root.Children.Add(new TextBlock
         {
             Text = label,
-            FontSize = 12,
+            FontSize = BodyFontSize,
             Opacity = 0.65,
             Margin = new Thickness(0, 6, 0, 0),
         });
@@ -198,7 +203,7 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
 
     protected Button AddButton(string label, Action onClick)
     {
-        var button = new Button { Content = label, FontSize = 12, Margin = new Thickness(0, 8, 0, 0) };
+        var button = new Button { Content = label, FontSize = BodyFontSize, Margin = new Thickness(0, 8, 0, 0) };
         button.Click += (_, _) => onClick();
         Root.Children.Add(button);
         return button;

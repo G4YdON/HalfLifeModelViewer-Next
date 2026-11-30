@@ -55,7 +55,7 @@ internal sealed class SequencesPage : InspectorPageBase
 
         AddSection("Sequence");
         // 条目与时间轴下拉框一一对应：首项为骨骼静止姿态，其后按顺序列出序列，并带索引号。
-        _sequences = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        _sequences = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = BodyFontSize };
         _sequences.Items.Add("Bone Pose");
         for (int i = 0; i < sequences.Count; i++)
         {
@@ -159,7 +159,7 @@ internal sealed class SequencesPage : InspectorPageBase
         grid.Children.Add(new TextBlock
         {
             Text = label,
-            FontSize = 12,
+            FontSize = BodyFontSize,
             Opacity = 0.65,
             TextWrapping = TextWrapping.Wrap,
             LineHeight = 18,
@@ -168,7 +168,7 @@ internal sealed class SequencesPage : InspectorPageBase
         var valueText = new TextBlock
         {
             Text = value,
-            FontSize = 12,
+            FontSize = BodyFontSize,
             TextWrapping = TextWrapping.Wrap,
             LineHeight = 18,
             LineStackingStrategy = LineStackingStrategy.BlockLineHeight,

@@ -178,7 +178,7 @@ internal sealed class TexturesPage : InspectorPageBase
         mesh.Children.Add(new TextBlock
         {
             Text = "Mesh",
-            FontSize = 12,
+            FontSize = BodyFontSize,
             Opacity = 0.65,
             Margin = new Thickness(0, 6, 0, 2),
         });
@@ -207,12 +207,12 @@ internal sealed class TexturesPage : InspectorPageBase
         grid.Children.Add(new TextBlock
         {
             Text = "Name",
-            FontSize = 12,
+            FontSize = BodyFontSize,
             Opacity = 0.65,
             VerticalAlignment = VerticalAlignment.Center,
         });
 
-        var box = new TextBox { Text = texture.Name, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var box = new TextBox { Text = texture.Name, FontSize = BodyFontSize, HorizontalAlignment = HorizontalAlignment.Stretch };
         box.KeyDown += (_, e) =>
         {
             if (e.Key == VirtualKey.Enter)
@@ -362,7 +362,7 @@ internal sealed class TexturesPage : InspectorPageBase
         var labelValue = new TextBlock
         {
             Text = $"{label} {format(value)}",
-            FontSize = 12,
+            FontSize = BodyFontSize,
             Opacity = 0.65,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -396,7 +396,7 @@ internal sealed class TexturesPage : InspectorPageBase
         grid.Children.Add(new TextBlock
         {
             Text = label,
-            FontSize = 12,
+            FontSize = BodyFontSize,
             Opacity = 0.65,
             VerticalAlignment = VerticalAlignment.Center,
         });

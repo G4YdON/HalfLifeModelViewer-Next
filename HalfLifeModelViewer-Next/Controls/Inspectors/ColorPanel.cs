@@ -47,7 +47,7 @@ internal sealed class ColorPanel : UserControl
 
         _brightness = new Slider
         {
-            Header = "Brightness",
+            Header = new TextBlock { Text = "Brightness", FontSize = 13, Opacity = 0.65 },
             Minimum = 0,
             Maximum = 100,
             StepFrequency = 1,
@@ -58,7 +58,7 @@ internal sealed class ColorPanel : UserControl
 
         _hex = new TextBox
         {
-            FontSize = 12,
+            FontSize = 13,
             Margin = new Thickness(0, 6, 0, 0),
             PlaceholderText = "#RRGGBB",
             HorizontalAlignment = HorizontalAlignment.Stretch,

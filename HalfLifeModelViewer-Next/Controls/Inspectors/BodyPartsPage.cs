@@ -34,7 +34,7 @@ internal sealed class BodyPartsPage : InspectorPageBase
 
         // Part
         AddSection("Part");
-        _parts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        _parts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = BodyFontSize };
         for (int i = 0; i < parts.Count; i++)
         {
             _parts.Items.Add($"{i}: {parts[i].Name}");
@@ -47,13 +47,13 @@ internal sealed class BodyPartsPage : InspectorPageBase
 
         // Submodel
         AddSection("Submodel");
-        _subParts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        _subParts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = BodyFontSize };
         foreach (var part in parts)
         {
             _subParts.Items.Add(part.Name);
         }
         _subParts.SelectedIndex = 0;
-        _subModels = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        _subModels = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = BodyFontSize };
         _subParts.SelectionChanged += (_, _) => FillSubModelCombo();
         _subModels.SelectionChanged += (_, _) =>
         {
@@ -73,11 +73,11 @@ internal sealed class BodyPartsPage : InspectorPageBase
         var families = Tab.Document.SkinFamilies;
         if (families.Count == 0)
         {
-            Root.Children.Add(new TextBlock { Text = "Model has no skin families", FontSize = 12, Opacity = 0.65 });
+            Root.Children.Add(new TextBlock { Text = "Model has no skin families", FontSize = BodyFontSize, Opacity = 0.65 });
         }
         else
         {
-            _skins = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+            _skins = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = BodyFontSize };
             for (int i = 0; i < families.Count; i++)
             {
                 _skins.Items.Add($"Skin #{i}");
@@ -190,7 +190,7 @@ internal sealed class BodyPartsPage : InspectorPageBase
         grid.Children.Add(new TextBlock
         {
             Text = label,
-            FontSize = 12,
+            FontSize = BodyFontSize,
             Opacity = 0.65,
             TextWrapping = TextWrapping.Wrap,
             LineHeight = 18,
@@ -199,7 +199,7 @@ internal sealed class BodyPartsPage : InspectorPageBase
         var valueText = new TextBlock
         {
             Text = value,
-            FontSize = 12,
+            FontSize = BodyFontSize,
             TextWrapping = TextWrapping.Wrap,
             LineHeight = 18,
             LineStackingStrategy = LineStackingStrategy.BlockLineHeight,

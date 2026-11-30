@@ -43,7 +43,7 @@
                     BorderThickness="0,0,0,1">
                     <TextBlock
                         x:Name="InspectorTitle"
-                        FontSize="13"
+                        FontSize="16"
                         FontWeight="SemiBold"
                         Text="Model Data" />
                 </Border>

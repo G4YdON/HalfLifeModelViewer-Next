@@ -44,7 +44,7 @@ internal sealed class ScenePage : InspectorPageBase
         Root.Children.Add(new TextBlock
         {
             Text = "Background Color",
-            FontSize = 12,
+            FontSize = BodyFontSize,
             Opacity = 0.65,
             Margin = new Thickness(0, 6, 0, 2),
         });
