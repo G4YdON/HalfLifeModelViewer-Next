@@ -127,6 +127,16 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         => new() { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
 
     protected Slider AddSlider(string label, double maximum, double value, Action<double> onChanged, double stepFrequency = 1)
+        => AddSliderInRange(label, 0, maximum, value, onChanged, stepFrequency);
+
+    /// <summary>带下限的滑块；视场角这类区间不从 0 开始的参数使用。</summary>
+    protected Slider AddSliderInRange(
+        string label,
+        double minimum,
+        double maximum,
+        double value,
+        Action<double> onChanged,
+        double stepFrequency = 1)
     {
         Root.Children.Add(new TextBlock
         {
@@ -138,7 +148,7 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         var slider = new Slider
         {
             Maximum = maximum,
-            Minimum = 0,
+            Minimum = minimum,
             StepFrequency = stepFrequency,
             Value = value,
             HorizontalAlignment = HorizontalAlignment.Stretch,

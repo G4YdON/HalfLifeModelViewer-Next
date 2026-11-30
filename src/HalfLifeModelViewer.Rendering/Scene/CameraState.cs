@@ -26,19 +26,42 @@ public enum ProjectionKind
 /// 相机状态。全程使用 GoldSrc 坐标系：X 向前、Y 向左、Z 向上，右手系；
 /// 视图与投影矩阵为右手系，深度范围仍是 D3D 的 0–1。
 /// 偏航角 0 对应 +X，按 GoldSrc 约定向 +Y 增大；俯仰角为正表示相机在轨道中心上方。
+/// 轨道相机由中心、距离与角度决定位置；自由与第一人称相机直接使用 <see cref="Position"/>，
+/// 角度只决定视线方向。
 /// </summary>
 public readonly record struct CameraState
 {
-    private const float MinPitch = -89f * (MathF.PI / 180f);
-    private const float MaxPitch = 89f * (MathF.PI / 180f);
+    /// <summary>角度与弧度换算。</summary>
+    public const float DegreesToRadians = MathF.PI / 180f;
 
-    private static readonly Vector3 DefaultOrbitCenter = Vector3.Zero;
+    /// <summary>弧度与角度换算。</summary>
+    public const float RadiansToDegrees = 180f / MathF.PI;
+
+    /// <summary>俯仰限制，避免产生退化视图。</summary>
+    public const float MinimumPitchDegrees = -89f;
+
+    public const float MaximumPitchDegrees = 89f;
+
+    /// <summary>垂直视场角范围。</summary>
+    public const float MinimumFieldOfViewDegrees = 10f;
+
+    public const float MaximumFieldOfViewDegrees = 150f;
+
+    /// <summary>轨道距离范围，自由相机用它换算平移与缩放步长。</summary>
+    public const float MinimumDistance = 8f;
+
+    public const float MaximumDistance = 8192f;
+
+    private const float DefaultFieldOfViewDegrees = 60f;
+
+    private static readonly float MinPitch = MinimumPitchDegrees * DegreesToRadians;
+    private static readonly float MaxPitch = MaximumPitchDegrees * DegreesToRadians;
 
     public CameraKind Kind { get; init; }
 
     public ProjectionKind Projection { get; init; }
 
-    /// <summary>轨道中心。</summary>
+    /// <summary>轨道中心；自由与第一人称相机的平移也以它作为参考。</summary>
     public Vector3 OrbitCenter { get; init; }
 
     /// <summary>相机到轨道中心的距离，同时作为正交投影的参考尺寸。</summary>
@@ -64,16 +87,30 @@ public readonly record struct CameraState
     {
         Kind = CameraKind.Orbit,
         Projection = ProjectionKind.Perspective,
-        OrbitCenter = DefaultOrbitCenter,
+        OrbitCenter = Vector3.Zero,
         // GoldSrc 单位下玩家模型高约 72，默认距离取 160 可完整框住模型。
         Distance = 160f,
-        Yaw = 35f * (MathF.PI / 180f),
-        Pitch = 20f * (MathF.PI / 180f),
+        Yaw = 35f * DegreesToRadians,
+        Pitch = 20f * DegreesToRadians,
         Position = new Vector3(-160f, 0f, 0f),
-        FieldOfView = 60f * (MathF.PI / 180f),
+        FieldOfView = DefaultFieldOfViewDegrees * DegreesToRadians,
         NearPlane = 1f,
         FarPlane = 16384f,
     };
+
+    /// <summary>把视场角截断到允许范围；非有限值回退默认 60 度。</summary>
+    public static float ClampFieldOfView(float radians)
+    {
+        if (!float.IsFinite(radians))
+        {
+            return DefaultFieldOfViewDegrees * DegreesToRadians;
+        }
+
+        return Math.Clamp(
+            radians,
+            MinimumFieldOfViewDegrees * DegreesToRadians,
+            MaximumFieldOfViewDegrees * DegreesToRadians);
+    }
 
     /// <summary>眼睛位置：轨道相机由角度与距离推导，其余相机直接使用 <see cref="Position"/>。</summary>
     public Vector3 GetEyePosition()
@@ -96,7 +133,8 @@ public readonly record struct CameraState
     {
         if (Kind == CameraKind.Orbit)
         {
-            return Vector3.Normalize(OrbitCenter - GetEyePosition());
+            var toCenter = OrbitCenter - GetEyePosition();
+            return toCenter.LengthSquared() > 1e-8f ? Vector3.Normalize(toCenter) : Vector3.UnitX;
         }
 
         var horizontal = MathF.Cos(Pitch);
@@ -106,10 +144,27 @@ public readonly record struct CameraState
             MathF.Sin(Pitch));
     }
 
+    /// <summary>相机右向量；视线接近竖直时回退到 +Y，避免退化。</summary>
+    public Vector3 GetRight()
+    {
+        var right = Vector3.Cross(GetForward(), Vector3.UnitZ);
+        return right.LengthSquared() > 1e-8f ? Vector3.Normalize(right) : Vector3.UnitY;
+    }
+
+    /// <summary>相机上向量。</summary>
+    public Vector3 GetUp() => Vector3.Normalize(Vector3.Cross(GetRight(), GetForward()));
+
     public Matrix4x4 CreateViewMatrix()
     {
         var eye = GetEyePosition();
-        var target = Kind == CameraKind.Orbit ? OrbitCenter : eye + GetForward();
+        var forward = GetForward();
+        // 目标与眼睛重合时 CreateLookAt 会退化，先沿视线推开一点。
+        var target = Kind == CameraKind.Orbit ? OrbitCenter : eye + forward;
+        if ((target - eye).LengthSquared() < 1e-8f)
+        {
+            target = eye + forward;
+        }
+
         return Matrix4x4.CreateLookAt(eye, target, Vector3.UnitZ);
     }
 
@@ -126,19 +181,73 @@ public readonly record struct CameraState
             return Matrix4x4.CreateOrthographic(height * aspect, height, NearPlane, FarPlane);
         }
 
-        var fov = float.IsFinite(FieldOfView) && FieldOfView > 0f ? FieldOfView : 60f * (MathF.PI / 180f);
-        return Matrix4x4.CreatePerspectiveFieldOfView(fov, aspect, NearPlane, FarPlane);
+        return Matrix4x4.CreatePerspectiveFieldOfView(
+            ClampFieldOfView(FieldOfView), aspect, NearPlane, FarPlane);
     }
 
-    /// <summary>轨道相机旋转，俯仰限制在 ±89 度以内以避免产生退化视图。</summary>
-    public CameraState Orbit(float deltaYaw, float deltaPitch)
+    /// <summary>
+    /// 切换相机类型，保持当前画面：位置与视线方向不变。
+    /// 轨道相机与另外两种的偏航含义相反（轨道相机站在 <see cref="OrbitCenter"/> 加上角度向量的位置，
+    /// 视线朝中心），所以跨越轨道相机时偏航加 180 度、俯仰取反。
+    /// 切到轨道相机时把轨道中心放在前方 <see cref="Distance"/> 处。
+    /// </summary>
+    public CameraState SetKind(CameraKind kind)
+    {
+        if (kind == Kind)
+        {
+            return this;
+        }
+
+        bool crossesOrbit = Kind == CameraKind.Orbit || kind == CameraKind.Orbit;
+        float yaw = crossesOrbit ? NormalizeAngle(Yaw + MathF.PI) : Yaw;
+        float pitch = crossesOrbit ? -Pitch : Pitch;
+
+        if (kind == CameraKind.Orbit)
+        {
+            var eye = GetEyePosition();
+            var distance = float.IsFinite(Distance)
+                ? Math.Clamp(Distance, MinimumDistance, MaximumDistance)
+                : MinimumDistance;
+            return this with
+            {
+                Kind = kind,
+                OrbitCenter = eye + (GetForward() * distance),
+                Distance = distance,
+                Yaw = yaw,
+                Pitch = pitch,
+            };
+        }
+
+        // 轨道 → 自由/第一人称：位置取当前眼睛位置；自由 ↔ 第一人称只换类型。
+        return this with
+        {
+            Kind = kind,
+            Position = Kind == CameraKind.Orbit ? GetEyePosition() : Position,
+            Yaw = yaw,
+            Pitch = pitch,
+        };
+    }
+
+    /// <summary>旋转视角，俯仰限制在 ±89 度以内。</summary>
+    public CameraState Look(float deltaYaw, float deltaPitch)
         => this with
         {
             Yaw = NormalizeAngle(Yaw + deltaYaw),
             Pitch = Math.Clamp(Pitch + deltaPitch, MinPitch, MaxPitch),
         };
 
-    /// <summary>按倍率缩放距离；倍率大于 1 时拉远。</summary>
+    /// <summary>直接设定偏航与俯仰（弧度），用于对齐模型朝向。</summary>
+    public CameraState LookTo(float yaw, float pitch)
+        => this with
+        {
+            Yaw = NormalizeAngle(float.IsFinite(yaw) ? yaw : 0f),
+            Pitch = Math.Clamp(float.IsFinite(pitch) ? pitch : 0f, MinPitch, MaxPitch),
+        };
+
+    /// <summary>
+    /// 滚轮缩放。轨道相机与正交投影按倍率改变距离；透视下的自由相机沿视线前后移动，
+    /// 因为透视没有“距离”可缩放。
+    /// </summary>
     public CameraState Zoom(float factor)
     {
         if (!float.IsFinite(factor) || factor <= 0f)
@@ -146,21 +255,50 @@ public readonly record struct CameraState
             return this;
         }
 
-        return this with { Distance = Math.Clamp(Distance * factor, 8f, 8192f) };
+        if (Kind == CameraKind.Orbit || Projection == ProjectionKind.Orthographic)
+        {
+            return this with
+            {
+                Distance = Math.Clamp(Distance * factor, MinimumDistance, MaximumDistance),
+            };
+        }
+
+        // 自由相机：factor > 1 时后退，< 1 时前进；步长与轨道距离同量级。
+        var step = Distance * (1f - factor);
+        return this with { Position = Position + (GetForward() * step) };
     }
 
-    /// <summary>沿相机右向量与上向量平移轨道中心。</summary>
+    /// <summary>沿相机右向量与上向量平移；轨道相机移动中心，自由相机移动位置。</summary>
     public CameraState Pan(float deltaRight, float deltaUp)
+        => Move((GetRight() * deltaRight) + (GetUp() * deltaUp));
+
+    /// <summary>按世界坐标偏移移动相机；轨道相机移动中心，自由相机移动位置。</summary>
+    public CameraState Move(Vector3 delta)
     {
-        var forward = GetForward();
-        var right = Vector3.Normalize(Vector3.Cross(forward, Vector3.UnitZ));
-        var up = Vector3.Normalize(Vector3.Cross(right, forward));
-        return this with { OrbitCenter = OrbitCenter + (right * deltaRight) + (up * deltaUp) };
+        if (!float.IsFinite(delta.X) || !float.IsFinite(delta.Y) || !float.IsFinite(delta.Z))
+        {
+            return this;
+        }
+
+        return Kind == CameraKind.Orbit
+            ? this with { OrbitCenter = OrbitCenter + delta }
+            : this with { Position = Position + delta };
     }
+
+    /// <summary>把相机放到指定世界坐标，保持当前朝向。</summary>
+    public CameraState MoveTo(Vector3 position)
+        => float.IsFinite(position.X) && float.IsFinite(position.Y) && float.IsFinite(position.Z)
+            ? Move(position - GetEyePosition())
+            : this;
 
     private static float NormalizeAngle(float radians)
     {
         const float twoPi = MathF.PI * 2f;
+        if (!float.IsFinite(radians))
+        {
+            return 0f;
+        }
+
         radians %= twoPi;
         return radians < 0f ? radians + twoPi : radians;
     }

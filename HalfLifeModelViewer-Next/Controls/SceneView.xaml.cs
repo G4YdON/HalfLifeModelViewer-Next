@@ -341,11 +341,117 @@ public sealed partial class SceneView : UserControl
     /// <summary>把相机恢复到默认轨道视角。</summary>
     public void ResetCamera() => _camera = _defaultCamera;
 
+    /// <summary>直接写入相机状态；供信息页回填预设或测试使用。</summary>
+    public void SetCamera(CameraState camera) => _camera = camera;
+
+    /// <summary>切换相机类型：轨道 / 自由 / 第一人称。切换时保持当前位置与视线方向。</summary>
+    public void SetCameraKind(CameraKind kind) => _camera = _camera.SetKind(kind);
+
+    /// <summary>切换透视 / 正交投影。</summary>
+    public void SetProjection(ProjectionKind projection)
+        => _camera = _camera with { Projection = projection };
+
+    /// <summary>设置垂直视场角（度），超出范围时截断到 10–150 度。</summary>
+    public void SetFieldOfViewDegrees(double degrees)
+        => _camera = _camera with
+        {
+            FieldOfView = CameraState.ClampFieldOfView((float)(degrees * CameraState.DegreesToRadians)),
+        };
+
+    /// <summary>
+    /// 把相机切到第一人称并放到模型的视点，朝向模型正前方（+X）。位置随序列包围盒的
+    /// 离地偏移一起移动，与渲染出的模型保持一致。
+    /// </summary>
+    public void SetCameraToEyePosition()
+    {
+        if (_document is null)
+        {
+            return;
+        }
+
+        _camera = _camera
+            .SetKind(CameraKind.FirstPerson)
+            .MoveTo(GetFirstPersonEye())
+            .LookTo(0f, 0f);
+    }
+
+    /// <summary>
+    /// 第一人称的观察点。位置优先用文件头视点，但多数 GoldSrc 模型把它写成 (0,0,0)，
+    /// 此时退回头部骨骼的位置，再退回静止姿态包围盒顶部。朝向固定为模型正前方（+X）：
+    /// GoldSrc 骨骼的局部轴不一定是“前方”（玩家模型的 Head 骨骼 X 轴朝上），不能拿来当视线。
+    /// </summary>
+    private Vector3 GetFirstPersonEye()
+    {
+        var document = _document!;
+        var offset = GetModelOffset();
+        var (min, max) = ComputeRestPoseBounds(document);
+
+        var eye = document.Header.EyePosition;
+        if (eye.LengthSquared() > 1f && IsInsideBounds(eye, min, max))
+        {
+            return eye + offset;
+        }
+
+        var restPose = new Matrix4x4[Math.Max(1, document.Bones.Count)];
+        BoneAnimator.Evaluate(document, new PoseInputs { SequenceIndex = -1 }, restPose);
+        for (int i = 0; i < document.Bones.Count; i++)
+        {
+            if (document.Bones[i].Name.Contains("head", StringComparison.OrdinalIgnoreCase))
+            {
+                return Vector3.Transform(Vector3.Zero, restPose[i]) + offset;
+            }
+        }
+
+        var center = (min + max) * 0.5f;
+        return new Vector3(center.X, center.Y, max.Z - ((max.Z - min.Z) * 0.1f)) + offset;
+    }
+
+    private static bool IsInsideBounds(Vector3 point, Vector3 min, Vector3 max)
+        => min.X <= max.X
+            && point.X >= min.X - 1f && point.X <= max.X + 1f
+            && point.Y >= min.Y - 1f && point.Y <= max.Y + 1f
+            && point.Z >= min.Z - 1f && point.Z <= max.Z + 1f;
+
+    /// <summary>
+    /// 模型当前的世界偏移：序列动画把模型原点放在身体中心，
+    /// 按序列包围盒把脚底抬回地面（与 <see cref="ApplyPose"/> 一致）。
+    /// </summary>
+    private Vector3 GetModelOffset()
+        => _document is not null
+            && _sequenceIndex >= 0
+            && _sequenceIndex < _document.Sequences.Count
+            ? new Vector3(0f, 0f, -_document.Sequences[_sequenceIndex].BoundsMin.Z)
+            : Vector3.Zero;
+
     /// <summary>
     /// 按模型静止姿态的顶点包围盒设置轨道中心与距离，使任意尺寸的模型都能完整入镜。
-    /// 顶点位置在骨骼局部空间，需先用静止姿态矩阵变换到模型空间，再转到 D3D。
     /// </summary>
     private void FrameCameraOnDocument(StudioModelDocument document)
+    {
+        var (min, max) = ComputeRestPoseBounds(document);
+        if (min.X > max.X)
+        {
+            _defaultCamera = CameraState.CreateDefault();
+            _camera = _defaultCamera;
+            return;
+        }
+
+        var center = (min + max) * 0.5f;
+        float radius = Vector3.Distance(min, max) * 0.5f;
+        float distance = Math.Clamp(
+            radius / MathF.Tan(CameraState.CreateDefault().FieldOfView * 0.5f) * 1.35f,
+            12f,
+            8192f);
+
+        _defaultCamera = CameraState.CreateDefault() with { OrbitCenter = center, Distance = distance };
+        _camera = _defaultCamera;
+    }
+
+    /// <summary>
+    /// 静止姿态下的顶点包围盒（模型空间）。顶点位置在骨骼局部空间，
+    /// 需先用静止姿态矩阵变换到模型空间。没有顶点时返回 min.X &gt; max.X。
+    /// </summary>
+    private static (Vector3 Min, Vector3 Max) ComputeRestPoseBounds(StudioModelDocument document)
     {
         var restPose = new Matrix4x4[Math.Max(1, document.Bones.Count)];
         BoneAnimator.Evaluate(document, new PoseInputs { SequenceIndex = -1 }, restPose);
@@ -370,22 +476,7 @@ public sealed partial class SceneView : UserControl
             }
         }
 
-        if (min.X > max.X)
-        {
-            _defaultCamera = CameraState.CreateDefault();
-            _camera = _defaultCamera;
-            return;
-        }
-
-        var center = (min + max) * 0.5f;
-        float radius = Vector3.Distance(min, max) * 0.5f;
-        float distance = Math.Clamp(
-            radius / MathF.Tan(CameraState.CreateDefault().FieldOfView * 0.5f) * 1.35f,
-            12f,
-            8192f);
-
-        _defaultCamera = CameraState.CreateDefault() with { OrbitCenter = center, Distance = distance };
-        _camera = _defaultCamera;
+        return (min, max);
     }
 
     /// <summary>把当前后缓冲存为 BMP；失败时抛出异常。</summary>
@@ -602,9 +693,7 @@ public sealed partial class SceneView : UserControl
 
         // 序列动画把模型原点放在身体中心，按序列包围盒把脚底抬回地面，
         // 与参考查看器 SetOrigin({0,0,-BBMin.z}) 一致。
-        var offset = _sequenceIndex >= 0 && _sequenceIndex < _document.Sequences.Count
-            ? new Vector3(0f, 0f, -_document.Sequences[_sequenceIndex].BoundsMin.Z)
-            : Vector3.Zero;
+        var offset = GetModelOffset();
         _modelRenderer.SetModelOffset(offset);
         _helpers?.SetModelOffset(offset);
 
@@ -884,9 +973,12 @@ public sealed partial class SceneView : UserControl
         if (_isPanning)
         {
             // 平移量与视口在该距离下的世界尺度一致：拖动一像素对应屏幕上相同位移。
-            float worldPerPixel = 2f * _camera.Distance
-                * MathF.Tan(_camera.FieldOfView * 0.5f)
-                / MathF.Max(1f, (float)Panel.ActualHeight);
+            // 正交投影没有透视缩放，改用正交视口高度换算。
+            float worldPerPixel = _camera.Projection == ProjectionKind.Orthographic
+                ? MathF.Max(1f, _camera.Distance * 0.6f) / MathF.Max(1f, (float)Panel.ActualHeight)
+                : 2f * _camera.Distance
+                    * MathF.Tan(_camera.FieldOfView * 0.5f)
+                    / MathF.Max(1f, (float)Panel.ActualHeight);
             _camera = _camera.Pan(
                 (float)-deltaX * worldPerPixel,
                 (float)deltaY * worldPerPixel);
@@ -894,9 +986,11 @@ public sealed partial class SceneView : UserControl
         }
 
         // 偏航角向 +Y 增大时相机向右移动，画面向左移动；取负后拖动方向与画面移动方向一致。
-        _camera = _camera.Orbit(
+        // 轨道相机的俯仰是“相机绕到中心上方”，自由/第一人称的俯仰是“抬头”，两者方向相反。
+        float pitchSign = _camera.Kind == CameraKind.Orbit ? 1f : -1f;
+        _camera = _camera.Look(
             (float)-deltaX * OrbitSpeedRadiansPerPixel,
-            (float)deltaY * OrbitSpeedRadiansPerPixel);
+            (float)deltaY * OrbitSpeedRadiansPerPixel * pitchSign);
     }
 
     private void OnPointerReleased(object sender, PointerRoutedEventArgs e)
