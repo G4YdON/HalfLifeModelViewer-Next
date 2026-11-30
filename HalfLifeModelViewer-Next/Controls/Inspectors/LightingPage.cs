@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Numerics;
 using HalfLifeModelViewer.Rendering;
 using HalfLifeModelViewer_Next.Services;
@@ -15,8 +14,6 @@ internal sealed class LightingPage : InspectorPageBase
 {
     private double _yawDegrees;
     private double _pitchDegrees;
-    private TextBlock? _yawReadout;
-    private TextBlock? _pitchReadout;
     private TextBlock? _directionReadout;
 
     public override void Refresh()
@@ -31,8 +28,6 @@ internal sealed class LightingPage : InspectorPageBase
         EnterUpdating();
         var settings = Scene.Settings;
         (_yawDegrees, _pitchDegrees) = LightAngles.ToAngles(settings.LightDirection);
-        _yawReadout = null;
-        _pitchReadout = null;
         _directionReadout = null;
 
         AddSection("Sky Light");
@@ -46,7 +41,6 @@ internal sealed class LightingPage : InspectorPageBase
                 _yawDegrees = value;
                 ApplyAngles();
             });
-        _yawReadout = AddReadout(Degrees(_yawDegrees));
 
         AddSliderInRange(
             "Vertical",
@@ -58,7 +52,6 @@ internal sealed class LightingPage : InspectorPageBase
                 _pitchDegrees = value;
                 ApplyAngles();
             });
-        _pitchReadout = AddReadout(Degrees(_pitchDegrees));
 
         AddColorPicker("Light Color", settings.LightColor);
         _directionReadout = AddRow("Direction", InspectorFormat.Vector(settings.LightDirection));
@@ -74,21 +67,11 @@ internal sealed class LightingPage : InspectorPageBase
         LeaveUpdating();
     }
 
-    /// <summary>两个滑条共用的写回：由当前角度重新求方向，并刷新只读读数。</summary>
+    /// <summary>两个滑条共用的写回：由当前角度重新求方向，并刷新只读的方向向量。</summary>
     private void ApplyAngles()
     {
         var direction = LightAngles.FromAngles(_yawDegrees, _pitchDegrees);
         Write(s => s with { LightDirection = direction });
-
-        if (_yawReadout is not null)
-        {
-            _yawReadout.Text = Degrees(_yawDegrees);
-        }
-
-        if (_pitchReadout is not null)
-        {
-            _pitchReadout.Text = Degrees(_pitchDegrees);
-        }
 
         if (_directionReadout is not null)
         {
@@ -128,23 +111,6 @@ internal sealed class LightingPage : InspectorPageBase
         };
         Root.Children.Add(picker);
     }
-
-    /// <summary>滑条下方的角度读数。</summary>
-    private TextBlock AddReadout(string text)
-    {
-        var block = new TextBlock
-        {
-            Text = text,
-            FontSize = 12,
-            Opacity = 0.65,
-            Margin = new Thickness(0, 0, 0, 4),
-        };
-        Root.Children.Add(block);
-        return block;
-    }
-
-    private static string Degrees(double degrees)
-        => degrees.ToString("0.0", CultureInfo.InvariantCulture) + "°";
 
     private void Write(Func<RenderSettings, RenderSettings> update)
     {
