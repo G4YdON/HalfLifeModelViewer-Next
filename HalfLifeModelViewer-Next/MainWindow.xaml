@@ -24,6 +24,7 @@
                 Key="W"
                 Invoked="OnCloseTabAccelerator"
                 Modifiers="Control" />
+            <KeyboardAccelerator Key="S" Invoked="OnSaveAccelerator" Modifiers="Control" />
             <KeyboardAccelerator Key="Space" Invoked="OnPlayPauseAccelerator" />
             <KeyboardAccelerator Key="F10" Invoked="OnScreenshotAccelerator" />
             <KeyboardAccelerator Key="Z" Invoked="OnUndoAccelerator" Modifiers="Control" />
@@ -98,6 +99,19 @@
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE8E5;" />
                         <TextBlock VerticalAlignment="Center" FontSize="12" Text="Open" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="SaveButton"
+                    Padding="10,5"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    IsEnabled="False"
+                    Click="OnSaveClick"
+                    ToolTipService.ToolTip="Save Model (Ctrl+S)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE74E;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Save" />
                     </StackPanel>
                 </Button>
                 <Button

@@ -90,6 +90,6 @@ internal readonly struct MdlBuffer
 
     public string ReadName(int offset, int maxBytes, string what)
     {
-        return NameDecoder.Decode(Slice(offset, maxBytes, what));
+        return NameCodec.Decode(Slice(offset, maxBytes, what));
     }
 }

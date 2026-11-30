@@ -37,8 +37,8 @@ public sealed class DocumentTab
     public int DiagnosticCount => Diagnostics.Count(d => d.Severity >= DiagnosticSeverity.Warning);
 
     /// <summary>
-    /// 本次会话内是否执行过编辑。工具不写回 .mdl，因此没有“保存后清除”的状态；
-    /// 全部撤销后仍为 true。
+    /// 是否有未保存的修改：编辑后置位，保存成功后由 <c>StudioModelWriter</c> 清除；
+    /// 全部撤销后仍为 true（不跟踪“与磁盘一致”的精确状态）。
     /// </summary>
     public bool IsModified => Document.IsModified;
 }

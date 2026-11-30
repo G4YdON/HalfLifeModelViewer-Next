@@ -92,7 +92,7 @@ public static class StudioModelLoader
                 $"File length {buffer.Length} is less than header length {HeaderSize} ({buffer.SourcePath}).");
         }
 
-        string id = NameDecoder.Decode(buffer.Slice(0, 4, "File ID"));
+        string id = NameCodec.Decode(buffer.Slice(0, 4, "File ID"));
         if (!string.Equals(id, "IDST", StringComparison.Ordinal))
         {
             string hint = string.Equals(id, "IDSQ", StringComparison.Ordinal)
@@ -307,10 +307,6 @@ public static class StudioModelLoader
 
         mainBuffer.EnsureArray(header.SequenceGroupIndex, header.NumSequenceGroups, SequenceGroupSize, "Sequence group");
 
-        string directory = Path.GetDirectoryName(fullPath) ?? ".";
-        string stem = Path.GetFileNameWithoutExtension(fullPath);
-        string extension = Path.GetExtension(fullPath);
-
         for (int i = 0; i < header.NumSequenceGroups; i++)
         {
             int offset = header.SequenceGroupIndex + i * SequenceGroupSize;
@@ -330,8 +326,8 @@ public static class StudioModelLoader
                 continue;
             }
 
-            string fileName = stem + i.ToString("D2", CultureInfo.InvariantCulture) + extension;
-            string? groupPath = FindResource(directory, fileName);
+            string fileName = ModelFiles.SidecarName(fullPath, i.ToString("D2", CultureInfo.InvariantCulture));
+            string? groupPath = ModelFiles.FindSibling(fullPath, fileName);
 
             if (groupPath is null)
             {
@@ -377,7 +373,7 @@ public static class StudioModelLoader
             }
 
             var buffer = new MdlBuffer(data, path);
-            string id = NameDecoder.Decode(buffer.Slice(0, 4, "Sequence group ID"));
+            string id = NameCodec.Decode(buffer.Slice(0, 4, "Sequence group ID"));
 
             if (!string.Equals(id, "IDSQ", StringComparison.Ordinal)
                 && !string.Equals(id, "IDST", StringComparison.Ordinal))
@@ -602,9 +598,8 @@ public static class StudioModelLoader
 
         if (header.NumTextures > 0 && header.TextureIndex == 0)
         {
-            string directory = Path.GetDirectoryName(fullPath) ?? ".";
-            string fileName = Path.GetFileNameWithoutExtension(fullPath) + "T" + Path.GetExtension(fullPath);
-            string? texturePath = FindResource(directory, fileName);
+            string fileName = ModelFiles.SidecarName(fullPath, "T");
+            string? texturePath = ModelFiles.FindSibling(fullPath, fileName);
 
             if (texturePath is null)
             {
@@ -1000,41 +995,5 @@ public static class StudioModelLoader
         }
 
         return transitions;
-    }
-
-    /// <summary>在模型所在目录按文件名查找，大小写不敏感，不递归子目录。</summary>
-    private static string? FindResource(string directory, string fileName)
-    {
-        string directPath = Path.Combine(directory, fileName);
-        if (File.Exists(directPath))
-        {
-            return directPath;
-        }
-
-        if (!Directory.Exists(directory))
-        {
-            return null;
-        }
-
-        try
-        {
-            foreach (string candidate in Directory.EnumerateFiles(directory))
-            {
-                if (string.Equals(Path.GetFileName(candidate), fileName, StringComparison.OrdinalIgnoreCase))
-                {
-                    return candidate;
-                }
-            }
-        }
-        catch (IOException)
-        {
-            return null;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return null;
-        }
-
-        return null;
     }
 }

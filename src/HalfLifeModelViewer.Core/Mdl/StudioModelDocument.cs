@@ -62,6 +62,9 @@ public sealed class StudioModelDocument
 
     public bool IsModified { get; internal set; }
 
+    /// <summary>保存成功后清除修改标记；撤销栈不变，之后的编辑会再次置位。</summary>
+    internal void MarkSaved() => IsModified = false;
+
     public event EventHandler<ModelChangedEventArgs>? Changed;
 
     internal void RaiseChanged(ModelChangeKind kind)

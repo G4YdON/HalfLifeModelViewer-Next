@@ -31,6 +31,9 @@ public sealed partial class MainWindow : Window
 
     private TabViewItem? _settingsTab;
 
+    /// <summary>临时状态提示的保留截止时间；期间不让统计信息覆盖状态栏。</summary>
+    private DateTime _statusHoldUntil;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -319,9 +322,22 @@ public sealed partial class MainWindow : Window
 
     private void OnStatisticsUpdated(object? sender, SceneStatistics statistics)
     {
+        // 保存结果这类提示需要停留几秒，期间让统计信息让位。
+        if (DateTime.UtcNow < _statusHoldUntil)
+        {
+            return;
+        }
+
         StatusText.Text = $"{statistics.SequenceName} · frame {statistics.Frame:F1}/"
             + $"{Math.Max(0, statistics.FrameCount - 1)} · {statistics.TriangleCount} triangles · "
             + $"Distance {statistics.CameraDistance:F0} · {statistics.FramesPerSecond:F0} FPS";
+    }
+
+    /// <summary>显示一条需要停留片刻的状态提示，避免被每秒两次的统计信息立刻覆盖。</summary>
+    private void ShowStatus(string message, int holdMilliseconds = 4000)
+    {
+        StatusText.Text = message;
+        _statusHoldUntil = DateTime.UtcNow.AddMilliseconds(holdMilliseconds);
     }
 
     private async Task OpenViaPickerAsync()
@@ -421,19 +437,30 @@ public sealed partial class MainWindow : Window
         }
 
         UpdateUndoRedoButtons();
+        UpdateSaveButton();
     }
 
-    /// <summary>撤销栈变化后：已修改的标签在标题后加“*”，并刷新撤销/重做按钮状态。</summary>
+    /// <summary>撤销栈变化后：已修改的标签在标题后加“*”，并刷新撤销/重做与保存按钮状态。</summary>
     private void OnViewUndoChanged(object? sender, EventArgs e)
     {
-        if (Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(item => ReferenceEquals(item.Content, sender))
-            is { } item
-            && sender is DocumentView { Tab: { } tab })
+        if (sender is DocumentView { Tab: { } tab })
         {
-            item.Header = tab.IsModified ? $"{tab.Title} *" : tab.Title;
+            UpdateTabHeader(tab);
         }
 
         UpdateUndoRedoButtons();
+        UpdateSaveButton();
+    }
+
+    /// <summary>按文档的修改标记刷新标签标题后的“*”。</summary>
+    private void UpdateTabHeader(DocumentTab tab)
+    {
+        TabViewItem? item = Tabs.TabItems.OfType<TabViewItem>()
+            .FirstOrDefault(candidate => candidate.Content is DocumentView view && ReferenceEquals(view.Tab, tab));
+        if (item is not null)
+        {
+            item.Header = tab.IsModified ? $"{tab.Title} *" : tab.Title;
+        }
     }
 
     private void UpdateUndoRedoButtons()
@@ -441,6 +468,52 @@ public sealed partial class MainWindow : Window
         UndoStack? undo = ActiveView?.Tab?.Undo;
         UndoButton.IsEnabled = undo?.CanUndo == true;
         RedoButton.IsEnabled = undo?.CanRedo == true;
+    }
+
+    /// <summary>只有当前标签有未保存的修改时才能保存；切换标签、编辑与保存后都要刷新。</summary>
+    private void UpdateSaveButton()
+        => SaveButton.IsEnabled = ActiveView?.Tab?.IsModified == true;
+
+    private void OnSaveClick(object sender, RoutedEventArgs e) => SaveActiveModel();
+
+    private void OnSaveAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        SaveActiveModel();
+    }
+
+    /// <summary>
+    /// 把当前标签的修改写回源文件。写的是固定长度字段，其余字节保持原样（见 <see cref="StudioModelWriter"/>）；
+    /// 成功后清掉标题里的“*”，失败时把原因显示在状态栏，文件保持原状。
+    /// </summary>
+    private void SaveActiveModel()
+    {
+        if (ActiveView?.Tab is not { } tab)
+        {
+            ShowStatus("No model to save.");
+            return;
+        }
+
+        if (!tab.IsModified)
+        {
+            ShowStatus("No changes to save.");
+            return;
+        }
+
+        try
+        {
+            IReadOnlyList<string> written = StudioModelWriter.Save(tab.Document);
+            ShowStatus(written.Count == 0
+                ? "Nothing to write: the model has no editable fields."
+                : $"Saved {string.Join(", ", written.Select(Path.GetFileName))}");
+            UpdateTabHeader(tab);
+            UpdateSaveButton();
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("SaveModel", ex);
+            ShowStatus($"Failed to save {Path.GetFileName(tab.SourcePath)}: {ex.Message}", holdMilliseconds: 8000);
+        }
     }
 
     private void OnUndoClick(object sender, RoutedEventArgs e) => ActiveView?.Tab?.Undo.Undo();
@@ -584,7 +657,8 @@ public sealed partial class MainWindow : Window
         {
             XamlRoot = Root.XamlRoot,
             Title = "HalfLifeModelViewer-Next",
-            Content = "GoldSrc StudioModel (IDST v10) viewer.\nRead-only tool: does not write back to .mdl files.",
+            Content = "GoldSrc StudioModel (IDST v10) viewer and editor.\n"
+                + "Texture names and flags can be edited; Save (Ctrl+S) writes them back to the .mdl file.",
             CloseButtonText = "Close",
         };
 

@@ -6,4 +6,9 @@
     <AssemblyName>HalfLifeModelViewer.Core</AssemblyName>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- 测试要直接验证内部的名称编解码与字节视图。 -->
+    <InternalsVisibleTo Include="HalfLifeModelViewer.Core.Tests" />
+  </ItemGroup>
+
 </Project>

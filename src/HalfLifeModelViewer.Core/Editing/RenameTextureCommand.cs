@@ -23,13 +23,22 @@ public sealed class RenameTextureCommand(int textureIndex, string name) : IModel
 
     public void Undo(StudioModelDocument document) => Get(document).Name = _oldName;
 
-    /// <summary>名称是否合法：非空、无首尾空白、长度不超过字段、不与其他纹理重名。</summary>
+    /// <summary>
+    /// 名称是否合法：非空、无首尾空白、长度不超过字段、能用 Windows-1252 写进名称字段、
+    /// 不与其他纹理重名。
+    /// </summary>
     public static bool IsValidName(StudioModelDocument document, int textureIndex, string name)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(name);
 
         if (name.Length is 0 or > MaxNameBytes || name != name.Trim())
+        {
+            return false;
+        }
+
+        // 保存时按 Windows-1252 写回，不能表示的字符会让保存失败，这里提前拒绝。
+        if (!NameCodec.TryEncode(name, MaxNameBytes, out _))
         {
             return false;
         }
