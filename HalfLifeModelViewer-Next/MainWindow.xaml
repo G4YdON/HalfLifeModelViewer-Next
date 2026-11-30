@@ -32,12 +32,59 @@
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <!--
+            自定义标题栏：拖动区域就是这一行，系统仍绘制右上角的三个窗口按钮。
+            右侧留出标题栏按钮宽度（运行时按 AppWindow.TitleBar.RightInset 设置），
+            深色模式按钮因此紧贴最小化按钮左侧。
+        -->
+        <Grid
+            x:Name="AppTitleBar"
+            Grid.Row="0"
+            Height="40"
+            Padding="12,0,0,0"
+            Background="Transparent">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <FontIcon
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                FontSize="15"
+                Glyph="&#xE7B3;" />
+            <TextBlock
+                Grid.Column="1"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                FontSize="12"
+                Text="HalfLifeModelViewer-Next" />
+
+            <Button
+                x:Name="ThemeButton"
+                Grid.Column="3"
+                Width="46"
+                Height="32"
+                Padding="0"
+                VerticalAlignment="Center"
+                AutomationProperties.Name="Toggle dark mode"
+                Background="Transparent"
+                BorderThickness="0"
+                Click="OnThemeToggleClick"
+                ToolTipService.ToolTip="Toggle dark mode">
+                <FontIcon x:Name="ThemeIcon" FontSize="14" Glyph="&#xE708;" />
+            </Button>
+        </Grid>
+
         <!-- 命令按钮左对齐。原菜单栏已移除，"Settings"与"About"位于侧边栏底部。 -->
-        <Grid Grid.Row="0" Padding="6,0,6,0">
+        <Grid Grid.Row="1" Padding="6,0,6,0">
             <StackPanel
                 Orientation="Horizontal"
                 Spacing="2"
@@ -95,7 +142,7 @@
 
         <NavigationView
             x:Name="Sections"
-            Grid.Row="1"
+            Grid.Row="2"
             PaneDisplayMode="Left"
             IsPaneOpen="True"
             IsPaneToggleButtonVisible="True"
@@ -200,7 +247,8 @@
             </NavigationView>
 
         <Border
-            Grid.Row="2"
+            x:Name="StatusBar"
+            Grid.Row="3"
             Padding="12,6"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
@@ -214,7 +262,8 @@
                 <TextBlock
                     x:Name="StatusText"
                     VerticalAlignment="Center"
-                    FontSize="12"
+                    FontSize="13"
+                    Foreground="Black"
                     Text="Ready"
                     TextTrimming="CharacterEllipsis"
                     TextWrapping="NoWrap" />
@@ -225,8 +274,8 @@
                     Grid.Column="1"
                     MaxWidth="700"
                     VerticalAlignment="Center"
-                    FontSize="12"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    FontSize="13"
+                    Foreground="Black"
                     TextAlignment="Right"
                     TextTrimming="CharacterEllipsis"
                     TextWrapping="NoWrap"

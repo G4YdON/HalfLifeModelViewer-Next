@@ -7,6 +7,7 @@ using HalfLifeModelViewer_Next.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.Storage.Pickers;
@@ -29,6 +30,8 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
 
+        ConfigureTitleBar();
+
         // 显式选中默认页，避免 NavigationView 在绑定前选中第一个可用项。
         Sections.SelectedItem = ModelDataSection;
 
@@ -50,6 +53,85 @@ public sealed partial class MainWindow : Window
     }
 
     private DocumentView? ActiveView => (Tabs.SelectedItem as TabViewItem)?.Content as DocumentView;
+
+    /// <summary>
+    /// 自定义标题栏：<see cref="AppTitleBar"/> 整行作为拖动区域，右上角的最小化/最大化/关闭
+    /// 仍由系统绘制，尺寸与悬停效果与资源管理器一致。
+    /// 右侧留出系统按钮占用的宽度，深色模式按钮因此紧贴最小化按钮左侧。
+    /// </summary>
+    private void ConfigureTitleBar()
+    {
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        UpdateTitleBarPadding();
+        ApplyThemeColors(Root.ActualTheme == ElementTheme.Dark);
+
+        // 系统主题变化（未手动切换时）跟随更新标题栏按钮与状态栏文字颜色。
+        Root.ActualThemeChanged += (_, _) => ApplyThemeColors(Root.ActualTheme == ElementTheme.Dark);
+        // 跨显示器移动导致 DPI 变化时，系统按钮宽度会变，重新留出空间。
+        AppWindow.Changed += (_, args) =>
+        {
+            if (args.DidSizeChange)
+            {
+                UpdateTitleBarPadding();
+            }
+        };
+        // 布局完成后 XamlRoot 才可用，此时才能换算 DPI。
+        Root.Loaded += (_, _) => UpdateTitleBarPadding();
+    }
+
+    /// <summary>
+    /// 按系统标题栏按钮的宽度设置标题栏右侧内边距。
+    /// <c>RightInset</c> 是物理像素，XAML 的内边距用 DIP，需要按光栅化比例换算。
+    /// </summary>
+    private void UpdateTitleBarPadding()
+    {
+        double scale = Root.XamlRoot?.RasterizationScale ?? 1.0;
+        if (!(scale > 0))
+        {
+            scale = 1.0;
+        }
+
+        double right = AppWindow.TitleBar.RightInset / scale;
+        AppTitleBar.Padding = new Thickness(12, 0, Math.Max(0, right), 0);
+    }
+
+    /// <summary>深色模式按钮：在浅色与深色之间切换本窗口的主题。</summary>
+    private void OnThemeToggleClick(object sender, RoutedEventArgs e)
+    {
+        bool dark = Root.ActualTheme != ElementTheme.Dark;
+        Root.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
+        ApplyThemeColors(dark);
+    }
+
+    /// <summary>
+    /// 窗口按钮由系统绘制，颜色不随 <see cref="FrameworkElement.RequestedTheme"/> 变化，需要显式设置；
+    /// 状态栏文字在浅色下用黑色、深色下用白色，保证两种主题下都清晰。
+    /// </summary>
+    private void ApplyThemeColors(bool dark)
+    {
+        ThemeIcon.Glyph = dark ? "\uE706" : "\uE708";
+
+        var foreground = dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+        var muted = dark ? Windows.UI.Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF) : Windows.UI.Color.FromArgb(0x99, 0, 0, 0);
+
+        var titleBar = AppWindow.TitleBar;
+        titleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
+        titleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
+        titleBar.ButtonForegroundColor = foreground;
+        titleBar.ButtonInactiveForegroundColor = muted;
+        titleBar.ButtonHoverForegroundColor = foreground;
+        titleBar.ButtonHoverBackgroundColor = dark
+            ? Windows.UI.Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF)
+            : Windows.UI.Color.FromArgb(0x1F, 0, 0, 0);
+        titleBar.ButtonPressedForegroundColor = foreground;
+        titleBar.ButtonPressedBackgroundColor = dark
+            ? Windows.UI.Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF)
+            : Windows.UI.Color.FromArgb(0x10, 0, 0, 0);
+
+        StatusText.Foreground = new SolidColorBrush(foreground);
+        FilePathText.Foreground = new SolidColorBrush(foreground);
+    }
 
     /// <summary>顶部栏显示当前活动标签的模型完整路径；无模型时清空。</summary>
     private void UpdateFilePath()
