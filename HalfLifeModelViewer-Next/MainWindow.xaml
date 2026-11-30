@@ -124,6 +124,9 @@
 
                     <NavigationViewItemSeparator />
                     <NavigationViewItemHeader Content="Model" />
+                    <NavigationViewItem x:Name="ModelDataSection" Content="Model Data" Tag="ModelData" IsSelected="True" ToolTipService.ToolTip="Model Data">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
                     <NavigationViewItem Content="Sequences" Tag="Sequences" ToolTipService.ToolTip="Sequences">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
@@ -132,9 +135,6 @@
                     </NavigationViewItem>
                     <NavigationViewItem Content="Textures" Tag="Textures" ToolTipService.ToolTip="Textures">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE7AA;" /></NavigationViewItem.Icon>
-                    </NavigationViewItem>
-                    <NavigationViewItem x:Name="ModelDataSection" Content="Model Data" Tag="ModelData" IsSelected="True" ToolTipService.ToolTip="Model Data">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />

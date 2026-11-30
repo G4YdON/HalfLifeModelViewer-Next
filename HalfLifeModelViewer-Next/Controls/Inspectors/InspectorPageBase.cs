@@ -3,7 +3,6 @@ using HalfLifeModelViewer_Next.Models;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
@@ -173,16 +172,4 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
     }
 
     protected static void SetSettings(SceneView scene, RenderSettings settings) => scene.Settings = settings;
-
-    /// <summary>淡色文字画刷（App.xaml 按主题定义），与标签的 65% 不透明度效果一致。</summary>
-    protected Brush TextSecondaryBrush
-    {
-        get
-        {
-            // 主题字典要按当前主题取，直接用 Resources[key] 查不到。
-            string theme = ActualTheme.ToString();
-            var dictionary = (ResourceDictionary)Application.Current.Resources.ThemeDictionaries[theme];
-            return (Brush)dictionary["TextSecondaryBrush"];
-        }
-    }
 }

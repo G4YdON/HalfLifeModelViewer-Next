@@ -1,11 +1,8 @@
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer_Next.Models;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Documents;
-using Microsoft.UI.Xaml.Media;
 using Windows.System;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
@@ -94,13 +91,14 @@ internal sealed class TexturesPage : InspectorPageBase
         }
 
         AddNameEditor(texture);
-        AddSummary(
-            ("Dimensions", $"{texture.Width} × {texture.Height}"),
-            ("Source", texture.IsExternal ? "External T.mdl" : "Main File"),
-            ("Flags", InspectorFormat.TextureFlags(texture.Flags)),
-            ("Pixels", texture.Pixels.Length.ToString()),
-            ("Palette", $"{texture.Palette.Length} B"),
-            ("Skins", FormatSkinFamilies(texture.Index)));
+
+        // 每种信息独占一行，标签列与其它信息页对齐。
+        AddRow("Dimensions", $"{texture.Width} × {texture.Height}");
+        AddRow("Source", texture.IsExternal ? "External T.mdl" : "Main File");
+        AddRow("Flags", InspectorFormat.TextureFlags(texture.Flags));
+        AddRow("Pixels", texture.Pixels.Length.ToString());
+        AddRow("Palette", $"{texture.Palette.Length} B");
+        AddRow("Skins", FormatSkinFamilies(texture.Index));
 
         AddChecks(CreateTwoColumnGrid(3),
             ("Chrome", texture.Flags.HasFlag(StudioTextureFlags.Chrome), v => SetFlag(StudioTextureFlags.Chrome, v)),
@@ -139,34 +137,6 @@ internal sealed class TexturesPage : InspectorPageBase
             .Select(family => $"#{family.Index}");
         string text = string.Join(", ", indices);
         return text.Length == 0 ? "None" : text;
-    }
-
-    /// <summary>
-    /// 一段自动换行的“标签 值”文本，宽度够时一行放两组。
-    /// 标签淡色，并与值之间用不换行空格连接，避免标签落在行尾、值落到下一行。
-    /// </summary>
-    private TextBlock AddSummary(params (string Label, string Value)[] items)
-    {
-        Brush dim = TextSecondaryBrush;
-        var text = new TextBlock
-        {
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            LineHeight = 18,
-            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-        };
-        for (int i = 0; i < items.Length; i++)
-        {
-            if (i > 0)
-            {
-                text.Inlines.Add(new Run { Text = "   ", Foreground = dim });
-            }
-            text.Inlines.Add(new Run { Text = items[i].Label + "\u00A0", Foreground = dim });
-            text.Inlines.Add(new Run { Text = items[i].Value });
-        }
-
-        Root.Children.Add(text);
-        return text;
     }
 
     /// <summary>两列等宽的网格，行距、列距与页面一致。</summary>
