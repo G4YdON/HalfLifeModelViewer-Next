@@ -44,7 +44,7 @@ public static class InspectorPageInfo
         InspectorPage.Cameras => "\uE722",
         InspectorPage.Scene => "\uE74C",
         InspectorPage.ModelDisplay => "\uE7B3",
-        InspectorPage.Lighting => "\uE793",
+        InspectorPage.Lighting => "\uEA80",
         InspectorPage.Sequences => "\uE768",
         InspectorPage.BodyParts => "\uE81E",
         InspectorPage.Textures => "\uE7AA",
