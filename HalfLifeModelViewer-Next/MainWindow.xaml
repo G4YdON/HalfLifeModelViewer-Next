@@ -73,13 +73,13 @@
                 Width="46"
                 Height="32"
                 Padding="0"
-                VerticalAlignment="Center"
-                AutomationProperties.Name="Toggle dark mode"
+                VerticalAlignment="Top"
+                AutomationProperties.Name="Theme: Follow system"
                 Background="Transparent"
                 BorderThickness="0"
                 Click="OnThemeToggleClick"
-                ToolTipService.ToolTip="Toggle dark mode">
-                <FontIcon x:Name="ThemeIcon" FontSize="14" Glyph="&#xE708;" />
+                ToolTipService.ToolTip="Theme: Follow system">
+                <FontIcon x:Name="ThemeIcon" FontSize="14" Glyph="&#xE7F4;" />
             </Button>
         </Grid>
 
@@ -166,7 +166,7 @@
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B3;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem Content="Lighting" Tag="Lighting" ToolTipService.ToolTip="Lighting">
-                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE793;" /></NavigationViewItem.Icon>
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F4;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />

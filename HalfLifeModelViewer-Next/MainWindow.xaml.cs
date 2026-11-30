@@ -5,6 +5,7 @@ using HalfLifeModelViewer_Next.Controls;
 using HalfLifeModelViewer_Next.Models;
 using HalfLifeModelViewer_Next.Services;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -22,6 +23,16 @@ namespace HalfLifeModelViewer_Next;
 public sealed partial class MainWindow : Window
 {
     private const string SettingsTabTag = "settings";
+
+    /// <summary>标题栏主题按钮的三态；<see cref="System"/> 表示跟随 Windows 主题。</summary>
+    private enum ThemeMode
+    {
+        System,
+        Light,
+        Dark,
+    }
+
+    private ThemeMode _themeMode = ThemeMode.System;
 
     private TabViewItem? _settingsTab;
 
@@ -64,7 +75,7 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         UpdateTitleBarPadding();
-        ApplyThemeColors(Root.ActualTheme == ElementTheme.Dark);
+        ApplyThemeMode();
 
         // 系统主题变化（未手动切换时）跟随更新标题栏按钮与状态栏文字颜色。
         Root.ActualThemeChanged += (_, _) => ApplyThemeColors(Root.ActualTheme == ElementTheme.Dark);
@@ -96,22 +107,63 @@ public sealed partial class MainWindow : Window
         AppTitleBar.Padding = new Thickness(12, 0, Math.Max(0, right), 0);
     }
 
-    /// <summary>深色模式按钮：在浅色与深色之间切换本窗口的主题。</summary>
+    /// <summary>深色模式按钮：按“跟随系统 → 浅色 → 深色”循环切换本窗口主题。</summary>
     private void OnThemeToggleClick(object sender, RoutedEventArgs e)
     {
-        bool dark = Root.ActualTheme != ElementTheme.Dark;
-        Root.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
-        ApplyThemeColors(dark);
+        _themeMode = _themeMode switch
+        {
+            ThemeMode.System => ThemeMode.Light,
+            ThemeMode.Light => ThemeMode.Dark,
+            _ => ThemeMode.System,
+        };
+
+        ApplyThemeMode();
+    }
+
+    /// <summary>把当前主题模式写入 <see cref="FrameworkElement.RequestedTheme"/> 并刷新图标、提示与颜色。</summary>
+    private void ApplyThemeMode()
+    {
+        Root.RequestedTheme = _themeMode switch
+        {
+            ThemeMode.Light => ElementTheme.Light,
+            ThemeMode.Dark => ElementTheme.Dark,
+            _ => ElementTheme.Default,
+        };
+
+        // 图标表示当前模式：太阳=浅色，月亮=深色，半明半暗=跟随系统。
+        ThemeIcon.Glyph = _themeMode switch
+        {
+            ThemeMode.Light => "\uE706",
+            ThemeMode.Dark => "\uE708",
+            _ => "\uE7F4",
+        };
+
+        string label = _themeMode switch
+        {
+            ThemeMode.Light => "Light",
+            ThemeMode.Dark => "Dark",
+            _ => "Follow system",
+        };
+        string next = _themeMode switch
+        {
+            ThemeMode.Light => "Dark",
+            ThemeMode.Dark => "Follow system",
+            _ => "Light",
+        };
+        string text = $"Theme: {label} · click for {next}";
+        ToolTipService.SetToolTip(ThemeButton, text);
+        AutomationProperties.SetName(ThemeButton, text);
+
+        ApplyThemeColors(Root.ActualTheme == ElementTheme.Dark);
     }
 
     /// <summary>
     /// 窗口按钮由系统绘制，颜色不随 <see cref="FrameworkElement.RequestedTheme"/> 变化，需要显式设置；
     /// 状态栏文字在浅色下用黑色、深色下用白色，保证两种主题下都清晰。
+    /// 图标由 <see cref="ApplyThemeMode"/> 按模式设置，这里不改。
     /// </summary>
     private void ApplyThemeColors(bool dark)
     {
-        ThemeIcon.Glyph = dark ? "\uE706" : "\uE708";
-
         var foreground = dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
         var muted = dark ? Windows.UI.Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF) : Windows.UI.Color.FromArgb(0x99, 0, 0, 0);
 
