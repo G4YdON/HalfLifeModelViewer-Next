@@ -23,6 +23,23 @@
                 Margin="0,8,0,0"
                 FontSize="14"
                 FontWeight="SemiBold"
+                Text="Appearance" />
+
+            <TextBlock
+                Margin="0,8,0,2"
+                FontSize="12"
+                Opacity="0.65"
+                Text="Theme"
+                TextWrapping="Wrap" />
+            <ComboBox
+                x:Name="ThemeCombo"
+                MinWidth="260"
+                HorizontalAlignment="Left" />
+
+            <TextBlock
+                Margin="0,8,0,0"
+                FontSize="14"
+                FontWeight="SemiBold"
                 Text="Rendering" />
 
             <TextBlock

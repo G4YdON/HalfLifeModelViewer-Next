@@ -12,6 +12,9 @@ public sealed record AppSettings
     /// <summary>新打开标签的默认背景色，"#RRGGBB"；只影响之后打开的标签。</summary>
     public string BackgroundColor { get; init; } = SceneColor.DefaultBackgroundHex;
 
+    /// <summary>界面主题："System"（跟随系统）、"Light" 或 "Dark"。</summary>
+    public string Theme { get; init; } = AppTheme.System;
+
     public static AppSettings Default => new();
 
     /// <summary>把读完或待保存的值收敛到受支持的取值，避免非法配置进入渲染层。</summary>
@@ -20,5 +23,6 @@ public sealed record AppSettings
         SampleCount = SampleCount is 2 or 4 or 8 ? SampleCount : 1,
         FrameRateLimit = FrameRateLimit <= 0 ? 0 : Math.Clamp(FrameRateLimit, 10, 1000),
         BackgroundColor = SceneColor.Normalize(BackgroundColor),
+        Theme = AppTheme.ToSetting(AppTheme.Parse(Theme)),
     };
 }

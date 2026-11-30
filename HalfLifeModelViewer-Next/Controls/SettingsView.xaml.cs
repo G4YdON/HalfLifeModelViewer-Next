@@ -27,6 +27,10 @@ public sealed partial class SettingsView : UserControl
 
     private void BuildOptions()
     {
+        ThemeCombo.Items.Add(new ComboBoxItem { Content = "Follow system", Tag = AppTheme.System });
+        ThemeCombo.Items.Add(new ComboBoxItem { Content = "Light", Tag = AppTheme.Light });
+        ThemeCombo.Items.Add(new ComboBoxItem { Content = "Dark", Tag = AppTheme.Dark });
+
         SampleCountCombo.Items.Add(new ComboBoxItem { Content = "Off (no MSAA)", Tag = 1 });
         SampleCountCombo.Items.Add(new ComboBoxItem { Content = "2x MSAA", Tag = 2 });
         SampleCountCombo.Items.Add(new ComboBoxItem { Content = "4x MSAA", Tag = 4 });
@@ -41,9 +45,29 @@ public sealed partial class SettingsView : UserControl
 
     private void LoadFrom(AppSettings settings)
     {
+        SelectByTag(ThemeCombo, settings.Theme);
         SelectByTag(SampleCountCombo, settings.SampleCount);
         SelectByTag(FrameRateCombo, settings.FrameRateLimit);
         BackgroundColorPicker.Color = SceneColor.ToColor(SceneColor.FromHex(settings.BackgroundColor));
+    }
+
+    /// <summary>标题栏按钮改了主题后同步下拉框，避免本页 Apply 时把旧值写回去。</summary>
+    public void RefreshTheme(string theme)
+    {
+        _baseline = _baseline with { Theme = AppTheme.ToSetting(AppTheme.Parse(theme)) };
+        SelectByTag(ThemeCombo, _baseline.Theme);
+    }
+
+    private static void SelectByTag(ComboBox combo, string tag)
+    {
+        foreach (var item in combo.Items.OfType<ComboBoxItem>())
+        {
+            if (item.Tag is string value && value == tag)
+            {
+                combo.SelectedItem = item;
+                return;
+            }
+        }
     }
 
     private static void SelectByTag(ComboBox combo, int tag)
@@ -60,11 +84,13 @@ public sealed partial class SettingsView : UserControl
 
     private AppSettings ReadPending()
     {
+        string theme = ThemeCombo.SelectedItem is ComboBoxItem { Tag: string tag } ? tag : _baseline.Theme;
         int sampleCount = SampleCountCombo.SelectedItem is ComboBoxItem { Tag: int sample } ? sample : _baseline.SampleCount;
         int frameRate = FrameRateCombo.SelectedItem is ComboBoxItem { Tag: int fps } ? fps : _baseline.FrameRateLimit;
         string background = SceneColor.ToHex(SceneColor.FromColor(BackgroundColorPicker.Color));
         return _baseline with
         {
+            Theme = theme,
             SampleCount = sampleCount,
             FrameRateLimit = frameRate,
             BackgroundColor = background,

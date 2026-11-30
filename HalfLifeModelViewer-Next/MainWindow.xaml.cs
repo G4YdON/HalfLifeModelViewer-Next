@@ -24,15 +24,8 @@ public sealed partial class MainWindow : Window
 {
     private const string SettingsTabTag = "settings";
 
-    /// <summary>标题栏主题按钮的三态；<see cref="System"/> 表示跟随 Windows 主题。</summary>
-    private enum ThemeMode
-    {
-        System,
-        Light,
-        Dark,
-    }
-
-    private ThemeMode _themeMode = ThemeMode.System;
+    /// <summary>标题栏主题按钮的当前模式，与 settings.json 里的 Theme 同步。</summary>
+    private AppThemeMode _themeMode = AppThemeMode.System;
 
     private TabViewItem? _settingsTab;
 
@@ -41,6 +34,7 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
 
+        _themeMode = AppTheme.Parse(App.Settings.Theme);
         ConfigureTitleBar();
 
         // 显式选中默认页，避免 NavigationView 在绑定前选中第一个可用项。
@@ -107,17 +101,43 @@ public sealed partial class MainWindow : Window
         AppTitleBar.Padding = new Thickness(12, 0, Math.Max(0, right), 0);
     }
 
-    /// <summary>深色模式按钮：按“跟随系统 → 浅色 → 深色”循环切换本窗口主题。</summary>
+    /// <summary>
+    /// 深色模式按钮：按“跟随系统 → 浅色 → 深色”循环切换本窗口主题，
+    /// 并保存到 settings.json，下次启动沿用。
+    /// </summary>
     private void OnThemeToggleClick(object sender, RoutedEventArgs e)
     {
         _themeMode = _themeMode switch
         {
-            ThemeMode.System => ThemeMode.Light,
-            ThemeMode.Light => ThemeMode.Dark,
-            _ => ThemeMode.System,
+            AppThemeMode.System => AppThemeMode.Light,
+            AppThemeMode.Light => AppThemeMode.Dark,
+            _ => AppThemeMode.System,
         };
 
         ApplyThemeMode();
+        SaveThemeSetting();
+    }
+
+    /// <summary>把当前主题写回全局设置并保存；失败时在状态栏提示，内存中的设置仍然生效。</summary>
+    private void SaveThemeSetting()
+    {
+        var settings = App.Settings with { Theme = AppTheme.ToSetting(_themeMode) };
+        App.Settings = settings;
+
+        try
+        {
+            SettingsService.Save(settings);
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = $"Failed to save settings: {ex.Message}";
+        }
+
+        // 设置标签页开着时，让下拉框跟上标题栏按钮的变化。
+        if (_settingsTab?.Content is SettingsView view)
+        {
+            view.RefreshTheme(settings.Theme);
+        }
     }
 
     /// <summary>把当前主题模式写入 <see cref="FrameworkElement.RequestedTheme"/> 并刷新图标、提示与颜色。</summary>
@@ -125,29 +145,29 @@ public sealed partial class MainWindow : Window
     {
         Root.RequestedTheme = _themeMode switch
         {
-            ThemeMode.Light => ElementTheme.Light,
-            ThemeMode.Dark => ElementTheme.Dark,
+            AppThemeMode.Light => ElementTheme.Light,
+            AppThemeMode.Dark => ElementTheme.Dark,
             _ => ElementTheme.Default,
         };
 
-        // 图标表示当前模式：太阳=浅色，月亮=深色，半明半暗=跟随系统。
+        // 图标表示当前模式：显示器=跟随系统，太阳=浅色，月亮=深色。
         ThemeIcon.Glyph = _themeMode switch
         {
-            ThemeMode.Light => "\uE706",
-            ThemeMode.Dark => "\uE708",
+            AppThemeMode.Light => "\uE706",
+            AppThemeMode.Dark => "\uE708",
             _ => "\uE7F4",
         };
 
         string label = _themeMode switch
         {
-            ThemeMode.Light => "Light",
-            ThemeMode.Dark => "Dark",
+            AppThemeMode.Light => "Light",
+            AppThemeMode.Dark => "Dark",
             _ => "Follow system",
         };
         string next = _themeMode switch
         {
-            ThemeMode.Light => "Dark",
-            ThemeMode.Dark => "Follow system",
+            AppThemeMode.Light => "Dark",
+            AppThemeMode.Dark => "Follow system",
             _ => "Light",
         };
         string text = $"Theme: {label} · click for {next}";
@@ -477,6 +497,14 @@ public sealed partial class MainWindow : Window
     private bool ApplyAppSettings(AppSettings settings)
     {
         App.Settings = settings;
+
+        // 主题来自设置页：先应用到窗口，再保存。
+        var mode = AppTheme.Parse(settings.Theme);
+        if (mode != _themeMode)
+        {
+            _themeMode = mode;
+            ApplyThemeMode();
+        }
 
         bool saved = true;
         try
