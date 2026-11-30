@@ -90,26 +90,15 @@ internal sealed class LightingPage : InspectorPageBase
             Margin = new Thickness(0, 6, 0, 2),
         });
 
-        var picker = new ColorPicker
-        {
-            Color = SceneColor.ToColor(color),
-            IsAlphaEnabled = false,
-            IsAlphaSliderVisible = false,
-            IsAlphaTextInputVisible = false,
-            IsColorChannelTextInputVisible = false,
-            IsHexInputVisible = true,
-            IsMoreButtonVisible = false,
-            ColorSpectrumShape = ColorSpectrumShape.Box,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-        };
-        picker.ColorChanged += (_, e) =>
+        var panel = new ColorPanel { Color = SceneColor.ToColor(color) };
+        panel.ColorChanged += value =>
         {
             if (!Updating)
             {
-                Write(s => s with { LightColor = SceneColor.FromColorRgb(e.NewColor) });
+                Write(s => s with { LightColor = SceneColor.FromColorRgb(value) });
             }
         };
-        Root.Children.Add(picker);
+        Root.Children.Add(panel);
     }
 
     private void Write(Func<RenderSettings, RenderSettings> update)

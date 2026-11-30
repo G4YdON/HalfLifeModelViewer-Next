@@ -49,26 +49,15 @@ internal sealed class ScenePage : InspectorPageBase
             Margin = new Thickness(0, 6, 0, 2),
         });
 
-        var picker = new ColorPicker
-        {
-            Color = SceneColor.ToColor(background),
-            IsAlphaEnabled = false,
-            IsAlphaSliderVisible = false,
-            IsAlphaTextInputVisible = false,
-            IsColorChannelTextInputVisible = false,
-            IsHexInputVisible = true,
-            IsMoreButtonVisible = false,
-            ColorSpectrumShape = ColorSpectrumShape.Box,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-        };
-        picker.ColorChanged += (_, e) =>
+        var panel = new ColorPanel { Color = SceneColor.ToColor(background) };
+        panel.ColorChanged += color =>
         {
             if (!Updating)
             {
-                Write(s => s with { Background = SceneColor.FromColor(e.NewColor) });
+                Write(s => s with { Background = SceneColor.FromColor(color) });
             }
         };
-        Root.Children.Add(picker);
+        Root.Children.Add(panel);
     }
 
     private void Write(Func<RenderSettings, RenderSettings> update)

@@ -29,6 +29,19 @@ internal static class SceneColor
         return new Vector4(red / 255f, green / 255f, blue / 255f, 1f);
     }
 
+    /// <summary>把 "#RRGGBB" / "RRGGBB" 解析成 0–1 的 RGB；无效时返回 <see langword="false"/>。</summary>
+    public static bool TryParseRgb(string? hex, out Vector3 rgb)
+    {
+        if (!TryParse(hex, out int red, out int green, out int blue))
+        {
+            rgb = default;
+            return false;
+        }
+
+        rgb = new Vector3(red / 255f, green / 255f, blue / 255f);
+        return true;
+    }
+
     /// <summary>渲染层颜色向量 → 配置文本。</summary>
     public static string ToHex(Vector4 value) => ToHex(ToByte(value.X), ToByte(value.Y), ToByte(value.Z));
 
