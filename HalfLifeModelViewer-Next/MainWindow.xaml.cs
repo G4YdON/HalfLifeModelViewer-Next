@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO;
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
@@ -10,12 +9,9 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.Foundation;
 using Windows.Storage;
 using Windows.Storage.Pickers;
-using Windows.Storage.Streams;
 using WinRT.Interop;
 
 namespace HalfLifeModelViewer_Next;
@@ -30,9 +26,6 @@ public sealed partial class MainWindow : Window
 
     /// <summary>标题栏主题按钮的当前模式，与 settings.json 里的 Theme 同步。</summary>
     private AppThemeMode _themeMode = AppThemeMode.System;
-
-    /// <summary>扩散动画进行中，忽略重复点击。</summary>
-    private bool _themeAnimating;
 
     private TabViewItem? _settingsTab;
 
@@ -108,174 +101,18 @@ public sealed partial class MainWindow : Window
         AppTitleBar.Padding = new Thickness(12, 0, Math.Max(0, right), 0);
     }
 
-    /// <summary>
-    /// 深色模式按钮：按“跟随系统 → 浅色 → 深色”循环切换本窗口主题，并保存到 settings.json。
-    /// 切换时先从按钮中心扩散揭幕：截下旧画面盖在上面，再用逐渐变大的圆把旧画面裁掉，
-    /// 效果与网页版 <c>clip-path: circle()</c> 的主题切换一致。
-    /// </summary>
-    private async void OnThemeToggleClick(object sender, RoutedEventArgs e)
+    /// <summary>深色模式按钮：按“跟随系统 → 浅色 → 深色”循环切换本窗口主题，并保存到 settings.json。</summary>
+    private void OnThemeToggleClick(object sender, RoutedEventArgs e)
     {
-        if (_themeAnimating)
-        {
-            return;
-        }
-
-        // 截屏是异步的：先占住标志，避免这段时间里的重复点击再起一次。
-        _themeAnimating = true;
-
-        var next = _themeMode switch
+        _themeMode = _themeMode switch
         {
             AppThemeMode.System => AppThemeMode.Light,
             AppThemeMode.Light => AppThemeMode.Dark,
             _ => AppThemeMode.System,
         };
 
-        // 先在旧主题上抓一帧，切换后再用它当遮罩层。
-        Point center = GetThemeButtonCenter();
-        double radius = MaxRevealRadius(center);
-        ImageSource? snapshot = radius > 0 ? await CaptureWindowAsync() : null;
-
-        _themeMode = next;
         ApplyThemeMode();
         SaveThemeSetting();
-
-        if (snapshot is not null)
-        {
-            StartThemeReveal(snapshot, center, radius);
-        }
-        else
-        {
-            // 截屏失败（或窗口还没布局）时不做动画，直接切完主题。
-            _themeAnimating = false;
-        }
-    }
-
-    /// <summary>主题按钮中心在 <see cref="Root"/> 坐标系中的位置（DIP）。</summary>
-    private Point GetThemeButtonCenter()
-    {
-        if (ThemeButton.ActualWidth <= 0 || ThemeButton.ActualHeight <= 0)
-        {
-            return default;
-        }
-
-        try
-        {
-            return ThemeButton.TransformToVisual(Root).TransformPoint(
-                new Point(ThemeButton.ActualWidth / 2, ThemeButton.ActualHeight / 2));
-        }
-        catch (Exception)
-        {
-            return default;
-        }
-    }
-
-    /// <summary>从 <paramref name="center"/> 到窗口最远一角的距离，圆要涨到这么大才能盖满。</summary>
-    private double MaxRevealRadius(Point center)
-    {
-        double width = Root.ActualWidth;
-        double height = Root.ActualHeight;
-        if (width <= 0 || height <= 0)
-        {
-            return 0;
-        }
-
-        double dx = Math.Max(center.X, width - center.X);
-        double dy = Math.Max(center.Y, height - center.Y);
-        return Math.Sqrt((dx * dx) + (dy * dy));
-    }
-
-    /// <summary>
-    /// 抓取当前窗口客户区。截屏要等窗口处理绘制消息，放到后台线程执行，避免卡住 UI 线程。
-    /// 失败（例如显卡/合成模式不支持）时返回 <see langword="null"/>，调用方直接切换主题。
-    /// </summary>
-    private async Task<ImageSource?> CaptureWindowAsync()
-    {
-        byte[]? bytes;
-        try
-        {
-            nint hwnd = WindowNative.GetWindowHandle(this);
-            bytes = await Task.Run(() => WindowCapture.CaptureClientArea(hwnd));
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-
-        if (bytes is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            var stream = new InMemoryRandomAccessStream();
-            var writer = new DataWriter(stream);
-            writer.WriteBytes(bytes);
-            await writer.StoreAsync();
-            await writer.FlushAsync();
-            writer.DetachStream();
-            stream.Seek(0);
-
-            var image = new BitmapImage();
-            await image.SetSourceAsync(stream);
-            return image;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// 把旧画面盖在整个窗口上，用“矩形减圆”的偶奇几何挖出圆洞；圆从按钮中心长大到盖满窗口后
-    /// 移除遮罩。旧画面用 <see cref="ImageBrush"/> 填充 <see cref="Shapes.Path"/>，因为
-    /// <see cref="UIElement.Clip"/> 只接受矩形几何。逐帧改几何比 Storyboard 可靠：
-    /// 几何属性不是独立的动画目标。
-    /// </summary>
-    private void StartThemeReveal(ImageSource snapshot, Point center, double maxRadius)
-    {
-        var hole = new EllipseGeometry { Center = center, RadiusX = 0, RadiusY = 0 };
-        var data = new GeometryGroup();
-        data.FillRule = FillRule.EvenOdd;
-        var frame = new RectangleGeometry();
-        frame.Rect = new Rect(0, 0, Root.ActualWidth, Root.ActualHeight);
-        data.Children.Add(frame);
-        data.Children.Add(hole);
-
-        var overlay = new Microsoft.UI.Xaml.Shapes.Path();
-        overlay.Data = data;
-        overlay.Fill = new ImageBrush { ImageSource = snapshot, Stretch = Stretch.Fill };
-        overlay.Stretch = Stretch.None;
-        overlay.IsHitTestVisible = false;
-        // 固定元素尺寸为窗口大小：几何会随着圆长大而变大，如果让元素按几何自适应，
-        // 画刷就会按变大的包围盒重新铺图，旧画面看起来被放大变形。
-        overlay.Width = Root.ActualWidth;
-        overlay.Height = Root.ActualHeight;
-        overlay.HorizontalAlignment = HorizontalAlignment.Left;
-        overlay.VerticalAlignment = VerticalAlignment.Top;
-        Grid.SetRowSpan(overlay, Math.Max(1, Root.RowDefinitions.Count));
-        Root.Children.Add(overlay);
-
-        var clock = Stopwatch.StartNew();
-        const double durationMs = 460;
-
-        void OnFrame(object? sender, object args)
-        {
-            double progress = Math.Min(1d, clock.Elapsed.TotalMilliseconds / durationMs);
-            // 先快后慢，扩散到边缘时收得干净。
-            double eased = 1d - Math.Pow(1d - progress, 3d);
-            hole.RadiusX = maxRadius * eased;
-            hole.RadiusY = maxRadius * eased;
-
-            if (progress >= 1d)
-            {
-                CompositionTarget.Rendering -= OnFrame;
-                Root.Children.Remove(overlay);
-                _themeAnimating = false;
-            }
-        }
-
-        CompositionTarget.Rendering += OnFrame;
     }
 
     /// <summary>把当前主题写回全局设置并保存；失败时在状态栏提示，内存中的设置仍然生效。</summary>
