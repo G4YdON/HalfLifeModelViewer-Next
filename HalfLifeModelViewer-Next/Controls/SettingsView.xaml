@@ -57,7 +57,7 @@
                 Margin="0,6,0,2"
                 FontSize="12"
                 Opacity="0.65"
-                Text="Startup background color (applies to newly opened tabs)"
+                Text="Background Color"
                 TextWrapping="Wrap" />
             <ColorPicker
                 x:Name="BackgroundColorPicker"
@@ -69,6 +69,12 @@
                 IsColorChannelTextInputVisible="False"
                 IsHexInputVisible="True"
                 IsMoreButtonVisible="False" />
+            <TextBlock
+                Margin="0,4,0,0"
+                FontSize="12"
+                Opacity="0.55"
+                Text="Applies to newly opened tabs."
+                TextWrapping="Wrap" />
 
             <TextBlock
                 Margin="0,16,0,0"
@@ -87,12 +93,13 @@
                     Content="Cancel" />
                 <Button
                     MinWidth="88"
-                    Click="OnApplyClick"
-                    Content="Apply" />
-                <Button
-                    MinWidth="88"
                     Click="OnOkClick"
                     Content="OK" />
+                <Button
+                    MinWidth="88"
+                    Click="OnApplyClick"
+                    Content="Apply"
+                    Style="{StaticResource AccentButtonStyle}" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>
