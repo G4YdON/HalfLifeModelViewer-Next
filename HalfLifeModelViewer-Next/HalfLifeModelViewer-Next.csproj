@@ -20,6 +20,8 @@
     -->
     <EnableMsixTooling>true</EnableMsixTooling>
     <Nullable>enable</Nullable>
+    <!-- 自己提供入口点（Program.cs）：要在 Application.Start 之前决定本次启动是转发给已运行的实例还是自己开窗口。 -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
 
   <!-- 发布：自包含运行时，关闭裁剪（WinUI 与 COM 互操作不支持裁剪）。 -->

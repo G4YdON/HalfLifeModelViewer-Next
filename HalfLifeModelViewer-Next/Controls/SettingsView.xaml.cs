@@ -41,6 +41,9 @@ public sealed partial class SettingsView : UserControl
         {
             FrameRateCombo.Items.Add(new ComboBoxItem { Content = $"{fps} FPS", Tag = fps });
         }
+
+        OpenModeCombo.Items.Add(new ComboBoxItem { Content = "New tab in the running window", Tag = false });
+        OpenModeCombo.Items.Add(new ComboBoxItem { Content = "New window (separate instance)", Tag = true });
     }
 
     private void LoadFrom(AppSettings settings)
@@ -48,6 +51,7 @@ public sealed partial class SettingsView : UserControl
         SelectByTag(ThemeCombo, settings.Theme);
         SelectByTag(SampleCountCombo, settings.SampleCount);
         SelectByTag(FrameRateCombo, settings.FrameRateLimit);
+        SelectByTag(OpenModeCombo, settings.OpenInNewInstance);
         BackgroundColorPicker.Color = SceneColor.ToColor(SceneColor.FromHex(settings.BackgroundColor));
     }
 
@@ -82,17 +86,31 @@ public sealed partial class SettingsView : UserControl
         }
     }
 
+    private static void SelectByTag(ComboBox combo, bool tag)
+    {
+        foreach (var item in combo.Items.OfType<ComboBoxItem>())
+        {
+            if (item.Tag is bool value && value == tag)
+            {
+                combo.SelectedItem = item;
+                return;
+            }
+        }
+    }
+
     private AppSettings ReadPending()
     {
         string theme = ThemeCombo.SelectedItem is ComboBoxItem { Tag: string tag } ? tag : _baseline.Theme;
         int sampleCount = SampleCountCombo.SelectedItem is ComboBoxItem { Tag: int sample } ? sample : _baseline.SampleCount;
         int frameRate = FrameRateCombo.SelectedItem is ComboBoxItem { Tag: int fps } ? fps : _baseline.FrameRateLimit;
+        bool openInNewInstance = OpenModeCombo.SelectedItem is ComboBoxItem { Tag: bool flag } ? flag : _baseline.OpenInNewInstance;
         string background = SceneColor.ToHex(SceneColor.FromColor(BackgroundColorPicker.Color));
         return _baseline with
         {
             Theme = theme,
             SampleCount = sampleCount,
             FrameRateLimit = frameRate,
+            OpenInNewInstance = openInNewInstance,
             BackgroundColor = background,
         };
     }

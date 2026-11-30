@@ -1,9 +1,11 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer_Next.Controls;
 using HalfLifeModelViewer_Next.Models;
 using HalfLifeModelViewer_Next.Services;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -55,6 +57,9 @@ public sealed partial class MainWindow : Window
         {
             StatusText.Text = "Open or drop a .mdl model to start.";
         }
+
+        // 之后由资源管理器打开的模型会转发到这里：在已有窗口里加标签页。
+        SingleInstance.Subscribe(OnFilesFromShell);
     }
 
     private DocumentView? ActiveView => (Tabs.SelectedItem as TabViewItem)?.Content as DocumentView;
@@ -262,6 +267,46 @@ public sealed partial class MainWindow : Window
             StatusText.Text = $"Failed to open ({Path.GetFileName(path)}): {ex.Message}";
             return false;
         }
+    }
+
+    /// <summary>
+    /// 另一个进程（资源管理器打开 .mdl）把模型路径转发过来：在已有窗口里新建标签页并激活窗口。
+    /// 回调在监听线程上触发，这里切回界面线程。
+    /// </summary>
+    private void OnFilesFromShell(IReadOnlyList<string> files)
+    {
+        if (DispatcherQueue is not { } queue)
+        {
+            return;
+        }
+
+        queue.TryEnqueue(() => OpenFilesFromShell(files));
+    }
+
+    private void OpenFilesFromShell(IReadOnlyList<string> files)
+    {
+        bool firstLoaded = true;
+        foreach (string path in files)
+        {
+            if (OpenModel(path, firstLoaded))
+            {
+                firstLoaded = false;
+            }
+        }
+
+        BringToForeground();
+    }
+
+    /// <summary>把窗口从最小化恢复并提到最前；由转发的进程交出前台权限后调用。</summary>
+    private void BringToForeground()
+    {
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+        {
+            presenter.Restore();
+        }
+
+        Activate();
+        SetForegroundWindow(WindowNative.GetWindowHandle(this));
     }
 
     private static string Describe(DocumentTab tab)
@@ -627,4 +672,8 @@ public sealed partial class MainWindow : Window
             }
         }
     }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
 }

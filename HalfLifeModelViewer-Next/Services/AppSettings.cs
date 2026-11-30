@@ -15,6 +15,12 @@ public sealed record AppSettings
     /// <summary>界面主题："System"（跟随系统）、"Light" 或 "Dark"。</summary>
     public string Theme { get; init; } = AppTheme.System;
 
+    /// <summary>
+    /// 从资源管理器打开模型时是否另开一个实例。默认 false：转给已运行的实例，
+    /// 在它的新标签页里打开（见 <see cref="SingleInstance"/>）。
+    /// </summary>
+    public bool OpenInNewInstance { get; init; }
+
     public static AppSettings Default => new();
 
     /// <summary>把读完或待保存的值收敛到受支持的取值，避免非法配置进入渲染层。</summary>
