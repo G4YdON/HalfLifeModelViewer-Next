@@ -4,24 +4,22 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
-/// <summary>Attachment列表：Index、Type、Bone、Origin、向量与 QC 串。</summary>
+/// <summary>Attachment列表：显示全部或单独选中一个，并显示 Index、Type、Bone、Origin 与 QC 串。</summary>
 internal sealed class AttachmentsPage : InspectorPageBase
 {
-    private ComboBox? _attachments;
     private int _detailStart;
 
     public override void Refresh()
     {
         ClearContent();
-        _attachments = null;
         if (Tab is null)
         {
             AddRow("Status", "No model open");
             return;
         }
 
-        AddCheck("Show Attachments", Scene?.Settings.ShowAttachments ?? false,
-            v => Write(s => s with { ShowAttachments = v }));
+        var settings = Scene?.Settings ?? RenderSettings.CreateDefault();
+        AddCheck("Show All", settings.ShowAttachments, v => Write(s => s with { ShowAttachments = v }));
 
         var attachments = Tab.Document.Attachments;
         if (attachments.Count == 0)
@@ -30,32 +28,42 @@ internal sealed class AttachmentsPage : InspectorPageBase
             return;
         }
 
-        _attachments = AddCombo("Attachment", combo =>
+        var names = new string[attachments.Count];
+        for (int i = 0; i < attachments.Count; i++)
         {
-            for (int i = 0; i < attachments.Count; i++)
-            {
-                combo.Items.Add($"Attachment {i.ToString(CultureInfo.InvariantCulture)}");
-            }
-            combo.SelectedIndex = 0;
-            combo.SelectionChanged += (_, _) => ShowAttachment();
-        });
-        _detailStart = Root.Children.Count;
-        ShowAttachment();
-    }
-
-    private void ShowAttachment()
-    {
-        if (_attachments is null || Tab is null || _attachments.SelectedIndex < 0)
-        {
-            return;
+            names[i] = $"Attachment {i.ToString(CultureInfo.InvariantCulture)}";
         }
 
-        var attachment = Tab.Document.Attachments[_attachments.SelectedIndex];
+        AddEntrySelector("Attachment", names, settings.SelectedAttachment, index =>
+        {
+            Write(s => s with { SelectedAttachment = index });
+            ShowAttachment(index);
+        });
 
+        _detailStart = Root.Children.Count;
+        ShowAttachment(settings.SelectedAttachment);
+    }
+
+    private void ShowAttachment(int? index)
+    {
         while (Root.Children.Count > _detailStart)
         {
             Root.Children.RemoveAt(Root.Children.Count - 1);
         }
+
+        if (Tab is null)
+        {
+            return;
+        }
+
+        var attachments = Tab.Document.Attachments;
+        if (index is not int value || (uint)value >= (uint)attachments.Count)
+        {
+            AddRow("Status", "Select an attachment to inspect");
+            return;
+        }
+
+        var attachment = attachments[value];
 
         AddSection("Properties");
         AddRow("Index", attachment.Index.ToString(CultureInfo.InvariantCulture));

@@ -105,6 +105,16 @@ public sealed partial class DocumentView : UserControl
         InspectorTitle.Text = InspectorPageInfo.GetTitle(page);
         InspectorHost.Content = inspector;
 
+        // 结构条目同一时间只高亮一个：切换信息页时清掉不属于当前页的单独选中。
+        var settings = Scene.Settings;
+        Scene.Settings = settings with
+        {
+            SelectedBone = page == InspectorPage.Bones ? settings.SelectedBone : null,
+            SelectedBoneController = page == InspectorPage.BoneControllers ? settings.SelectedBoneController : null,
+            SelectedAttachment = page == InspectorPage.Attachments ? settings.SelectedAttachment : null,
+            SelectedHitbox = page == InspectorPage.Hitboxes ? settings.SelectedHitbox : null,
+        };
+
         // 与参考项目一致：打开 Textures 页时，三维视图切换为贴图视图。
         Scene.TextureViewActive = page == InspectorPage.Textures;
         inspector.Refresh();

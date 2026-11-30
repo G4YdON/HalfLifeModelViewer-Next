@@ -5,25 +5,23 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
-/// <summary>Bone列表与 6 轴静止值、缩放、控制器。</summary>
+/// <summary>Bone列表：显示全部或单独选中一根，并显示 6 轴静止值、缩放、控制器。</summary>
 internal sealed class BonesPage : InspectorPageBase
 {
-    private ComboBox? _bones;
     private int _detailStart;
     private static readonly string[] Axes = { "X", "Y", "Z", "XR", "YR", "ZR" };
 
     public override void Refresh()
     {
         ClearContent();
-        _bones = null;
         if (Tab is null)
         {
             AddRow("Status", "No model open");
             return;
         }
 
-        AddCheck("Show Bones", Scene?.Settings.ShowBones ?? false,
-            v => Write(s => s with { ShowBones = v }));
+        var settings = Scene?.Settings ?? RenderSettings.CreateDefault();
+        AddCheck("Show All", settings.ShowBones, v => Write(s => s with { ShowBones = v }));
 
         var bones = Tab.Document.Bones;
         if (bones.Count == 0)
@@ -32,33 +30,42 @@ internal sealed class BonesPage : InspectorPageBase
             return;
         }
 
-        _bones = AddCombo("Bone", combo =>
+        var names = new string[bones.Count];
+        for (int i = 0; i < bones.Count; i++)
         {
-            for (int i = 0; i < bones.Count; i++)
-            {
-                combo.Items.Add($"{i}: {bones[i].Name}");
-            }
-            combo.SelectedIndex = 0;
-            combo.SelectionChanged += (_, _) => ShowBone();
-        });
-        _detailStart = Root.Children.Count;
-        ShowBone();
-    }
-
-    private void ShowBone()
-    {
-        if (_bones is null || Tab is null || _bones.SelectedIndex < 0)
-        {
-            return;
+            names[i] = $"{i}: {bones[i].Name}";
         }
 
-        var bone = Tab.Document.Bones[_bones.SelectedIndex];
+        AddEntrySelector("Bone", names, settings.SelectedBone, index =>
+        {
+            Write(s => s with { SelectedBone = index });
+            ShowBone(index);
+        });
 
-        // 移除上一次的详情，保留顶部的Bone下拉框。
+        _detailStart = Root.Children.Count;
+        ShowBone(settings.SelectedBone);
+    }
+
+    private void ShowBone(int? index)
+    {
         while (Root.Children.Count > _detailStart)
         {
             Root.Children.RemoveAt(Root.Children.Count - 1);
         }
+
+        if (Tab is null)
+        {
+            return;
+        }
+
+        var bones = Tab.Document.Bones;
+        if (index is not int value || (uint)value >= (uint)bones.Count)
+        {
+            AddRow("Status", "Select a bone to inspect");
+            return;
+        }
+
+        var bone = bones[value];
 
         AddSection("Properties");
         AddRow("Name", bone.Name);

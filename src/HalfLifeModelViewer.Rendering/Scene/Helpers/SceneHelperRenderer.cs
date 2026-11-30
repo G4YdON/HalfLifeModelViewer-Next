@@ -36,8 +36,12 @@ public sealed class SceneHelperRenderer : IDisposable
     private static readonly Vector4 AxisZColor = new(0.42f, 0.62f, 1f, 1f);
     private static readonly Vector4 BoneColor = new(1f, 0.65f, 0f, 1f);
     private static readonly Vector4 RootBoneColor = new(0.9f, 0.15f, 0.15f, 1f);
+    private static readonly Vector4 ControllerColor = new(0.72f, 0.55f, 1f, 1f);
     private static readonly Vector4 AttachmentColor = new(1f, 0.2f, 0.85f, 1f);
     private static readonly Vector4 HitboxColor = new(1f, 0.55f, 0.1f, 0.9f);
+
+    /// <summary>Structure 页单独选中的条目使用的高亮色；与橙/品红/紫等基础色都区分得开。</summary>
+    private static readonly Vector4 HighlightColor = new(0.2f, 1f, 1f, 1f);
     private static readonly Vector4 BoundingBoxColor = new(0.4f, 0.8f, 1f, 0.9f);
     private static readonly Vector4 ClippingBoxColor = new(1f, 0.45f, 0f, 0.9f);
     private static readonly Vector4 EyePositionColor = new(1f, 0f, 1f, 1f);
@@ -293,14 +297,19 @@ public sealed class SceneHelperRenderer : IDisposable
             AddLine(_alwaysVisibleLines, Vector3.Zero, new Vector3(0f, 0f, 64f), AxisZColor, mirror);
         }
 
-        if (settings.ShowBones)
+        if (settings.ShowBones || settings.SelectedBone is not null)
         {
-            AddBones(mirror);
+            AddBones(mirror, settings.ShowBones, settings.SelectedBone);
         }
 
-        if (settings.ShowAttachments)
+        if (settings.ShowBoneControllers || settings.SelectedBoneController is not null)
         {
-            AddAttachments(mirror);
+            AddBoneControllers(mirror, settings.ShowBoneControllers, settings.SelectedBoneController);
+        }
+
+        if (settings.ShowAttachments || settings.SelectedAttachment is not null)
+        {
+            AddAttachments(mirror, settings.ShowAttachments, settings.SelectedAttachment);
         }
 
         if (settings.ShowEyePosition)
@@ -308,9 +317,9 @@ public sealed class SceneHelperRenderer : IDisposable
             AddPointCross(_alwaysVisibleLines, _document.Header.EyePosition, 4f, EyePositionColor, mirror);
         }
 
-        if (settings.ShowHitboxes)
+        if (settings.ShowHitboxes || settings.SelectedHitbox is not null)
         {
-            AddHitboxes(mirror);
+            AddHitboxes(mirror, settings.ShowHitboxes, settings.SelectedHitbox);
         }
 
         if (settings.ShowBoundingBox)
@@ -335,64 +344,129 @@ public sealed class SceneHelperRenderer : IDisposable
         }
     }
 
-    private void AddBones(Matrix4x4 mirror)
+    private void AddBones(Matrix4x4 mirror, bool showAll, int? selected)
     {
         for (int i = 0; i < _document.Bones.Count && i < _boneMatrices.Length; i++)
         {
+            bool highlight = selected == i;
+            if (!showAll && !highlight)
+            {
+                continue;
+            }
+
             var bone = _document.Bones[i];
             var position = _boneMatrices[i].Translation + _modelOffset;
+            var color = highlight ? HighlightColor : BoneColor;
 
             if (bone.ParentIndex >= 0 && bone.ParentIndex < _boneMatrices.Length)
             {
                 var parent = _boneMatrices[bone.ParentIndex].Translation + _modelOffset;
-                AddLine(_alwaysVisibleLines, parent, position, BoneColor, mirror);
+                AddLine(_alwaysVisibleLines, parent, position, color, mirror);
             }
             else
             {
-                AddPointCross(_alwaysVisibleLines, position, 2.5f, RootBoneColor, mirror);
+                AddPointCross(_alwaysVisibleLines, position, 2.5f, highlight ? HighlightColor : RootBoneColor, mirror);
+            }
+
+            if (highlight)
+            {
+                // 选中项再加一个更大的十字，只有一根线时也能在画面里找到。
+                AddPointCross(_alwaysVisibleLines, position, 4f, HighlightColor, mirror);
             }
         }
     }
 
-    private void AddAttachments(Matrix4x4 mirror)
+    /// <summary>骨骼控制器的 3D 表示：在被驱动的骨骼处画标记，并与父骨骼相连。</summary>
+    private void AddBoneControllers(Matrix4x4 mirror, bool showAll, int? selected)
     {
-        foreach (var attachment in _document.Attachments)
+        for (int i = 0; i < _document.BoneControllers.Count; i++)
         {
+            bool highlight = selected == i;
+            if (!showAll && !highlight)
+            {
+                continue;
+            }
+
+            var controller = _document.BoneControllers[i];
+            if ((uint)controller.BoneIndex >= (uint)_boneMatrices.Length)
+            {
+                continue;
+            }
+
+            var color = highlight ? HighlightColor : ControllerColor;
+            var position = _boneMatrices[controller.BoneIndex].Translation + _modelOffset;
+            AddPointCross(_alwaysVisibleLines, position, highlight ? 4f : 2.5f, color, mirror);
+
+            var bone = _document.Bones.FirstOrDefault(b => b.Index == controller.BoneIndex);
+            if (bone is { ParentIndex: >= 0 } && bone.ParentIndex < _boneMatrices.Length)
+            {
+                var parent = _boneMatrices[bone.ParentIndex].Translation + _modelOffset;
+                AddLine(_alwaysVisibleLines, parent, position, color, mirror);
+            }
+        }
+    }
+
+    private void AddAttachments(Matrix4x4 mirror, bool showAll, int? selected)
+    {
+        for (int i = 0; i < _document.Attachments.Count; i++)
+        {
+            bool highlight = selected == i;
+            if (!showAll && !highlight)
+            {
+                continue;
+            }
+
+            var attachment = _document.Attachments[i];
             int boneIndex = attachment.BoneIndex;
             if ((uint)boneIndex >= (uint)_boneMatrices.Length)
             {
                 continue;
             }
 
+            var color = highlight ? HighlightColor : AttachmentColor;
             var boneMatrix = _boneMatrices[boneIndex];
             var origin = Vector3.Transform(attachment.Origin, boneMatrix) + _modelOffset;
 
             foreach (var vector in attachment.Vectors)
             {
                 var endpoint = Vector3.Transform(vector, boneMatrix) + _modelOffset;
-                AddLine(_alwaysVisibleLines, origin, endpoint, AttachmentColor, mirror);
+                AddLine(_alwaysVisibleLines, origin, endpoint, color, mirror);
             }
 
-            AddPointCross(_alwaysVisibleLines, origin, 1.5f, AttachmentColor, mirror);
+            AddPointCross(_alwaysVisibleLines, origin, highlight ? 3f : 1.5f, color, mirror);
         }
     }
 
-    private void AddHitboxes(Matrix4x4 mirror)
+    private void AddHitboxes(Matrix4x4 mirror, bool showAll, int? selected)
     {
-        foreach (var hitbox in _document.Hitboxes)
+        for (int i = 0; i < _document.Hitboxes.Count; i++)
         {
+            bool highlight = selected == i;
+            if (!showAll && !highlight)
+            {
+                continue;
+            }
+
+            var hitbox = _document.Hitboxes[i];
             int boneIndex = hitbox.BoneIndex;
             if ((uint)boneIndex >= (uint)_boneMatrices.Length)
             {
                 continue;
             }
 
+            var color = highlight ? HighlightColor : HitboxColor;
             var boneMatrix = _boneMatrices[boneIndex];
             foreach (var edge in HelperGeometry.CreateBoxEdges(hitbox.Min, hitbox.Max))
             {
                 var from = Vector3.Transform(edge.From, boneMatrix) + _modelOffset;
                 var to = Vector3.Transform(edge.To, boneMatrix) + _modelOffset;
-                AddLine(_depthTestedLines, from, to, HitboxColor, mirror);
+                AddLine(_depthTestedLines, from, to, color, mirror);
+            }
+
+            if (highlight)
+            {
+                var center = Vector3.Transform((hitbox.Min + hitbox.Max) * 0.5f, boneMatrix) + _modelOffset;
+                AddPointCross(_alwaysVisibleLines, center, 3f, HighlightColor, mirror);
             }
         }
     }

@@ -107,6 +107,39 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         return box;
     }
 
+    /// <summary>
+    /// Structure 页的条目下拉框：首项 None，其后为单个条目。
+    /// 选中项通过回调交给页面，<see langword="null"/> 表示未选中任何条目。
+    /// </summary>
+    protected ComboBox AddEntrySelector(
+        string label,
+        IReadOnlyList<string> items,
+        int? selected,
+        Action<int?> onSelected)
+        => AddCombo(label, combo =>
+        {
+            combo.Items.Add("None");
+            foreach (string item in items)
+            {
+                combo.Items.Add(item);
+            }
+
+            combo.SelectedIndex = selected is int index && index >= 0 && index < items.Count
+                ? index + 1
+                : 0;
+
+            // 先赋值 SelectedIndex 再订阅，构造期间不会触发回调。
+            combo.SelectionChanged += (_, _) =>
+            {
+                if (Updating || combo.SelectedIndex < 0)
+                {
+                    return;
+                }
+
+                onSelected(combo.SelectedIndex == 0 ? null : combo.SelectedIndex - 1);
+            };
+        });
+
     protected ComboBox AddCombo(string label, Action<ComboBox> initialized)
     {
         Root.Children.Add(new TextBlock

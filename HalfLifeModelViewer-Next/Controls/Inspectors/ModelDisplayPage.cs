@@ -47,13 +47,22 @@ internal sealed class ModelDisplayPage : InspectorPageBase
         AddSection("Display");
         AddCheck("Backface Culling", settings.CullBackfaces, v => Write(s => s with { CullBackfaces = v }));
         AddCheck("Wireframe Overlay", settings.WireframeOverlay, v => Write(s => s with { WireframeOverlay = v }));
-        AddCheck("Bones", settings.ShowBones, v => Write(s => s with { ShowBones = v }));
-        AddCheck("Attachments", settings.ShowAttachments, v => Write(s => s with { ShowAttachments = v }));
+        AddCheck("Bones", settings.ShowBones, v =>
+            Write(s => s with { ShowBones = v, SelectedBone = v ? s.SelectedBone : null }));
+        AddCheck("Bone Controllers", settings.ShowBoneControllers, v =>
+            Write(s => s with
+            {
+                ShowBoneControllers = v,
+                SelectedBoneController = v ? s.SelectedBoneController : null,
+            }));
+        AddCheck("Attachments", settings.ShowAttachments, v =>
+            Write(s => s with { ShowAttachments = v, SelectedAttachment = v ? s.SelectedAttachment : null }));
         AddCheck("Eye Position", settings.ShowEyePosition, v => Write(s => s with { ShowEyePosition = v }));
         AddCheck("Normals", settings.ShowNormals, v => Write(s => s with { ShowNormals = v }));
 
         AddSection("Bounds & Collision");
-        AddCheck("Hitboxes", settings.ShowHitboxes, v => Write(s => s with { ShowHitboxes = v }));
+        AddCheck("Hitboxes", settings.ShowHitboxes, v =>
+            Write(s => s with { ShowHitboxes = v, SelectedHitbox = v ? s.SelectedHitbox : null }));
         AddCheck("Bounding Box", settings.ShowBoundingBox, v => Write(s => s with { ShowBoundingBox = v }));
         AddCheck("Clipping Box", settings.ShowClippingBox, v => Write(s => s with { ShowClippingBox = v }));
         AddCheck("Player Hitbox", settings.ShowPlayerHitbox, v => Write(s => s with { ShowPlayerHitbox = v }));

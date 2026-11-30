@@ -49,6 +49,19 @@ public readonly record struct RenderSettings
 
     public bool ShowHitboxes { get; init; }
 
+    /// <summary>是否显示全部骨骼控制器标记。</summary>
+    public bool ShowBoneControllers { get; init; }
+
+    // 以下四个选中项由 Structure 页的条目下拉框写入：null 表示未选，
+    // 非 null 时 3D 视图只画该条目（Show All 关闭）或用高亮色额外描出它（Show All 打开）。
+    public int? SelectedBone { get; init; }
+
+    public int? SelectedBoneController { get; init; }
+
+    public int? SelectedAttachment { get; init; }
+
+    public int? SelectedHitbox { get; init; }
+
     public bool ShowBoundingBox { get; init; }
 
     public bool ShowClippingBox { get; init; }
