@@ -96,6 +96,9 @@ public sealed partial class DocumentView : UserControl
 
         InspectorTitle.Text = InspectorPageInfo.GetTitle(page);
         InspectorHost.Content = inspector;
+
+        // 与参考项目一致：打开 Textures 页时，三维视图切换为贴图视图。
+        Scene.TextureViewActive = page == InspectorPage.Textures;
         inspector.Refresh();
     }
 

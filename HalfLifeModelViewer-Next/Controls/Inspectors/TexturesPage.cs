@@ -1,68 +1,51 @@
-using System.Numerics;
-using System.Runtime.InteropServices.WindowsRuntime;
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
-using HalfLifeModelViewer.Rendering;
+using HalfLifeModelViewer_Next.Models;
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
-using Windows.Devices.Input;
-using Windows.Foundation;
 using Windows.System;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
 /// <summary>
-/// Texture 页：列表、属性、标志编辑、玩家颜色、UV 线框选项与底部的贴图预览。
-/// 预览倍率、UV 开关是本页的视图状态；标志与名称修改通过撤销栈进入文档。
+/// Texture 页：列表、名称、属性摘要、标志编辑、玩家颜色，以及贴图视图的倍率与 UV 选项。
+/// 贴图画在三维视图上的 <see cref="TextureView"/> 里（与参考项目一致），倍率与 UV 开关由它保存；
+/// 标志与名称修改通过撤销栈进入文档。
 /// </summary>
 internal sealed class TexturesPage : InspectorPageBase
 {
-    private const double ScaleMinimum = 0.1;
-    private const double ScaleMaximum = 20;
-    private const double ScaleStep = 0.1;
-    private const double PreviewHeight = 280;
-    private const double WheelZoomFactor = 1.25;
+    private const double SliderLabelWidth = 120;
+
+    // 控件默认高度 44，会占掉不少纵向空间；滑块本体只有 20 高。
+    private const double SliderHeight = 32;
 
     private ComboBox? _textures;
     private int _detailStart;
     private int _selected;
-    private double _scale = 1;
-    private bool _showUv;
-    private bool _overlayUv;
-    private bool _antiAlias;
-    private int _meshIndex = -1;
-    private int _top;
-    private int _bottom;
-    private TextBlock _colormapValue = new();
     private IReadOnlyList<(StudioSubModel SubModel, StudioMesh Mesh)> _meshes = [];
-
-    private Image? _previewImage;
     private Slider? _scaleSlider;
-    private ScrollViewer? _previewScroll;
-    private Grid? _previewCanvas;
     private bool _syncingScale;
-    private bool _centerPending;
-    private bool _panning;
-    private Point _panStart;
-    private double _panOffsetX;
-    private double _panOffsetY;
-    private Point? _scrollTarget;
+
+    private TextureView? View => Scene?.TextureView;
+
+    public override void Bind(DocumentTab tab, SceneView scene)
+    {
+        base.Bind(tab, scene);
+        scene.TextureView.ScaleChanged += (_, _) => SyncScaleSlider();
+    }
 
     public override void Refresh()
     {
         ClearContent();
         _textures = null;
-        _previewImage = null;
         _scaleSlider = null;
-        _previewScroll = null;
-        _previewCanvas = null;
-        _panning = false;
-        _scrollTarget = null;
+        _syncingScale = false;
         if (Tab is null)
         {
+            View?.Clear();
             AddRow("Status", "No model open");
             return;
         }
@@ -70,13 +53,14 @@ internal sealed class TexturesPage : InspectorPageBase
         var textures = Tab.Document.Textures;
         if (textures.Count == 0)
         {
+            View?.Clear();
             AddRow("Status", "Model has no textures");
             return;
         }
 
         // 重建页面时保留当前选择，避免每次编辑后跳回第一张纹理。
         _selected = Math.Clamp(_selected, 0, textures.Count - 1);
-        _textures = AddCombo("Texture", combo =>
+        _textures = AddInlineCombo("Texture", combo =>
         {
             for (int i = 0; i < textures.Count; i++)
             {
@@ -102,77 +86,147 @@ internal sealed class TexturesPage : InspectorPageBase
 
         var texture = Tab.Document.Textures[_selected];
         _meshes = FindMeshes(texture.Index);
-        if (_meshIndex >= _meshes.Count)
-        {
-            _meshIndex = -1;
-        }
+        var view = View;
 
         while (Root.Children.Count > _detailStart)
         {
             Root.Children.RemoveAt(Root.Children.Count - 1);
         }
 
-        AddSection("Properties");
         AddNameEditor(texture);
-        AddRow("Dimensions", $"{texture.Width} × {texture.Height}");
-        AddRow("Source", texture.IsExternal ? "External T.mdl" : "Main File");
-        AddRow("Flags", InspectorFormat.TextureFlags(texture.Flags));
-        AddRow("Pixel Count", texture.Pixels.Length.ToString());
-        AddRow("Palette Bytes", texture.Palette.Length.ToString());
+        AddSummary(
+            ("Dimensions", $"{texture.Width} × {texture.Height}"),
+            ("Source", texture.IsExternal ? "External T.mdl" : "Main File"),
+            ("Flags", InspectorFormat.TextureFlags(texture.Flags)),
+            ("Pixels", texture.Pixels.Length.ToString()),
+            ("Palette", $"{texture.Palette.Length} B"),
+            ("Skins", FormatSkinFamilies(texture.Index)));
 
-        AddSection("Skin Family Reference");
-        int count = 0;
-        foreach (var family in Tab.Document.SkinFamilies)
+        AddChecks(CreateTwoColumnGrid(3),
+            ("Chrome", texture.Flags.HasFlag(StudioTextureFlags.Chrome), v => SetFlag(StudioTextureFlags.Chrome, v)),
+            ("Additive", texture.Flags.HasFlag(StudioTextureFlags.Additive), v => SetFlag(StudioTextureFlags.Additive, v)),
+            ("Transparent", texture.Flags.HasFlag(StudioTextureFlags.Masked), v => SetFlag(StudioTextureFlags.Masked, v)),
+            ("Flat Shade", texture.Flags.HasFlag(StudioTextureFlags.FlatShade), v => SetFlag(StudioTextureFlags.FlatShade, v)),
+            ("Fullbright", texture.Flags.HasFlag(StudioTextureFlags.FullBright), v => SetFlag(StudioTextureFlags.FullBright, v)),
+            ("Mipmaps", texture.Flags.HasFlag(StudioTextureFlags.Mipmaps), v => SetFlag(StudioTextureFlags.Mipmaps, v)));
+
+        (int top, int bottom) = Scene?.Colormap ?? (0, 0);
+        if (view is not null)
         {
-            if (family.TextureIndices.Contains(texture.Index) && count++ < 8)
-            {
-                AddRow($"Skin #{family.Index}", "References this texture");
-            }
-        }
-        if (count == 0)
-        {
-            AddRow("Status", "No skin family references this texture");
+            view.TopColor = top;
+            view.BottomColor = bottom;
+            view.Show(texture, _meshes);
         }
 
-        AddSection("Flags");
-        AddCheck("Chrome", texture.Flags.HasFlag(StudioTextureFlags.Chrome), v => SetFlag(StudioTextureFlags.Chrome, v));
-        AddCheck("Additive", texture.Flags.HasFlag(StudioTextureFlags.Additive), v => SetFlag(StudioTextureFlags.Additive, v));
-        AddCheck("Transparent", texture.Flags.HasFlag(StudioTextureFlags.Masked), v => SetFlag(StudioTextureFlags.Masked, v));
-        AddCheck("Flat Shade", texture.Flags.HasFlag(StudioTextureFlags.FlatShade), v => SetFlag(StudioTextureFlags.FlatShade, v));
-        AddCheck("Fullbright", texture.Flags.HasFlag(StudioTextureFlags.FullBright), v => SetFlag(StudioTextureFlags.FullBright, v));
-        AddCheck("Mipmaps", texture.Flags.HasFlag(StudioTextureFlags.Mipmaps), v => SetFlag(StudioTextureFlags.Mipmaps, v));
+        AddColormapSliders(top, bottom);
 
-        AddSection("Colormap");
-        (_top, _bottom) = Scene?.Colormap ?? (0, 0);
-        AddSliderRow("Top Color", 0, 255, _top, v => v.ToString("0"), OnTopColorChanged);
-        AddSliderRow("Bottom Color", 0, 255, _bottom, v => v.ToString("0"), OnBottomColorChanged);
-        _colormapValue = AddRow("Colormap value", FormatColormap(_top, _bottom));
-
-        AddSection("Preview");
-        _scaleSlider = AddSliderRow("Texture Scale", ScaleMinimum, ScaleMaximum, _scale, FormatScale, v =>
+        _scaleSlider = AddSliderRow("Texture Scale", TextureView.ScaleMinimum, TextureView.ScaleMaximum, view?.ScaleFactor ?? 1, FormatScale, v =>
         {
             if (!_syncingScale)
             {
-                ZoomPreview(v, null);
+                view?.Zoom(v, null);
             }
         });
-        AddCheck("Show UV Map", _showUv, v =>
+        AddUvOptions(view);
+    }
+
+    /// <summary>引用该纹理的皮肤族编号；没有时为 None。</summary>
+    private string FormatSkinFamilies(int textureIndex)
+    {
+        ArgumentNullException.ThrowIfNull(Tab);
+        var indices = Tab.Document.SkinFamilies
+            .Where(family => family.TextureIndices.Contains(textureIndex))
+            .Select(family => $"#{family.Index}");
+        string text = string.Join(", ", indices);
+        return text.Length == 0 ? "None" : text;
+    }
+
+    /// <summary>
+    /// 一段自动换行的“标签 值”文本，宽度够时一行放两组。
+    /// 标签淡色，并与值之间用不换行空格连接，避免标签落在行尾、值落到下一行。
+    /// </summary>
+    private TextBlock AddSummary(params (string Label, string Value)[] items)
+    {
+        Brush dim = TextSecondaryBrush;
+        var text = new TextBlock
         {
-            _showUv = v;
-            RenderPreview();
-        });
-        AddCheck("Overlay UV Map", _overlayUv, v =>
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 18,
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+        };
+        for (int i = 0; i < items.Length; i++)
         {
-            _overlayUv = v;
-            RenderPreview();
-        });
-        AddCheck("Anti-Alias Lines", _antiAlias, v =>
+            if (i > 0)
+            {
+                text.Inlines.Add(new Run { Text = "   ", Foreground = dim });
+            }
+            text.Inlines.Add(new Run { Text = items[i].Label + "\u00A0", Foreground = dim });
+            text.Inlines.Add(new Run { Text = items[i].Value });
+        }
+
+        Root.Children.Add(text);
+        return text;
+    }
+
+    /// <summary>两列等宽的网格，行距、列距与页面一致。</summary>
+    private static Grid CreateTwoColumnGrid(int rows)
+    {
+        var grid = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        for (int i = 0; i < rows; i++)
         {
-            _antiAlias = v;
-            RenderPreview();
+            grid.RowDefinitions.Add(new RowDefinition());
+        }
+        return grid;
+    }
+
+    /// <summary>把复选框按一行两个放入网格后加入页面。</summary>
+    private void AddChecks(Grid grid, params (string Label, bool Value, Action<bool> Changed)[] checks)
+    {
+        for (int i = 0; i < checks.Length; i++)
+        {
+            CheckBox check = CreateCheck(checks[i].Label, checks[i].Value, checks[i].Changed);
+            Grid.SetColumn(check, i % 2);
+            Grid.SetRow(check, i / 2);
+            grid.Children.Add(check);
+        }
+        Root.Children.Add(grid);
+    }
+
+    private void AddUvOptions(TextureView? view)
+    {
+        var grid = CreateTwoColumnGrid(2);
+        AddChecks(grid,
+            ("Show UV Map", view?.ShowUv ?? false, v => SetUvOption(view, () => view!.ShowUv = v)),
+            ("Overlay UV Map", view?.OverlayUv ?? false, v => SetUvOption(view, () => view!.OverlayUv = v)),
+            ("Anti-Alias Lines", view?.AntiAlias ?? false, v => SetUvOption(view, () => view!.AntiAlias = v)));
+
+        // 第四格放 Mesh 下拉框。
+        var mesh = new StackPanel();
+        mesh.Children.Add(new TextBlock
+        {
+            Text = "Mesh",
+            FontSize = 12,
+            Opacity = 0.65,
+            Margin = new Thickness(0, 6, 0, 2),
         });
-        AddMeshCombo();
-        AddPreview();
+        mesh.Children.Add(FillMeshCombo(view));
+        Grid.SetColumn(mesh, 1);
+        Grid.SetRow(mesh, 1);
+        grid.Children.Add(mesh);
+    }
+
+    private static void SetUvOption(TextureView? view, Action apply)
+    {
+        if (view is null)
+        {
+            return;
+        }
+
+        apply();
+        view.RenderPreview();
     }
 
     private void AddNameEditor(StudioTexture texture)
@@ -246,359 +300,183 @@ internal sealed class TexturesPage : InspectorPageBase
         Tab.Undo.Execute(new SetTextureFlagsCommand(_selected, flags));
     }
 
-    private void OnTopColorChanged(double value)
-    {
-        _top = (int)value;
-        ApplyColormap();
-    }
-
-    private void OnBottomColorChanged(double value)
-    {
-        _bottom = (int)value;
-        ApplyColormap();
-    }
-
-    /// <summary>颜色只影响本标签的视图：重映射三维视图的纹理，并刷新预览。</summary>
-    private void ApplyColormap()
-    {
-        Scene?.SetColormap(_top, _bottom);
-        _colormapValue.Text = FormatColormap(_top, _bottom);
-        RenderPreview();
-    }
-
-    // 游戏内 topcolor/bottomcolor 用一个 16 位值保存：低 8 位为上颜色，高 8 位为下颜色。
-    private static string FormatColormap(int top, int bottom)
-        => ((top & 0xFF) | ((bottom & 0xFF) << 8)).ToString();
-
     private static string FormatScale(double scale) => $"{scale:0.##} ×";
 
-    /// <summary>一行“标签 + 当前值”，下面是滑块；拖动时值文本随滑块更新。</summary>
-    private Slider AddSliderRow(
-        string label, double minimum, double maximum, double value, Func<double, string> format, Action<double> onChanged)
+    private void SyncScaleSlider()
     {
-        TextBlock valueText = AddRow(label, format(value));
-
-        var slider = new Slider
-        {
-            Minimum = minimum,
-            Maximum = maximum,
-            StepFrequency = ScaleStep,
-            Value = value,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-        };
-        slider.ValueChanged += (_, e) =>
-        {
-            valueText.Text = format(e.NewValue);
-            if (!Updating)
-            {
-                onChanged(e.NewValue);
-            }
-        };
-        Root.Children.Add(slider);
-        return slider;
-    }
-
-    private void AddMeshCombo()
-    {
-        AddCombo("Mesh", combo =>
-        {
-            if (_meshes.Count == 0)
-            {
-                combo.Items.Add("(no mesh uses this texture)");
-                combo.SelectedIndex = 0;
-                combo.IsEnabled = false;
-                return;
-            }
-
-            for (int i = 0; i < _meshes.Count; i++)
-            {
-                combo.Items.Add($"Mesh {i + 1}");
-            }
-
-            // 多于一个网格时提供 “All”；只有一个网格时它等同于 “All”，直接选中它。
-            bool hasAll = _meshes.Count > 1;
-            int allIndex = _meshes.Count;
-            if (hasAll)
-            {
-                combo.Items.Add("All");
-            }
-
-            combo.SelectedIndex = _meshIndex >= 0 && _meshIndex < _meshes.Count ? _meshIndex : (hasAll ? allIndex : 0);
-            combo.SelectionChanged += (_, _) =>
-            {
-                _meshIndex = hasAll && combo.SelectedIndex == allIndex ? -1 : combo.SelectedIndex;
-                RenderPreview();
-            };
-        });
-    }
-
-    private void AddPreview()
-    {
-        var image = new Image
-        {
-            Stretch = Stretch.Fill,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-
-        // 画布不小于视口：图片小于视口时居中；大于视口时画布等于图片，可以滚动到边缘。
-        var canvas = new Grid();
-        canvas.Children.Add(image);
-
-        // 指针事件在画布上处理并标记已处理，内层 ScrollViewer 与外层页面都不会再滚动。
-        canvas.PointerWheelChanged += OnPreviewWheel;
-        canvas.PointerPressed += OnPreviewPointerPressed;
-        canvas.PointerMoved += OnPreviewPointerMoved;
-        canvas.PointerReleased += OnPreviewPointerReleased;
-        canvas.PointerCaptureLost += (_, _) => _panning = false;
-
-        var scroll = new ScrollViewer
-        {
-            Height = PreviewHeight,
-            Content = canvas,
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollMode = ScrollMode.Enabled,
-            VerticalScrollMode = ScrollMode.Enabled,
-        };
-        scroll.SizeChanged += OnPreviewSizeChanged;
-
-        Root.Children.Add(new Border
-        {
-            Child = scroll,
-            BorderThickness = new Thickness(1),
-            BorderBrush = (Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
-            CornerRadius = new CornerRadius(4),
-        });
-        _previewImage = image;
-        _previewCanvas = canvas;
-        _previewScroll = scroll;
-        _centerPending = true;
-        RenderPreview();
-    }
-
-    private void OnPreviewSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (_previewScroll is null)
+        if (_syncingScale || _scaleSlider is null || View is null)
         {
             return;
         }
 
-        _previewScroll.UpdateLayout();
-        UpdateCanvasSize();
-        if (_centerPending)
-        {
-            _centerPending = false;
-            CenterPreview();
-        }
-    }
-
-    /// <summary>滚轮缩放：保持光标下的纹素位置不动。</summary>
-    private void OnPreviewWheel(object sender, PointerRoutedEventArgs e)
-    {
-        var scroll = _previewScroll;
-        if (scroll is null || Tab is null)
-        {
-            return;
-        }
-
-        int delta = e.GetCurrentPoint(scroll).Properties.MouseWheelDelta;
-        e.Handled = true;
-        if (delta == 0)
-        {
-            return;
-        }
-
-        double factor = delta > 0 ? WheelZoomFactor : 1 / WheelZoomFactor;
-        ZoomPreview(Math.Clamp(_scale * factor, ScaleMinimum, ScaleMaximum), e.GetCurrentPoint(scroll).Position);
-    }
-
-    private void OnPreviewPointerPressed(object sender, PointerRoutedEventArgs e)
-    {
-        var scroll = _previewScroll;
-        if (scroll is null || !e.Pointer.PointerDeviceType.Equals(PointerDeviceType.Mouse) || !CanPan())
-        {
-            return;
-        }
-
-        _panning = true;
-        _panStart = e.GetCurrentPoint(scroll).Position;
-        _panOffsetX = scroll.HorizontalOffset;
-        _panOffsetY = scroll.VerticalOffset;
-        _previewCanvas?.CapturePointer(e.Pointer);
-        e.Handled = true;
-    }
-
-    private void OnPreviewPointerMoved(object sender, PointerRoutedEventArgs e)
-    {
-        if (!_panning || _previewScroll is null)
-        {
-            return;
-        }
-
-        Point position = e.GetCurrentPoint(_previewScroll).Position;
-        ScrollPreviewTo(_panOffsetX - (position.X - _panStart.X), _panOffsetY - (position.Y - _panStart.Y));
-        e.Handled = true;
-    }
-
-    private void OnPreviewPointerReleased(object sender, PointerRoutedEventArgs e)
-    {
-        if (!_panning)
-        {
-            return;
-        }
-
-        _panning = false;
-        _previewCanvas?.ReleasePointerCapture(e.Pointer);
-        e.Handled = true;
-    }
-
-    private bool CanPan()
-        => _previewCanvas is not null
-            && _previewScroll is not null
-            && (_previewCanvas.Width > _previewScroll.ViewportWidth + 0.5
-                || _previewCanvas.Height > _previewScroll.ViewportHeight + 0.5);
-
-    /// <summary>
-    /// 缩放到指定倍率，并保持 <paramref name="anchor"/>（视口坐标）处的纹素位置不动；
-    /// anchor 为 null 时以视口中心为锚点。
-    /// </summary>
-    private void ZoomPreview(double scale, Point? anchor)
-    {
-        var scroll = _previewScroll;
-        if (scroll is null || scale == _scale)
-        {
-            return;
-        }
-
-        var anchorPoint = anchor ?? new Point(scroll.ViewportWidth / 2, scroll.ViewportHeight / 2);
-        double textureX = (scroll.HorizontalOffset + anchorPoint.X) / _scale;
-        double textureY = (scroll.VerticalOffset + anchorPoint.Y) / _scale;
-
-        SetScale(scale);
-        scroll.UpdateLayout();
-        ScrollPreviewTo(textureX * scale - anchorPoint.X, textureY * scale - anchorPoint.Y);
-    }
-
-    private void SetScale(double scale)
-    {
-        _scale = scale;
-
-        // 同步滑块时不再回调缩放，避免重复生成位图。
         _syncingScale = true;
         try
         {
-            if (_scaleSlider is not null)
-            {
-                _scaleSlider.Value = scale;
-            }
+            _scaleSlider.Value = View.ScaleFactor;
         }
         finally
         {
             _syncingScale = false;
         }
-
-        RenderPreview();
     }
 
-    private void CenterPreview()
+    /// <summary>Top/Bottom Color 两个滑块并排：第一行是“标签 当前值”，第二行是滑块。</summary>
+    private void AddColormapSliders(int top, int bottom)
     {
-        var scroll = _previewScroll;
-        if (scroll is null)
+        var grid = CreateTwoColumnGrid(2);
+        (TextBlock topLabel, Slider topSlider) = CreateSlider("Top Color", 0, 255, top, v => v.ToString("0"), OnTopColorChanged);
+        (TextBlock bottomLabel, Slider bottomSlider) = CreateSlider("Bottom Color", 0, 255, bottom, v => v.ToString("0"), OnBottomColorChanged);
+        grid.Children.Add(topLabel);
+        grid.Children.Add(topSlider);
+        Grid.SetRow(topSlider, 1);
+        Grid.SetColumn(bottomLabel, 1);
+        grid.Children.Add(bottomLabel);
+        Grid.SetColumn(bottomSlider, 1);
+        Grid.SetRow(bottomSlider, 1);
+        grid.Children.Add(bottomSlider);
+        Root.Children.Add(grid);
+    }
+
+    private void OnTopColorChanged(double value)
+    {
+        if (View is not null)
+        {
+            View.TopColor = (int)value;
+        }
+
+        ApplyColormap();
+    }
+
+    private void OnBottomColorChanged(double value)
+    {
+        if (View is not null)
+        {
+            View.BottomColor = (int)value;
+        }
+
+        ApplyColormap();
+    }
+
+    /// <summary>颜色只影响本标签的视图：重映射三维视图的纹理，并刷新贴图视图。</summary>
+    private void ApplyColormap()
+    {
+        if (Scene is null || View is null)
         {
             return;
         }
 
-        ScrollPreviewTo(
-            (scroll.ExtentWidth - scroll.ViewportWidth) / 2,
-            (scroll.ExtentHeight - scroll.ViewportHeight) / 2);
+        Scene.SetColormap(View.TopColor, View.BottomColor);
+        View.RenderPreview();
     }
 
-    /// <summary>按画布尺寸限制偏移后滚动；布局尚未完成导致本次未生效时，在下一帧重试一次。</summary>
-    private void ScrollPreviewTo(double x, double y)
+    /// <summary>一行内放“标签 当前值”与滑块；拖动时值文本随滑块更新。</summary>
+    private Slider AddSliderRow(
+        string label, double minimum, double maximum, double value, Func<double, string> format, Action<double> onChanged)
     {
-        var scroll = _previewScroll;
-        var canvas = _previewCanvas;
-        if (scroll is null || canvas is null)
-        {
-            return;
-        }
+        var grid = new Grid { ColumnSpacing = 8 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SliderLabelWidth) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var target = new Point(
-            Math.Clamp(x, 0, Math.Max(0, canvas.Width - scroll.ViewportWidth)),
-            Math.Clamp(y, 0, Math.Max(0, canvas.Height - scroll.ViewportHeight)));
+        (TextBlock labelValue, Slider slider) = CreateSlider(label, minimum, maximum, value, format, onChanged);
+        grid.Children.Add(labelValue);
+        Grid.SetColumn(slider, 1);
+        grid.Children.Add(slider);
+        Root.Children.Add(grid);
+        return slider;
+    }
 
-        if (!scroll.ChangeView(target.X, target.Y, null, true))
+    /// <summary>滑块与随动的“标签 当前值”文本；调用方决定如何摆放。</summary>
+    private (TextBlock Label, Slider Slider) CreateSlider(
+        string label, double minimum, double maximum, double value, Func<double, string> format, Action<double> onChanged)
+    {
+        var labelValue = new TextBlock
         {
-            _scrollTarget = target;
-            scroll.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            Text = $"{label} {format(value)}",
+            FontSize = 12,
+            Opacity = 0.65,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+        var slider = new Slider
+        {
+            Minimum = minimum,
+            Maximum = maximum,
+            StepFrequency = 0.1,
+            Value = value,
+            Height = SliderHeight,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        slider.ValueChanged += (_, e) =>
+        {
+            labelValue.Text = $"{label} {format(e.NewValue)}";
+            if (!Updating)
             {
-                if (_scrollTarget is { } pending && ReferenceEquals(scroll, _previewScroll))
-                {
-                    _scrollTarget = null;
-                    scroll.ChangeView(pending.X, pending.Y, null, true);
-                }
-            });
-        }
+                onChanged(e.NewValue);
+            }
+        };
+        return (labelValue, slider);
     }
 
-    /// <summary>按当前倍率、颜色与 UV 开关重新生成预览位图。</summary>
-    private void RenderPreview()
+    /// <summary>标签与下拉框并排的一行，标签列宽与键值行一致。</summary>
+    private ComboBox AddInlineCombo(string label, Action<ComboBox> initialized)
     {
-        if (_previewImage is null || Tab is null)
+        var grid = new Grid { ColumnSpacing = 8 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(LabelColumnWidth) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.Children.Add(new TextBlock
         {
-            return;
-        }
+            Text = label,
+            FontSize = 12,
+            Opacity = 0.65,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
 
-        var texture = Tab.Document.Textures[_selected];
-        List<Vector2>? triangles = _showUv && _meshes.Count > 0 ? CollectTriangles() : null;
-        int raster = TexturePreview.GetRasterScale(_scale, texture.Width, texture.Height);
-        var bitmap = TexturePreview.Compose(texture, _top, _bottom, triangles, _overlayUv, _antiAlias, raster);
-
-        var source = new WriteableBitmap(bitmap.Width, bitmap.Height);
-        using (var stream = source.PixelBuffer.AsStream())
-        {
-            stream.Write(bitmap.Pixels);
-        }
-
-        _previewImage.Source = source;
-        _previewImage.Width = texture.Width * _scale;
-        _previewImage.Height = texture.Height * _scale;
-        UpdateCanvasSize();
+        var combo = CreateCombo();
+        initialized(combo);
+        Grid.SetColumn(combo, 1);
+        grid.Children.Add(combo);
+        Root.Children.Add(grid);
+        return combo;
     }
 
-    private void UpdateCanvasSize()
+    /// <summary>填充 Mesh 下拉框；页面刷新时保留当前选择。</summary>
+    private ComboBox FillMeshCombo(TextureView? view)
     {
-        if (_previewCanvas is null || _previewScroll is null || _previewImage is null)
+        var combo = CreateCombo();
+        int meshIndex = view?.MeshIndex ?? -1;
+        if (_meshes.Count == 0)
         {
-            return;
+            combo.Items.Add("(none)");
+            combo.SelectedIndex = 0;
+            combo.IsEnabled = false;
+            return combo;
         }
 
-        _previewCanvas.Width = Math.Max(_previewScroll.ViewportWidth, _previewImage.Width);
-        _previewCanvas.Height = Math.Max(_previewScroll.ViewportHeight, _previewImage.Height);
-    }
-
-    /// <summary>收集选中网格（-1 为全部）的三角形顶点，纹素坐标，每三个一点。</summary>
-    private List<Vector2> CollectTriangles()
-    {
-        var triangles = new List<Vector2>();
-        for (int m = 0; m < _meshes.Count; m++)
+        for (int i = 0; i < _meshes.Count; i++)
         {
-            if (_meshIndex >= 0 && m != _meshIndex)
+            combo.Items.Add($"Mesh {i + 1}");
+        }
+
+        // 多于一个网格时提供 “All”；只有一个网格时它等同于 “All”，直接选中它。
+        bool hasAll = _meshes.Count > 1;
+        int allIndex = _meshes.Count;
+        if (hasAll)
+        {
+            combo.Items.Add("All");
+        }
+
+        combo.SelectedIndex = meshIndex >= 0 && meshIndex < _meshes.Count ? meshIndex : (hasAll ? allIndex : 0);
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (view is null)
             {
-                continue;
+                return;
             }
 
-            (StudioSubModel subModel, StudioMesh mesh) = _meshes[m];
-            var decoded = TriangleDecoder.Decode(subModel, mesh);
-            for (int i = 0; i < decoded.Indices.Length; i++)
-            {
-                triangles.Add(decoded.Vertices[decoded.Indices[i]].TexCoord);
-            }
-        }
-
-        return triangles;
+            view.MeshIndex = hasAll && combo.SelectedIndex == allIndex ? -1 : combo.SelectedIndex;
+            view.RenderPreview();
+        };
+        return combo;
     }
 
     /// <summary>

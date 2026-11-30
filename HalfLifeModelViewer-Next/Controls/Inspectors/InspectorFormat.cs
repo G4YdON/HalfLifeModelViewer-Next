@@ -75,14 +75,15 @@ internal static class InspectorFormat
 
     public static string TextureFlags(StudioTextureFlags flags)
     {
+        // 名称与 Textures 页的复选框一致。
         var names = new List<string>();
         if (flags.HasFlag(StudioTextureFlags.FlatShade)) names.Add("Flat Shade");
         if (flags.HasFlag(StudioTextureFlags.Chrome)) names.Add("Chrome");
         if (flags.HasFlag(StudioTextureFlags.FullBright)) names.Add("Fullbright");
-        if (flags.HasFlag(StudioTextureFlags.Mipmaps)) names.Add("Mipmap");
-        if (flags.HasFlag(StudioTextureFlags.Alpha)) names.Add("Transparent");
+        if (flags.HasFlag(StudioTextureFlags.Mipmaps)) names.Add("Mipmaps");
+        if (flags.HasFlag(StudioTextureFlags.Alpha)) names.Add("Alpha");
         if (flags.HasFlag(StudioTextureFlags.Additive)) names.Add("Additive");
-        if (flags.HasFlag(StudioTextureFlags.Masked)) names.Add("Masked");
+        if (flags.HasFlag(StudioTextureFlags.Masked)) names.Add("Transparent");
         return names.Count == 0 ? "None" : string.Join("、", names);
     }
 

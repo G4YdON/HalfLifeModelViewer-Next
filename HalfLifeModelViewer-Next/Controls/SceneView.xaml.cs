@@ -156,6 +156,33 @@ public sealed partial class SceneView : UserControl
     /// <summary>当前文档；未加载模型时为 <see langword="null"/>。</summary>
     public StudioModelDocument? Document => _document;
 
+    /// <summary>覆盖在三维视图上的贴图视图；倍率与 UV 选项由它自己保存。</summary>
+    internal TextureView TextureView => TextureLayer;
+
+    /// <summary>
+    /// 贴图视图模式：Textures 页打开时为 true。三维视图只画背景，不画模型、地面与辅助对象。
+    /// </summary>
+    public bool TextureViewActive
+    {
+        get => _textureViewActive;
+        set
+        {
+            if (_textureViewActive == value)
+            {
+                return;
+            }
+
+            _textureViewActive = value;
+            TextureLayer.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+            if (!value)
+            {
+                TextureLayer.Clear();
+            }
+        }
+    }
+
+    private bool _textureViewActive;
+
     /// <summary>当前相机状态，供控制条与状态栏读取。</summary>
     public CameraState Camera => _camera;
 
@@ -759,9 +786,13 @@ public sealed partial class SceneView : UserControl
                     background.Z,
                     background.W));
                 _helpers?.DrawBackground(_target, _settings);
-                _helpers?.DrawGround(_target, _settings, _camera);
-                _modelRenderer.Draw(_target, _settings, _camera);
-                _helpers?.DrawOverlays(_target, _settings, _camera);
+                if (!_textureViewActive)
+                {
+                    _helpers?.DrawGround(_target, _settings, _camera);
+                    _modelRenderer.Draw(_target, _settings, _camera);
+                    _helpers?.DrawOverlays(_target, _settings, _camera);
+                }
+
                 presented = _target.Present();
             }
             else

@@ -89,6 +89,14 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
 
     protected CheckBox AddCheck(string label, bool value, Action<bool> onChanged)
     {
+        CheckBox box = CreateCheck(label, value, onChanged);
+        Root.Children.Add(box);
+        return box;
+    }
+
+    /// <summary>只构造复选框，不加入页面；用于一行放多个复选框的布局。</summary>
+    protected CheckBox CreateCheck(string label, bool value, Action<bool> onChanged)
+    {
         var box = new CheckBox { Content = label, IsChecked = value, FontSize = 12 };
         box.Click += (_, _) =>
         {
@@ -97,7 +105,6 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
                 onChanged(box.IsChecked == true);
             }
         };
-        Root.Children.Add(box);
         return box;
     }
 
@@ -110,11 +117,14 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
             Opacity = 0.65,
             Margin = new Thickness(0, 6, 0, 2),
         });
-        var combo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
+        var combo = CreateCombo();
         initialized(combo);
         Root.Children.Add(combo);
         return combo;
     }
+
+    protected ComboBox CreateCombo()
+        => new() { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = 12 };
 
     protected Slider AddSlider(string label, double maximum, double value, Action<double> onChanged, double stepFrequency = 1)
     {
@@ -153,4 +163,16 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
     }
 
     protected static void SetSettings(SceneView scene, RenderSettings settings) => scene.Settings = settings;
+
+    /// <summary>淡色文字画刷（App.xaml 按主题定义），与标签的 65% 不透明度效果一致。</summary>
+    protected Brush TextSecondaryBrush
+    {
+        get
+        {
+            // 主题字典要按当前主题取，直接用 Resources[key] 查不到。
+            string theme = ActualTheme.ToString();
+            var dictionary = (ResourceDictionary)Application.Current.Resources.ThemeDictionaries[theme];
+            return (Brush)dictionary["TextSecondaryBrush"];
+        }
+    }
 }
