@@ -90,6 +90,9 @@ internal sealed class TextureView : UserControl
     public bool OverlayUv { get; set; }
     public bool AntiAlias { get; set; }
 
+    /// <summary>当前显示的纹理；离开 Textures 页被清空后为 <see langword="null"/>。</summary>
+    public StudioTexture? Texture => _texture;
+
     /// <summary>只显示第几个网格的 UV；-1 为全部。</summary>
     public int MeshIndex { get; set; } = -1;
 

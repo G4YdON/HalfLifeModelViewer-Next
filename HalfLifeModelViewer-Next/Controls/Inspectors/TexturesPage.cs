@@ -26,6 +26,15 @@ internal sealed class TexturesPage : InspectorPageBase
     private Slider? _scaleSlider;
     private bool _syncingScale;
 
+    // 就地回填所需的控件引用：文档变化时只改这些控件的值，不重建页面。
+    private readonly Dictionary<StudioTextureFlags, CheckBox> _flagChecks = [];
+    private TextBlock? _flagsValue;
+    private TextBox? _nameBox;
+    private bool _syncingCombo;
+    private int _builtCount = -1;
+    private string _builtName = string.Empty;
+    private string _builtSkins = string.Empty;
+
     private TextureView? View => Scene?.TextureView;
 
     public override void Bind(DocumentTab tab, SceneView scene)
@@ -36,10 +45,28 @@ internal sealed class TexturesPage : InspectorPageBase
 
     public override void Refresh()
     {
+        // 尽量就地回填：整页重建会重新加载每个复选框，勾选一个标志时其余标志的
+        // 勾选动画也会跟着重播一遍，贴图视图还会被重置回居中位置。
+        if (SyncInPlace())
+        {
+            return;
+        }
+
+        Build();
+    }
+
+    private void Build()
+    {
         ClearContent();
         _textures = null;
         _scaleSlider = null;
         _syncingScale = false;
+        _flagChecks.Clear();
+        _flagsValue = null;
+        _nameBox = null;
+        _builtCount = -1;
+        _builtName = string.Empty;
+        _builtSkins = string.Empty;
         if (Tab is null)
         {
             View?.Clear();
@@ -64,14 +91,122 @@ internal sealed class TexturesPage : InspectorPageBase
                 combo.Items.Add($"{i}: {textures[i].Name}");
             }
             combo.SelectedIndex = _selected;
-            combo.SelectionChanged += (_, _) =>
-            {
-                _selected = combo.SelectedIndex;
-                ShowTexture();
-            };
+            combo.SelectionChanged += (_, _) => OnTextureSelected(combo);
         });
         _detailStart = Root.Children.Count;
         ShowTexture();
+    }
+
+    private void OnTextureSelected(ComboBox combo)
+    {
+        // 就地改写列表项文字时会短暂重置选择，这里忽略这类通知。
+        if (_syncingCombo || combo.SelectedIndex < 0)
+        {
+            return;
+        }
+
+        _selected = combo.SelectedIndex;
+        ShowTexture();
+    }
+
+    /// <summary>
+    /// 文档变化后按现有控件就地回填。只有页面结构本身变了（纹理数量、皮肤族引用）
+    /// 才需要重建，其余情况都走这里。
+    /// </summary>
+    private bool SyncInPlace()
+    {
+        if (Tab is null || _textures is null || View is null || _flagsValue is null || _nameBox is null || _flagChecks.Count == 0)
+        {
+            return false;
+        }
+
+        var textures = Tab.Document.Textures;
+        if (_selected < 0 || _selected >= textures.Count || _builtCount != textures.Count || _textures.Items.Count != textures.Count)
+        {
+            return false;
+        }
+
+        var texture = textures[_selected];
+        string skins = FormatSkinFamilies(texture.Index);
+        if (skins != _builtSkins)
+        {
+            // 皮肤族引用变了，行文本需要重新排布。
+            return false;
+        }
+
+        SyncName(texture);
+        SyncFlags(texture);
+
+        // 离开 Textures 页时贴图视图会被清空，重新进入时要重新显示同一张纹理。
+        if (!ReferenceEquals(View.Texture, texture))
+        {
+            (int top, int bottom) = Scene?.Colormap ?? (View.TopColor, View.BottomColor);
+            View.TopColor = top;
+            View.BottomColor = bottom;
+            View.Show(texture, _meshes);
+        }
+
+        return true;
+    }
+
+    /// <summary>同步纹理名：列表项文字与名称输入框。名称没变时不动输入框，保留尚未提交的编辑。</summary>
+    private void SyncName(StudioTexture texture)
+    {
+        if (texture.Name == _builtName)
+        {
+            return;
+        }
+
+        _builtName = texture.Name;
+
+        if (_textures is not null && _selected < _textures.Items.Count)
+        {
+            string item = $"{_selected}: {texture.Name}";
+            if (!Equals(_textures.Items[_selected], item))
+            {
+                int index = _textures.SelectedIndex;
+                _syncingCombo = true;
+                try
+                {
+                    _textures.Items[_selected] = item;
+                    if (_textures.SelectedIndex != index)
+                    {
+                        _textures.SelectedIndex = index;
+                    }
+                }
+                finally
+                {
+                    _syncingCombo = false;
+                }
+            }
+        }
+
+        if (_nameBox is not null && _nameBox.FocusState == FocusState.Unfocused)
+        {
+            _nameBox.Text = texture.Name;
+        }
+    }
+
+    /// <summary>同步标志摘要与各复选框。程序赋值不会触发 Click，因此不会反向执行命令。</summary>
+    private void SyncFlags(StudioTexture texture)
+    {
+        if (_flagsValue is not null)
+        {
+            string summary = InspectorFormat.TextureFlags(texture.Flags);
+            if (_flagsValue.Text != summary)
+            {
+                _flagsValue.Text = summary;
+            }
+        }
+
+        foreach ((StudioTextureFlags flag, CheckBox check) in _flagChecks)
+        {
+            bool value = texture.Flags.HasFlag(flag);
+            if (check.IsChecked != value)
+            {
+                check.IsChecked = value;
+            }
+        }
     }
 
     private void ShowTexture()
@@ -90,23 +225,22 @@ internal sealed class TexturesPage : InspectorPageBase
             Root.Children.RemoveAt(Root.Children.Count - 1);
         }
 
-        AddNameEditor(texture);
+        _flagChecks.Clear();
+        _builtCount = Tab.Document.Textures.Count;
+        _builtName = texture.Name;
+        _builtSkins = FormatSkinFamilies(texture.Index);
+
+        _nameBox = AddNameEditor(texture);
 
         // 每种信息独占一行，标签列与其它信息页对齐。
         AddRow("Dimensions", $"{texture.Width} × {texture.Height}");
         AddRow("Source", texture.IsExternal ? "External T.mdl" : "Main File");
-        AddRow("Flags", InspectorFormat.TextureFlags(texture.Flags));
+        _flagsValue = AddRow("Flags", InspectorFormat.TextureFlags(texture.Flags));
         AddRow("Pixels", texture.Pixels.Length.ToString());
         AddRow("Palette", $"{texture.Palette.Length} B");
-        AddRow("Skins", FormatSkinFamilies(texture.Index));
+        AddRow("Skins", _builtSkins);
 
-        AddChecks(CreateTwoColumnGrid(3),
-            ("Chrome", texture.Flags.HasFlag(StudioTextureFlags.Chrome), v => SetFlag(StudioTextureFlags.Chrome, v)),
-            ("Additive", texture.Flags.HasFlag(StudioTextureFlags.Additive), v => SetFlag(StudioTextureFlags.Additive, v)),
-            ("Transparent", texture.Flags.HasFlag(StudioTextureFlags.Masked), v => SetFlag(StudioTextureFlags.Masked, v)),
-            ("Flat Shade", texture.Flags.HasFlag(StudioTextureFlags.FlatShade), v => SetFlag(StudioTextureFlags.FlatShade, v)),
-            ("Fullbright", texture.Flags.HasFlag(StudioTextureFlags.FullBright), v => SetFlag(StudioTextureFlags.FullBright, v)),
-            ("Mipmaps", texture.Flags.HasFlag(StudioTextureFlags.Mipmaps), v => SetFlag(StudioTextureFlags.Mipmaps, v)));
+        AddFlagChecks(texture, CreateTwoColumnGrid(3));
 
         (int top, int bottom) = Scene?.Colormap ?? (0, 0);
         if (view is not null)
@@ -150,6 +284,32 @@ internal sealed class TexturesPage : InspectorPageBase
             grid.RowDefinitions.Add(new RowDefinition());
         }
         return grid;
+    }
+
+    /// <summary>把标志复选框按一行两个放入网格后加入页面，并记录引用供就地回填。</summary>
+    private void AddFlagChecks(StudioTexture texture, Grid grid)
+    {
+        (StudioTextureFlags Flag, string Label)[] checks =
+        [
+            (StudioTextureFlags.Chrome, "Chrome"),
+            (StudioTextureFlags.Additive, "Additive"),
+            (StudioTextureFlags.Masked, "Transparent"),
+            (StudioTextureFlags.FlatShade, "Flat Shade"),
+            (StudioTextureFlags.FullBright, "Fullbright"),
+            (StudioTextureFlags.Mipmaps, "Mipmaps"),
+        ];
+
+        for (int i = 0; i < checks.Length; i++)
+        {
+            (StudioTextureFlags flag, string label) = checks[i];
+            CheckBox check = CreateCheck(label, texture.Flags.HasFlag(flag), v => SetFlag(flag, v));
+            Grid.SetColumn(check, i % 2);
+            Grid.SetRow(check, i / 2);
+            grid.Children.Add(check);
+            _flagChecks[flag] = check;
+        }
+
+        Root.Children.Add(grid);
     }
 
     /// <summary>把复选框按一行两个放入网格后加入页面。</summary>
@@ -199,7 +359,8 @@ internal sealed class TexturesPage : InspectorPageBase
         view.RenderPreview();
     }
 
-    private void AddNameEditor(StudioTexture texture)
+    /// <summary>纹理名输入框；返回引用，供就地回填时判断是否需要改写文本。</summary>
+    private TextBox AddNameEditor(StudioTexture texture)
     {
         var grid = new Grid { ColumnSpacing = 8 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(LabelColumnWidth) });
@@ -225,6 +386,7 @@ internal sealed class TexturesPage : InspectorPageBase
         Grid.SetColumn(box, 1);
         grid.Children.Add(box);
         Root.Children.Add(grid);
+        return box;
     }
 
     /// <summary>提交名称修改；名称无效或未变化时返回原名称，让输入框回退。</summary>
