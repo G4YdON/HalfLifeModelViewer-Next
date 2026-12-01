@@ -34,6 +34,12 @@ public sealed partial class MainWindow : Window
     /// <summary>临时状态提示的保留截止时间；期间不让统计信息覆盖状态栏。</summary>
     private DateTime _statusHoldUntil;
 
+    /// <summary>用户已经确认过关闭（保存完或选择不保存），之后的关闭请求直接放行。</summary>
+    private bool _closeConfirmed;
+
+    /// <summary>关闭提示框正在显示，避免连点关闭按钮时弹出多个对话框。</summary>
+    private bool _closePromptOpen;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -41,6 +47,7 @@ public sealed partial class MainWindow : Window
 
         _themeMode = AppTheme.Parse(App.Settings.Theme);
         ConfigureTitleBar();
+        AppWindow.Closing += OnAppWindowClosing;
 
         // 显式选中默认页，避免 NavigationView 在绑定前选中第一个可用项。
         Sections.SelectedItem = ModelDataSection;
@@ -500,20 +507,145 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        bool saved = TrySaveTab(tab, out string message);
+        ShowStatus(message, holdMilliseconds: saved ? 4000 : 8000);
+        UpdateSaveButton();
+    }
+
+    /// <summary>
+    /// 保存一个标签的修改。成功时清掉标题里的“*”，失败时把原因写进 <paramref name="message"/>，
+    /// 文件保持原状（<see cref="StudioModelWriter"/> 先校验后落盘）。
+    /// </summary>
+    private bool TrySaveTab(DocumentTab tab, out string message)
+    {
         try
         {
             IReadOnlyList<string> written = StudioModelWriter.Save(tab.Document);
-            ShowStatus(written.Count == 0
+            message = written.Count == 0
                 ? "Nothing to write: the model has no editable fields."
-                : $"Saved {string.Join(", ", written.Select(Path.GetFileName))}");
+                : $"Saved {string.Join(", ", written.Select(Path.GetFileName))}";
             UpdateTabHeader(tab);
-            UpdateSaveButton();
+            return true;
         }
         catch (Exception ex)
         {
             ErrorLog.Write("SaveModel", ex);
-            ShowStatus($"Failed to save {Path.GetFileName(tab.SourcePath)}: {ex.Message}", holdMilliseconds: 8000);
+            message = $"Failed to save {Path.GetFileName(tab.SourcePath)}: {ex.Message}";
+            return false;
         }
+    }
+
+    /// <summary>关闭窗口时若有未保存的修改，先取消关闭并弹提示；确认后才真正关闭。</summary>
+    private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_closeConfirmed)
+        {
+            return;
+        }
+
+        List<DocumentTab> modified = ModifiedTabs();
+        if (modified.Count == 0)
+        {
+            return;
+        }
+
+        args.Cancel = true;
+        _ = PromptCloseAsync(modified);
+    }
+
+    private List<DocumentTab> ModifiedTabs()
+        => Tabs.TabItems.OfType<TabViewItem>()
+            .Select(item => (item.Content as DocumentView)?.Tab)
+            .OfType<DocumentTab>()
+            .Where(tab => tab.IsModified)
+            .ToList();
+
+    /// <summary>提示框：Save All / Don't Save / Cancel。保存失败时留在窗口内，让用户先处理。</summary>
+    private async Task PromptCloseAsync(List<DocumentTab> modified)
+    {
+        if (_closePromptOpen)
+        {
+            return;
+        }
+
+        _closePromptOpen = true;
+        try
+        {
+            var content = new TextBlock
+            {
+                Text = BuildClosePrompt(modified),
+                TextWrapping = TextWrapping.Wrap,
+            };
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Root.XamlRoot,
+                Title = "Unsaved changes",
+                Content = content,
+                PrimaryButtonText = "Save All",
+                SecondaryButtonText = "Don't Save",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Primary,
+            };
+
+            ContentDialogResult result;
+            try
+            {
+                result = await dialog.ShowAsync();
+            }
+            catch (Exception ex)
+            {
+                // 例如另一个 ContentDialog 正在显示：保留窗口，不让关闭请求把未保存内容丢掉。
+                ErrorLog.Write("ClosePrompt", ex);
+                return;
+            }
+
+            if (result == ContentDialogResult.None)
+            {
+                return;
+            }
+
+            if (result == ContentDialogResult.Primary)
+            {
+                var failures = new List<string>();
+                foreach (DocumentTab tab in modified)
+                {
+                    if (!TrySaveTab(tab, out string message))
+                    {
+                        failures.Add(message);
+                    }
+                }
+
+                UpdateSaveButton();
+
+                if (failures.Count > 0)
+                {
+                    ShowStatus(failures[0], holdMilliseconds: 8000);
+                    return;
+                }
+            }
+
+            CloseConfirmed();
+        }
+        finally
+        {
+            _closePromptOpen = false;
+        }
+    }
+
+    private static string BuildClosePrompt(IReadOnlyList<DocumentTab> modified)
+    {
+        string header = modified.Count == 1
+            ? "1 model has unsaved changes:"
+            : $"{modified.Count} models have unsaved changes:";
+        string list = string.Join("\n", modified.Select(tab => $"• {tab.Title}"));
+        return header + "\n" + list + "\n\nSave before closing?";
+    }
+
+    private void CloseConfirmed()
+    {
+        _closeConfirmed = true;
+        Close();
     }
 
     private void OnUndoClick(object sender, RoutedEventArgs e) => ActiveView?.Tab?.Undo.Undo();
