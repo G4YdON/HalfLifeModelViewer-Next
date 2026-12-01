@@ -45,13 +45,24 @@ dotnet run   --project .\src\HalfLifeModelViewer-Next\HalfLifeModelViewer-Next.c
 ## 发布
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1
+powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1   # 自包含目录 + ZIP
+powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1          # 先发布，再打 MSI
 ```
 
 产物在 `artifacts/`（已忽略）：
 
 - `artifacts/app-win-x64/HalfLifeModelViewer-Next.exe`：自包含目录，可直接运行
 - `artifacts/HalfLifeModelViewer-Next-<version>-win-x64-portable.zip`
+- `artifacts/HalfLifeModelViewer-Next-<version>-x64.msi`
+
+### MSI 安装包
+
+- 安装脚本是 `installer/HalfLifeModelViewer.wxs`（WiX v4 架构，用 WiX 5 构建）。
+- 构建前需要 WiX CLI：`dotnet tool install --global wix --version 5.*`；装 v7 会要求接受 OSMF 协议，脚本会报错提示。
+  没加入 PATH 时脚本会自动找 `%USERPROFILE%\.dotnet\tools\wix.exe`。
+- 默认每用户安装到 `%LOCALAPPDATA%\Programs\HalfLifeModelViewer-Next`，不需要管理员权限；
+  带开始菜单快捷方式、卸载项（应用和功能）和随包的 `LICENSE.txt`；模型旁边的 `T.mdl`、序列组与 `settings.json` 不受影响。
+- 每用户/每机器（文档 Q3）仍待确认；需要免安装就直接用 Portable ZIP。
 
 ## 测试模型
 
