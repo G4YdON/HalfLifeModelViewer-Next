@@ -1,6 +1,7 @@
 using System.IO;
 using System.Numerics;
 using HalfLifeModelViewer.Core.Mdl;
+using HalfLifeModelViewer.Rendering;
 using HalfLifeModelViewer_Next.Controls.Inspectors;
 using HalfLifeModelViewer_Next.Models;
 using HalfLifeModelViewer_Next.Services;
@@ -57,6 +58,7 @@ public sealed partial class DocumentView : UserControl
         Scene.FrameChanged += OnSceneFrameChanged;
         Scene.SequenceChanged += OnSceneSequenceChanged;
         Scene.StatisticsUpdated += OnSceneStatistics;
+        Scene.PickChanged += OnScenePickChanged;
         tab.Document.Changed += OnDocumentChanged;
         tab.Undo.Changed += OnUndoChanged;
 
@@ -183,6 +185,7 @@ public sealed partial class DocumentView : UserControl
         Scene.FrameChanged -= OnSceneFrameChanged;
         Scene.SequenceChanged -= OnSceneSequenceChanged;
         Scene.StatisticsUpdated -= OnSceneStatistics;
+        Scene.PickChanged -= OnScenePickChanged;
         Scene.ReleaseResources();
         _pages.Clear();
         InspectorHost.Content = null;
@@ -234,6 +237,9 @@ public sealed partial class DocumentView : UserControl
 
     private void OnSceneStatistics(object? sender, SceneStatistics statistics)
         => StatisticsUpdated?.Invoke(this, statistics);
+
+    /// <summary>三维视图点选后刷新当前信息页，让下拉框与详情跟随高亮。</summary>
+    private void OnScenePickChanged(object? sender, ScenePickHit? hit) => RefreshActivePage();
 
     /// <summary>编辑命令完成后：按影响范围刷新三维视图，再回填当前信息页。</summary>
     private void OnDocumentChanged(object? sender, ModelChangedEventArgs e)

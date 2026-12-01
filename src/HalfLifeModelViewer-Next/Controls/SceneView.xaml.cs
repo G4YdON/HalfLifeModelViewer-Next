@@ -51,6 +51,10 @@ public sealed partial class SceneView : UserControl
     private bool _isPanning;
     private double _lastPointerX;
     private double _lastPointerY;
+    private double _pressPointerX;
+    private double _pressPointerY;
+    private bool _pressWasLeftButton;
+    private bool _pressMoved;
 
     private TimeSpan _fpsWindowStart;
     private TimeSpan _lastFrameTime;
@@ -191,6 +195,12 @@ public sealed partial class SceneView : UserControl
 
     /// <summary>当前序列变化时触发，供各处序列列表保持同步。</summary>
     public event EventHandler? SequenceChanged;
+
+    /// <summary>
+    /// 三维点选结果变化时触发；<see langword="null"/> 表示点到了空白处、已清空全部选中。
+    /// 选中状态本身写在 <see cref="Settings"/> 里，信息页刷新时读取。
+    /// </summary>
+    public event EventHandler<ScenePickHit?>? PickChanged;
 
     /// <summary>统计信息刷新时触发，约每秒两次。</summary>
     public event EventHandler<SceneStatistics>? StatisticsUpdated;
@@ -955,6 +965,10 @@ public sealed partial class SceneView : UserControl
         _isPanning = pan;
         _lastPointerX = point.Position.X;
         _lastPointerY = point.Position.Y;
+        _pressPointerX = point.Position.X;
+        _pressPointerY = point.Position.Y;
+        _pressWasLeftButton = point.Properties.IsLeftButtonPressed;
+        _pressMoved = false;
     }
 
     private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
@@ -969,6 +983,14 @@ public sealed partial class SceneView : UserControl
         var deltaY = point.Position.Y - _lastPointerY;
         _lastPointerX = point.Position.X;
         _lastPointerY = point.Position.Y;
+
+        if (!_pressMoved)
+        {
+            // 拖动超过 3 像素就不再当作点击，避免旋转视角时误触发点选。
+            double offsetX = point.Position.X - _pressPointerX;
+            double offsetY = point.Position.Y - _pressPointerY;
+            _pressMoved = (offsetX * offsetX) + (offsetY * offsetY) > 9.0;
+        }
 
         if (_isPanning)
         {
@@ -1000,15 +1022,26 @@ public sealed partial class SceneView : UserControl
             return;
         }
 
+        bool pick = _pressWasLeftButton && !_isPanning && !_pressMoved;
+        var position = e.GetCurrentPoint(Panel).Position;
+
         _isDragging = false;
         _isPanning = false;
+        _pressWasLeftButton = false;
         InputSurface.ReleasePointerCapture(e.Pointer);
+
+        if (pick)
+        {
+            PickAt(new Vector2((float)position.X, (float)position.Y));
+        }
     }
 
     private void OnPointerCaptureLost(object sender, PointerRoutedEventArgs e)
     {
         _isDragging = false;
         _isPanning = false;
+        _pressWasLeftButton = false;
+        _pressMoved = false;
     }
 
     private void OnPointerWheelChanged(object sender, PointerRoutedEventArgs e)
@@ -1021,6 +1054,91 @@ public sealed partial class SceneView : UserControl
 
         // 滚轮向上拉近、向下拉远。
         _camera = _camera.Zoom(delta > 0 ? 1f / ZoomStep : ZoomStep);
+    }
+
+    /// <summary>
+    /// 在鼠标位置做一次三维点选并更新选中状态：优先点状条目（骨骼、控制器、附件），
+    /// 没点中再试碰撞盒；点到空白处清空全部选中。
+    /// </summary>
+    private void PickAt(Vector2 position)
+    {
+        if (_document is null || _modelRenderer is null || _textureViewActive)
+        {
+            return;
+        }
+
+        var (width, height) = GetPixelSize();
+        float scaleX = Panel.CompositionScaleX > 0f ? Panel.CompositionScaleX : 1f;
+        float scaleY = Panel.CompositionScaleY > 0f ? Panel.CompositionScaleY : 1f;
+        var pixel = new Vector2((float)position.X * scaleX, (float)position.Y * scaleY);
+
+        var viewProjection = _camera.CreateViewMatrix()
+            * _camera.CreateProjectionMatrix((float)width / height);
+        if (!Matrix4x4.Invert(viewProjection, out var inverse))
+        {
+            return;
+        }
+
+        // 反投影出近、远两点：把鼠标像素换成 NDC，再乘逆矩阵并做透视除法。
+        float ndcX = ((pixel.X / width) * 2f) - 1f;
+        float ndcY = 1f - ((pixel.Y / height) * 2f);
+        var near = Vector4.Transform(new Vector4(ndcX, ndcY, 0f, 1f), inverse);
+        var far = Vector4.Transform(new Vector4(ndcX, ndcY, 1f, 1f), inverse);
+        if (MathF.Abs(near.W) < 1e-6f || MathF.Abs(far.W) < 1e-6f)
+        {
+            return;
+        }
+
+        var origin = new Vector3(near.X, near.Y, near.Z) / near.W;
+        var end = new Vector3(far.X, far.Y, far.Z) / far.W;
+        var ray = end - origin;
+        if (ray.LengthSquared() < 1e-8f)
+        {
+            return;
+        }
+
+        // 渲染顺序是“先加模型偏移、再镜像”，辅助对象也一样；把射线换到同一空间，
+        // 点选结果就与画面上看到的位置一致。
+        var mirror = HelperGeometry.CreateMirror(_settings.MirrorX, _settings.MirrorY, _settings.MirrorZ);
+        var localOrigin = Vector3.Transform(origin, mirror);
+        var localDirection = Vector3.TransformNormal(ray, mirror);
+
+        var hit = ScenePicker.Pick(
+            _document,
+            _boneMatrices,
+            GetModelOffset(),
+            localOrigin,
+            localDirection,
+            viewProjection,
+            pixel,
+            width,
+            height);
+
+        ApplyPick(hit);
+    }
+
+    /// <summary>把点选结果写进渲染设置：四类选中先全部清空，再设被点中的那一项。</summary>
+    private void ApplyPick(ScenePickHit? hit)
+    {
+        var settings = _settings with
+        {
+            SelectedBone = null,
+            SelectedBoneController = null,
+            SelectedAttachment = null,
+            SelectedHitbox = null,
+        };
+
+        settings = hit switch
+        {
+            { Kind: ScenePickKind.Bone } value => settings with { SelectedBone = value.Index },
+            { Kind: ScenePickKind.BoneController } value => settings with { SelectedBoneController = value.Index },
+            { Kind: ScenePickKind.Attachment } value => settings with { SelectedAttachment = value.Index },
+            { Kind: ScenePickKind.Hitbox } value => settings with { SelectedHitbox = value.Index },
+            _ => settings,
+        };
+
+        Settings = settings;
+        PickChanged?.Invoke(this, hit);
     }
 
     private void Shutdown()
