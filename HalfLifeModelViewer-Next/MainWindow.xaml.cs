@@ -658,7 +658,7 @@ public sealed partial class MainWindow : Window
             XamlRoot = Root.XamlRoot,
             Title = "HalfLifeModelViewer-Next",
             Content = "GoldSrc StudioModel (IDST v10) viewer and editor.\n"
-                + "Texture names and flags can be edited; Save (Ctrl+S) writes them back to the .mdl file.",
+                + "Texture names/flags and sequence events can be edited; Save (Ctrl+S) writes them back to the .mdl file.",
             CloseButtonText = "Close",
         };
 
