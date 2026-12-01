@@ -24,7 +24,7 @@ HalfLifeModelViewer-Next/
 ├─ build/
 │  ├─ build.ps1                      # 构建解决方案
 │  ├─ publish-portable.ps1           # 自包含 Portable 目录 + ZIP
-│  └─ build-msi.ps1                  # MSI（安装工程未完成）
+│  └─ build-msi.ps1                  # MSI 安装包（每用户）
 ├─ test-models/                      # 测试模型，未跟踪（见下）
 ├─ docs/                             # 执行文档，未跟踪
 └─ HalfLifeModelViewer-Next.slnx
@@ -60,9 +60,17 @@ powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1          # 先发
 - 安装脚本是 `installer/HalfLifeModelViewer.wxs`（WiX v4 架构，用 WiX 5 构建）。
 - 构建前需要 WiX CLI：`dotnet tool install --global wix --version 5.*`；装 v7 会要求接受 OSMF 协议，脚本会报错提示。
   没加入 PATH 时脚本会自动找 `%USERPROFILE%\.dotnet\tools\wix.exe`。
-- 默认每用户安装到 `%LOCALAPPDATA%\Programs\HalfLifeModelViewer-Next`，不需要管理员权限；
+- 固定每用户安装到 `%LOCALAPPDATA%\Programs\HalfLifeModelViewer-Next`（文档 Q3 已定），不需要管理员权限；
   带开始菜单快捷方式、卸载项（应用和功能）和随包的 `LICENSE.txt`；模型旁边的 `T.mdl`、序列组与 `settings.json` 不受影响。
-- 每用户/每机器（文档 Q3）仍待确认；需要免安装就直接用 Portable ZIP。
+- 不装到 `Program Files`、不写机器级位置，也不注册 `.mdl` 关联（Q7）；单实例转发已经可用（见执行文档 §5.8）。
+
+### 分发建议（未签名）
+
+安装包和 exe 都没有代码签名，Windows 会提示「未知发布者」，SmartScreen 也可能拦一次。所以：
+
+- **默认发 Portable ZIP**：解压即用、不留注册表与安装痕迹，升级就是覆盖目录。
+- **MSI 作为可选**：需要开始菜单入口、应用和功能里的卸载项时再用；只装到当前用户目录，不需要管理员。
+- 以后要正式签名，再决定是否把 MSI 提为默认分发方式。
 
 ## 测试模型
 
