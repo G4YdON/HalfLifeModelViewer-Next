@@ -135,16 +135,16 @@ public sealed class TriangleDecoderTests
 
 internal static class TestPaths
 {
-    // player.mdl 不在版本控制中；缺失时给出明确提示，而不是让每个测试分别报错。
+    // 测试模型放在 test-models/（不在版本控制中）；缺失时给出明确提示，而不是让每个测试分别报错。
     public static string PlayerModel
     {
         get
         {
-            string path = Path.Combine(FindRepositoryRoot(), "player.mdl");
+            string path = Path.Combine(FindRepositoryRoot(), "test-models", "player.mdl");
             return File.Exists(path)
                 ? path
                 : throw new FileNotFoundException(
-                    "player.mdl is missing from the repository root. It is not tracked by git; copy it there before running tests.",
+                    "test-models/player.mdl is missing. It is not tracked by git; copy it there before running tests.",
                     path);
         }
     }

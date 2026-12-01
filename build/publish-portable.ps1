@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root 'HalfLifeModelViewer-Next\HalfLifeModelViewer-Next.csproj'
+$project = Join-Path $root 'src\HalfLifeModelViewer-Next\HalfLifeModelViewer-Next.csproj'
 $outputDir = Join-Path $root 'artifacts\app-win-x64'
 $artifactsDir = Join-Path $root 'artifacts'
 

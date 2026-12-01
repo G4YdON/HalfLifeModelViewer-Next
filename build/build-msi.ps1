@@ -15,7 +15,7 @@ if (-not (Get-Command wix -ErrorAction SilentlyContinue)) {
     throw '未找到 WiX 命令行工具（wix）。安装 WiX v4 或 v5 后重试。'
 }
 
-$project = Join-Path $root 'HalfLifeModelViewer-Next\HalfLifeModelViewer-Next.csproj'
+$project = Join-Path $root 'src\HalfLifeModelViewer-Next\HalfLifeModelViewer-Next.csproj'
 $version = (dotnet msbuild $project -getProperty:Version -p:Configuration=$Configuration).Trim()
 
 & (Join-Path $PSScriptRoot 'publish-portable.ps1') -Configuration $Configuration

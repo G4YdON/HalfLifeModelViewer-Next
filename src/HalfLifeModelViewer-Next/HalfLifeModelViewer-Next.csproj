@@ -38,8 +38,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\src\HalfLifeModelViewer.Core\HalfLifeModelViewer.Core.csproj" />
-    <ProjectReference Include="..\src\HalfLifeModelViewer.Rendering\HalfLifeModelViewer.Rendering.csproj" />
+    <ProjectReference Include="..\HalfLifeModelViewer.Core\HalfLifeModelViewer.Core.csproj" />
+    <ProjectReference Include="..\HalfLifeModelViewer.Rendering\HalfLifeModelViewer.Rendering.csproj" />
   </ItemGroup>
 
 </Project>
