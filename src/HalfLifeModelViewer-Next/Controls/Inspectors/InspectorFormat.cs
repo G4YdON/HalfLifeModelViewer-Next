@@ -87,6 +87,20 @@ internal static class InspectorFormat
         return names.Count == 0 ? "None" : string.Join("、", names);
     }
 
+    /// <summary>GoldSrc 的 Hitgroup 约定；0–7 有固定含义，其它值视为自定义分组。</summary>
+    public static string HitgroupName(int group) => group switch
+    {
+        0 => "Generic",
+        1 => "Head",
+        2 => "Chest",
+        3 => "Stomach",
+        4 => "Left Arm",
+        5 => "Right Arm",
+        6 => "Left Leg",
+        7 => "Right Leg",
+        _ => "Custom",
+    };
+
     public static string FileSize(string path)
     {
         try

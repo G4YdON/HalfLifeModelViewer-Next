@@ -7,7 +7,7 @@ namespace HalfLifeModelViewer.Core.Mdl;
 /// 把文档里可编辑的字段写回 <c>.mdl</c>。做法是「就地补丁」：按原文件布局把固定长度的
 /// 字段覆盖掉，其余字节原样保留——不重新序列化整个文件，因此不会丢未知数据、不会打乱偏移，
 /// 也不需要处理序列组等外部文件。
-/// 目前可编辑字段是纹理名称、纹理标志，以及序列事件（帧号、事件编号、选项）。
+/// 目前可编辑字段是纹理名称、纹理标志、序列事件（帧号、事件编号、选项）与碰撞盒的 Hitgroup。
 /// 纹理在外部 <c>&lt;name&gt;T.mdl</c> 里时改的是那个文件；事件总在主文件里。
 /// 事件数量没变时原地改写那 76 字节的表项；增删事件会改变表的大小，此时把该序列的事件表
 /// 追加到文件末尾并更新序列头里的偏移与数量（旧表作废，不影响其它数据）。
@@ -24,6 +24,11 @@ public static class StudioModelWriter
     private const int SequenceSize = 176;
     private const int SequenceEventCountOffset = 48;
     private const int SequenceEventIndexOffset = 52;
+
+    private const int HitboxCountOffset = 156;
+    private const int HitboxIndexOffset = 160;
+    private const int HitboxSize = 32;
+    private const int HitboxGroupOffset = 4;
 
     private const int SequenceEventSize = 76;
     private const int EventOptionsOffset = 12;
@@ -76,6 +81,11 @@ public static class StudioModelWriter
         }
 
         if (PatchSequenceEvents(ref mainBytes, document, mainPath))
+        {
+            mainDirty = true;
+        }
+
+        if (PatchHitboxGroups(mainBytes, document, mainPath))
         {
             mainDirty = true;
         }
@@ -273,6 +283,47 @@ public static class StudioModelWriter
         document.Header.Length = bytes.Length;
 
         return true;
+    }
+
+    /// <summary>
+    /// 把每个碰撞盒的 Hitgroup 就地写回碰撞盒表（表项 32 字节，Hitgroup 在 +4）。
+    /// 只在值不同时改字节；数量与磁盘不一致说明文件被改过，拒绝保存。
+    /// </summary>
+    private static bool PatchHitboxGroups(byte[] bytes, StudioModelDocument document, string path)
+    {
+        var buffer = new MdlBuffer(bytes, path);
+
+        int count = buffer.ReadInt32(HitboxCountOffset, "Hitbox count");
+        int index = buffer.ReadInt32(HitboxIndexOffset, "Hitbox table offset");
+
+        if (count != document.Hitboxes.Count)
+        {
+            throw new MdlSaveException(
+                $"Cannot save {Path.GetFileName(path)}: the file now contains {count} hitboxes, "
+                + $"but the loaded model has {document.Hitboxes.Count}. The file changed on disk; reopen it and edit again.");
+        }
+
+        buffer.EnsureArray(index, count, HitboxSize, "Hitbox table");
+
+        bool changed = false;
+
+        foreach (StudioHitbox hitbox in document.Hitboxes)
+        {
+            if ((uint)hitbox.Index >= (uint)count)
+            {
+                throw new MdlSaveException(
+                    $"Hitbox index {hitbox.Index} is out of range 0–{count - 1} ({Path.GetFileName(path)}).");
+            }
+
+            int offset = index + hitbox.Index * HitboxSize + HitboxGroupOffset;
+            if (buffer.ReadInt32(offset, "Hitbox group") != hitbox.Group)
+            {
+                BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset, sizeof(int)), hitbox.Group);
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 
     /// <summary>把一条序列的事件列表编码成表：帧号、事件编号、类型、64 字节选项。</summary>
