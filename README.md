@@ -2,7 +2,7 @@
 
 GoldSrc StudioModel（IDST v10）模型的查看与编辑工具：WinUI 3 桌面应用，D3D11 渲染，
 可打开 Half-Life、Counter-Strike 1.6、Sven Co-op 等游戏的 `.mdl`，播放序列、查看 13 个信息页，
-并就地修改纹理名称/标志与序列事件后写回原文件。
+在三维视图里左键点选骨骼、控制器、附件与碰撞盒，并就地修改纹理名称/标志、序列事件与 Hitgroup 后写回原文件。
 
 ## 环境要求
 
