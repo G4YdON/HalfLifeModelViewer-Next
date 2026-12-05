@@ -1,5 +1,6 @@
 using System.Globalization;
 using HalfLifeModelViewer.Rendering;
+using Microsoft.UI.Xaml;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
@@ -22,8 +23,7 @@ internal sealed class CamerasPage : InspectorPageBase
         var camera = Scene.Camera;
 
         AddSection("Camera");
-        AddTypeCombo(camera);
-        AddProjectionCombo(camera);
+        AddTypeSelector(camera);
 
         // 轨道相机由中心与距离定位，自由/第一人称相机直接用位置；后者的“视点”就是位置。
         bool orbit = camera.Kind == CameraKind.Orbit;
@@ -42,6 +42,7 @@ internal sealed class CamerasPage : InspectorPageBase
         }
 
         AddSection("Projection");
+        AddProjectionSelector(camera);
         AddSliderInRange(
             "Field Of View",
             CameraState.MinimumFieldOfViewDegrees,
@@ -77,45 +78,51 @@ internal sealed class CamerasPage : InspectorPageBase
         LeaveUpdating();
     }
 
-    private void AddTypeCombo(CameraState camera)
+    /// <summary>摄像机类型：与 Textures 页显示模式同为分段控件，整行等分、与信息栏同宽。</summary>
+    private void AddTypeSelector(CameraState camera)
     {
-        AddCombo("Type", combo =>
+        var selector = AddSegmentedSelector("Orbit", "Free", "First Person");
+        selector.Select((int)camera.Kind);
+        selector.SelectionChanged += (_, _) =>
         {
-            combo.Items.Add("Orbit");
-            combo.Items.Add("Free");
-            combo.Items.Add("First Person");
-            combo.SelectedIndex = (int)camera.Kind;
-            combo.SelectionChanged += (_, _) =>
+            if (Updating || selector.SelectedIndex < 0)
             {
-                if (Updating || combo.SelectedIndex < 0)
-                {
-                    return;
-                }
+                return;
+            }
 
-                Scene?.SetCameraKind((CameraKind)combo.SelectedIndex);
-                // 类型变了以后可见的行（Center / Position、Navigation 提示）不同，整页重建。
-                DeferRefresh();
-            };
-        });
+            Scene?.SetCameraKind((CameraKind)selector.SelectedIndex);
+
+            // 类型变了以后可见的行（Center / Position、Navigation 提示）不同，整页重建。
+            DeferRefresh();
+        };
     }
 
-    private void AddProjectionCombo(CameraState camera)
+    /// <summary>投影方式：透视 / 正交。切换不影响可见行，不需要重建页面。</summary>
+    private void AddProjectionSelector(CameraState camera)
     {
-        AddCombo("Projection", combo =>
+        var selector = AddSegmentedSelector("Perspective", "Orthographic");
+        selector.Select((int)camera.Projection);
+        selector.SelectionChanged += (_, _) =>
         {
-            combo.Items.Add("Perspective");
-            combo.Items.Add("Orthographic");
-            combo.SelectedIndex = (int)camera.Projection;
-            combo.SelectionChanged += (_, _) =>
+            if (Updating || selector.SelectedIndex < 0)
             {
-                if (Updating || combo.SelectedIndex < 0)
-                {
-                    return;
-                }
+                return;
+            }
 
-                Scene?.SetProjection((ProjectionKind)combo.SelectedIndex);
-            };
-        });
+            Scene?.SetProjection((ProjectionKind)selector.SelectedIndex);
+        };
+    }
+
+    /// <summary>建一个撑满整行、各段等分的分段控件并加入页面，风格与 Textures 页一致。</summary>
+    private SegmentedControl AddSegmentedSelector(params string[] options)
+    {
+        var selector = new SegmentedControl(options)
+        {
+            Margin = new Thickness(0, 0, 0, 4),
+        };
+        selector.StretchToWidth();
+        Root.Children.Add(selector);
+        return selector;
     }
 
     /// <summary>
