@@ -13,6 +13,8 @@ namespace HalfLifeModelViewer_Next.Controls;
 internal sealed class SegmentedControl : UserControl
 {
     private readonly List<ToggleButton> _buttons = [];
+    private readonly Grid _segments;
+    private readonly Border _container;
     private bool _syncing;
     private int _selectedIndex = -1;
 
@@ -21,22 +23,34 @@ internal sealed class SegmentedControl : UserControl
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var container = new Border { Style = GetStyle("SegmentContainerStyle") };
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+        _container = new Border { Style = GetStyle("SegmentContainerStyle") };
+
+        // 等分列：拉伸时每段平分整行宽度；不拉伸时按内容宽度排布（星号列在无约束测量下就是 Auto）。
+        _segments = new Grid { ColumnSpacing = 2 };
         foreach (string option in options)
         {
+            _segments.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
             var button = new ToggleButton
             {
                 Content = option,
                 Style = GetStyle("SegmentToggleStyle"),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
             };
             button.Click += (_, _) => OnSegmentClick(button);
             _buttons.Add(button);
-            panel.Children.Add(button);
+            _segments.Children.Add(button);
         }
 
-        container.Child = panel;
-        Content = container;
+        int column = 0;
+        foreach (ToggleButton button in _buttons)
+        {
+            Grid.SetColumn(button, column++);
+        }
+
+        _container.Child = _segments;
+        Content = _container;
     }
 
     /// <summary>选中段变化时触发；读取 <see cref="SelectedIndex"/> 得到新值。</summary>
@@ -44,6 +58,16 @@ internal sealed class SegmentedControl : UserControl
 
     /// <summary>当前选中段的下标；没有选中时为 -1。</summary>
     public int SelectedIndex => _selectedIndex;
+
+    /// <summary>
+    /// 让整个控件撑满可用宽度，各段等分。Textures 页这类需要与信息栏同宽的场合使用；
+    /// 底部时间轴里保持按内容宽度、靠左对齐。
+    /// </summary>
+    public void StretchToWidth()
+    {
+        HorizontalAlignment = HorizontalAlignment.Stretch;
+        _container.HorizontalAlignment = HorizontalAlignment.Stretch;
+    }
 
     /// <summary>选中最左一段并高亮，不触发 <see cref="SelectionChanged"/>。</summary>
     public void SelectFirst() => Select(0, notify: false);

@@ -128,6 +128,9 @@ internal sealed class TexturesPage : InspectorPageBase
         {
             Margin = new Thickness(0, 0, 0, 4),
         };
+
+        // 与信息栏同宽：两段等分整行，而不是按文字宽度挤在左边。
+        selector.StretchToWidth();
         selector.Select(_displayMode);
         selector.SelectionChanged += (_, _) =>
         {
