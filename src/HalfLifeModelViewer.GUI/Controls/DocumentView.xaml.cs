@@ -37,6 +37,18 @@ public sealed partial class DocumentView : UserControl
     public DocumentView()
     {
         InitializeComponent();
+
+        OrbitSegment.Content = Strings.Get("Camera_Orbit");
+        FreeSegment.Content = Strings.Get("Camera_Free");
+        FirstPersonSegment.Content = Strings.Get("Camera_FirstPerson");
+        FrameText.Text = Strings.Get("Timeline_BonePose");
+
+        ToolTipService.SetToolTip(OrbitSegment, Strings.Get("Camera_OrbitToolTip"));
+        ToolTipService.SetToolTip(FreeSegment, Strings.Get("Camera_FreeToolTip"));
+        ToolTipService.SetToolTip(FirstPersonSegment, Strings.Get("Camera_FirstPersonToolTip"));
+        ToolTipService.SetToolTip(PlayButton, Strings.Get("Timeline_PlayPauseToolTip"));
+        ToolTipService.SetToolTip(PreviousButton, Strings.Get("Timeline_PreviousFrame"));
+        ToolTipService.SetToolTip(NextButton, Strings.Get("Timeline_NextFrame"));
     }
 
     /// <summary>统计信息刷新，供窗口状态栏显示。</summary>
@@ -160,7 +172,7 @@ public sealed partial class DocumentView : UserControl
     {
         if (_tab is null)
         {
-            throw new InvalidOperationException("No model open.");
+            throw new InvalidOperationException(Strings.Get("Error_NoModelOpen"));
         }
 
         var directory = Path.GetDirectoryName(_tab.SourcePath);
@@ -203,7 +215,7 @@ public sealed partial class DocumentView : UserControl
     private void BuildSequenceList()
     {
         SequenceCombo.Items.Clear();
-        SequenceCombo.Items.Add(new ComboBoxItem { Content = "Bone Pose" });
+        SequenceCombo.Items.Add(new ComboBoxItem { Content = Strings.Get("Timeline_BonePose") });
         if (_tab is null)
         {
             return;
@@ -311,8 +323,12 @@ public sealed partial class DocumentView : UserControl
         _updatingTimeline = true;
         FrameSlider.Value = Scene.Frame;
         FrameText.Text = Scene.SequenceIndex < 0
-            ? "Bone Pose"
-            : $"Frame {Scene.Frame:F1} / {Math.Max(0, Scene.SequenceFrameCount - 1)} · {Scene.SequenceFps:F0} FPS";
+            ? Strings.Get("Timeline_BonePose")
+            : Strings.Format(
+                "Timeline_Frame",
+                Scene.Frame.ToString("F1"),
+                Math.Max(0, Scene.SequenceFrameCount - 1),
+                Scene.SequenceFps.ToString("F0"));
         _updatingTimeline = false;
         UpdatePlayGlyph();
     }

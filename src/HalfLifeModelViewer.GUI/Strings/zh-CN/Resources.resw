@@ -1,0 +1,1395 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="About_Description" xml:space="preserve">
+    <value>GoldSrc StudioModel (IDST v10) 查看与编辑工具。
+可以编辑纹理名称/标志与序列事件；保存 (Ctrl+S) 会写回 .mdl 文件。</value>
+  </data>
+  <data name="App_ProductName" xml:space="preserve">
+    <value>HalfLifeModelViewer-Next</value>
+  </data>
+  <data name="App_Title.Text" xml:space="preserve">
+    <value>HalfLifeModelViewer-Next</value>
+  </data>
+  <data name="Attachments_Item" xml:space="preserve">
+    <value>Attachment {0}</value>
+  </data>
+  <data name="Attachments_NoAttachments" xml:space="preserve">
+    <value>模型没有附件</value>
+  </data>
+  <data name="Attachments_Selector" xml:space="preserve">
+    <value>Attachment</value>
+  </data>
+  <data name="Attachments_Vector" xml:space="preserve">
+    <value>向量 {0}</value>
+  </data>
+  <data name="BodyPart_BoundingRadius" xml:space="preserve">
+    <value>包围半径</value>
+  </data>
+  <data name="BodyPart_MeshCount" xml:space="preserve">
+    <value>网格数量</value>
+  </data>
+  <data name="BodyPart_MeshItem" xml:space="preserve">
+    <value>网格 #{0}</value>
+  </data>
+  <data name="BodyPart_MeshSummary" xml:space="preserve">
+    <value>三角形 {0} · 法线 {1} · 皮肤 {2}</value>
+  </data>
+  <data name="BodyPart_NoParts" xml:space="preserve">
+    <value>模型没有身体部位</value>
+  </data>
+  <data name="BodyPart_NoSkins" xml:space="preserve">
+    <value>模型没有皮肤族</value>
+  </data>
+  <data name="BodyPart_NormalCount" xml:space="preserve">
+    <value>法线数量</value>
+  </data>
+  <data name="BodyPart_Part" xml:space="preserve">
+    <value>部件</value>
+  </data>
+  <data name="BodyPart_Skin" xml:space="preserve">
+    <value>皮肤</value>
+  </data>
+  <data name="BodyPart_SkinFamily" xml:space="preserve">
+    <value>皮肤 #{0}</value>
+  </data>
+  <data name="BodyPart_Slot" xml:space="preserve">
+    <value>槽位 #{0}</value>
+  </data>
+  <data name="BodyPart_StartingSubmodel" xml:space="preserve">
+    <value>起始子模型</value>
+  </data>
+  <data name="BodyPart_Submodel" xml:space="preserve">
+    <value>子模型</value>
+  </data>
+  <data name="BodyPart_SubmodelCount" xml:space="preserve">
+    <value>子模型数量</value>
+  </data>
+  <data name="BodyPart_TextureCount" xml:space="preserve">
+    <value>纹理数量</value>
+  </data>
+  <data name="BodyPart_VertexCount" xml:space="preserve">
+    <value>顶点数量</value>
+  </data>
+  <data name="BoneControllers_Axis" xml:space="preserve">
+    <value>轴</value>
+  </data>
+  <data name="BoneControllers_End" xml:space="preserve">
+    <value>终点</value>
+  </data>
+  <data name="BoneControllers_Index0" xml:space="preserve">
+    <value>控制器 0</value>
+  </data>
+  <data name="BoneControllers_Index1" xml:space="preserve">
+    <value>控制器 1</value>
+  </data>
+  <data name="BoneControllers_Index2" xml:space="preserve">
+    <value>控制器 2</value>
+  </data>
+  <data name="BoneControllers_Index3" xml:space="preserve">
+    <value>控制器 3</value>
+  </data>
+  <data name="BoneControllers_Item" xml:space="preserve">
+    <value>控制器 {0}</value>
+  </data>
+  <data name="BoneControllers_Mouth0" xml:space="preserve">
+    <value>嘴部 0</value>
+  </data>
+  <data name="BoneControllers_Mouth1" xml:space="preserve">
+    <value>嘴部 1</value>
+  </data>
+  <data name="BoneControllers_Mouth2" xml:space="preserve">
+    <value>嘴部 2</value>
+  </data>
+  <data name="BoneControllers_Mouth3" xml:space="preserve">
+    <value>嘴部 3</value>
+  </data>
+  <data name="BoneControllers_NoControllers" xml:space="preserve">
+    <value>模型没有骨骼控制器</value>
+  </data>
+  <data name="BoneControllers_Rest" xml:space="preserve">
+    <value>静止值</value>
+  </data>
+  <data name="BoneControllers_Selector" xml:space="preserve">
+    <value>控制器</value>
+  </data>
+  <data name="BoneControllers_Start" xml:space="preserve">
+    <value>起点</value>
+  </data>
+  <data name="BoneControllers_Value" xml:space="preserve">
+    <value>值</value>
+  </data>
+  <data name="Bones_Controllers" xml:space="preserve">
+    <value>控制器</value>
+  </data>
+  <data name="Bones_NoBones" xml:space="preserve">
+    <value>模型没有骨骼</value>
+  </data>
+  <data name="Bones_ParentBone" xml:space="preserve">
+    <value>父级 Bone</value>
+  </data>
+  <data name="Bones_ParentIndex" xml:space="preserve">
+    <value>父级索引</value>
+  </data>
+  <data name="Bones_PosScaleX" xml:space="preserve">
+    <value>位置缩放 X</value>
+  </data>
+  <data name="Bones_PosScaleY" xml:space="preserve">
+    <value>位置缩放 Y</value>
+  </data>
+  <data name="Bones_PosScaleZ" xml:space="preserve">
+    <value>位置缩放 Z</value>
+  </data>
+  <data name="Bones_PosX" xml:space="preserve">
+    <value>位置 X</value>
+  </data>
+  <data name="Bones_PosY" xml:space="preserve">
+    <value>位置 Y</value>
+  </data>
+  <data name="Bones_PosZ" xml:space="preserve">
+    <value>位置 Z</value>
+  </data>
+  <data name="Bones_RotScaleX" xml:space="preserve">
+    <value>旋转缩放 X</value>
+  </data>
+  <data name="Bones_RotScaleY" xml:space="preserve">
+    <value>旋转缩放 Y</value>
+  </data>
+  <data name="Bones_RotScaleZ" xml:space="preserve">
+    <value>旋转缩放 Z</value>
+  </data>
+  <data name="Bones_RotX" xml:space="preserve">
+    <value>旋转 X</value>
+  </data>
+  <data name="Bones_RotY" xml:space="preserve">
+    <value>旋转 Y</value>
+  </data>
+  <data name="Bones_RotZ" xml:space="preserve">
+    <value>旋转 Z</value>
+  </data>
+  <data name="Bones_Selector" xml:space="preserve">
+    <value>Bone</value>
+  </data>
+  <data name="Bones_Transform" xml:space="preserve">
+    <value>变换</value>
+  </data>
+  <data name="Camera_Center" xml:space="preserve">
+    <value>中心</value>
+  </data>
+  <data name="Camera_Distance" xml:space="preserve">
+    <value>距离</value>
+  </data>
+  <data name="Camera_Drag" xml:space="preserve">
+    <value>拖动</value>
+  </data>
+  <data name="Camera_DragHelp" xml:space="preserve">
+    <value>左键：环视 · 右键：平移</value>
+  </data>
+  <data name="Camera_EyePosition" xml:space="preserve">
+    <value>视点位置</value>
+  </data>
+  <data name="Camera_FieldOfView" xml:space="preserve">
+    <value>视场角</value>
+  </data>
+  <data name="Camera_FirstPerson" xml:space="preserve">
+    <value>第一人称</value>
+  </data>
+  <data name="Camera_FirstPersonToolTip" xml:space="preserve">
+    <value>固定在原点、朝向 +X（V 模型）</value>
+  </data>
+  <data name="Camera_FixedAtOrigin" xml:space="preserve">
+    <value>固定在原点，朝向 +X</value>
+  </data>
+  <data name="Camera_Free" xml:space="preserve">
+    <value>自由</value>
+  </data>
+  <data name="Camera_FreeToolTip" xml:space="preserve">
+    <value>自由飞行相机</value>
+  </data>
+  <data name="Camera_MoveForwardBack" xml:space="preserve">
+    <value>前后移动</value>
+  </data>
+  <data name="Camera_Navigation" xml:space="preserve">
+    <value>导航</value>
+  </data>
+  <data name="Camera_Orbit" xml:space="preserve">
+    <value>轨道</value>
+  </data>
+  <data name="Camera_OrbitToolTip" xml:space="preserve">
+    <value>围绕模型旋转的轨道相机</value>
+  </data>
+  <data name="Camera_Orthographic" xml:space="preserve">
+    <value>正交</value>
+  </data>
+  <data name="Camera_Perspective" xml:space="preserve">
+    <value>透视</value>
+  </data>
+  <data name="Camera_Pitch" xml:space="preserve">
+    <value>俯仰角</value>
+  </data>
+  <data name="Camera_Position" xml:space="preserve">
+    <value>位置</value>
+  </data>
+  <data name="Camera_Projection" xml:space="preserve">
+    <value>投影</value>
+  </data>
+  <data name="Camera_Reset" xml:space="preserve">
+    <value>重置相机</value>
+  </data>
+  <data name="Camera_Section" xml:space="preserve">
+    <value>相机</value>
+  </data>
+  <data name="Camera_UseEyePosition" xml:space="preserve">
+    <value>使用视点位置</value>
+  </data>
+  <data name="Camera_View" xml:space="preserve">
+    <value>视图</value>
+  </data>
+  <data name="Camera_Wheel" xml:space="preserve">
+    <value>滚轮</value>
+  </data>
+  <data name="Camera_Yaw" xml:space="preserve">
+    <value>水平角</value>
+  </data>
+  <data name="Camera_Zoom" xml:space="preserve">
+    <value>缩放</value>
+  </data>
+  <data name="Color_Brightness" xml:space="preserve">
+    <value>亮度</value>
+  </data>
+  <data name="Common_Apply" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="Common_Bone" xml:space="preserve">
+    <value>Bone</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Common_Empty" xml:space="preserve">
+    <value>（空）</value>
+  </data>
+  <data name="Common_Flags" xml:space="preserve">
+    <value>标志</value>
+  </data>
+  <data name="Common_Index" xml:space="preserve">
+    <value>索引</value>
+  </data>
+  <data name="Common_ListSeparator" xml:space="preserve">
+    <value>、</value>
+  </data>
+  <data name="Common_Name" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="Common_NoModelOpen" xml:space="preserve">
+    <value>没有打开的模型</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>无</value>
+  </data>
+  <data name="Common_Properties" xml:space="preserve">
+    <value>属性</value>
+  </data>
+  <data name="Common_QC" xml:space="preserve">
+    <value>QC</value>
+  </data>
+  <data name="Common_QCString" xml:space="preserve">
+    <value>QC 字符串</value>
+  </data>
+  <data name="Common_ResetTransform" xml:space="preserve">
+    <value>重置变换</value>
+  </data>
+  <data name="Common_Selectable" xml:space="preserve">
+    <value>可选择</value>
+  </data>
+  <data name="Common_ShowAll" xml:space="preserve">
+    <value>显示全部</value>
+  </data>
+  <data name="Common_Status" xml:space="preserve">
+    <value>状态</value>
+  </data>
+  <data name="Common_Type" xml:space="preserve">
+    <value>类型</value>
+  </data>
+  <data name="Common_Unknown" xml:space="preserve">
+    <value>未知</value>
+  </data>
+  <data name="Common_Value" xml:space="preserve">
+    <value>值</value>
+  </data>
+  <data name="Common_X" xml:space="preserve">
+    <value>X</value>
+  </data>
+  <data name="Common_XR" xml:space="preserve">
+    <value>XR</value>
+  </data>
+  <data name="Common_Y" xml:space="preserve">
+    <value>Y</value>
+  </data>
+  <data name="Common_YR" xml:space="preserve">
+    <value>YR</value>
+  </data>
+  <data name="Common_Z" xml:space="preserve">
+    <value>Z</value>
+  </data>
+  <data name="Common_ZR" xml:space="preserve">
+    <value>ZR</value>
+  </data>
+  <data name="Copy_ClickToCopy" xml:space="preserve">
+    <value>点击复制</value>
+  </data>
+  <data name="Copy_Copied" xml:space="preserve">
+    <value>已复制</value>
+  </data>
+  <data name="Copy_Failed" xml:space="preserve">
+    <value>复制失败</value>
+  </data>
+  <data name="Copy_MenuItem" xml:space="preserve">
+    <value>复制</value>
+  </data>
+  <data name="Copy_NothingToCopy" xml:space="preserve">
+    <value>没有可复制的内容</value>
+  </data>
+  <data name="Diagnostic_Error" xml:space="preserve">
+    <value>错误</value>
+  </data>
+  <data name="Diagnostic_Info" xml:space="preserve">
+    <value>信息</value>
+  </data>
+  <data name="Diagnostic_Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="Dialog_Cancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Dialog_DontSave" xml:space="preserve">
+    <value>不保存</value>
+  </data>
+  <data name="Dialog_Save" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Dialog_SaveAll" xml:space="preserve">
+    <value>全部保存</value>
+  </data>
+  <data name="Dialog_SaveBeforeClosing" xml:space="preserve">
+    <value>关闭前保存吗？</value>
+  </data>
+  <data name="Dialog_UnsavedModelsHeader_Many" xml:space="preserve">
+    <value>{0} 个模型有未保存的修改：</value>
+  </data>
+  <data name="Dialog_UnsavedModelsHeader_One" xml:space="preserve">
+    <value>1 个模型有未保存的修改：</value>
+  </data>
+  <data name="Dialog_UnsavedTabMessage" xml:space="preserve">
+    <value>“{0}”有未保存的修改。
+
+关闭前保存吗？</value>
+  </data>
+  <data name="Dialog_UnsavedTitle" xml:space="preserve">
+    <value>未保存的修改</value>
+  </data>
+  <data name="Error_NoModelOpen" xml:space="preserve">
+    <value>没有打开的模型。</value>
+  </data>
+  <data name="Flag_ForceSkylight" xml:space="preserve">
+    <value>强制天光</value>
+  </data>
+  <data name="Flag_Gib" xml:space="preserve">
+    <value>碎尸血迹</value>
+  </data>
+  <data name="Flag_Grenade" xml:space="preserve">
+    <value>手雷烟雾</value>
+  </data>
+  <data name="Flag_HitboxCollisions" xml:space="preserve">
+    <value>碰撞盒碰撞</value>
+  </data>
+  <data name="Flag_NoShadeLight" xml:space="preserve">
+    <value>无光照</value>
+  </data>
+  <data name="Flag_Rocket" xml:space="preserve">
+    <value>火箭尾迹</value>
+  </data>
+  <data name="Flag_Rotate" xml:space="preserve">
+    <value>模型旋转</value>
+  </data>
+  <data name="Flag_Tracer" xml:space="preserve">
+    <value>绿色尾迹</value>
+  </data>
+  <data name="Flag_Tracer2" xml:space="preserve">
+    <value>橙色尾迹</value>
+  </data>
+  <data name="Flag_Tracer3" xml:space="preserve">
+    <value>紫色尾迹</value>
+  </data>
+  <data name="Flag_ZombieGib" xml:space="preserve">
+    <value>僵尸血迹</value>
+  </data>
+  <data name="Hitboxes_Hitgroup" xml:space="preserve">
+    <value>打击组</value>
+  </data>
+  <data name="Hitboxes_HitgroupName" xml:space="preserve">
+    <value>打击组名称</value>
+  </data>
+  <data name="Hitboxes_Maximum" xml:space="preserve">
+    <value>最大值</value>
+  </data>
+  <data name="Hitboxes_Minimum" xml:space="preserve">
+    <value>最小值</value>
+  </data>
+  <data name="Hitboxes_NoHitboxes" xml:space="preserve">
+    <value>模型没有碰撞盒</value>
+  </data>
+  <data name="Hitboxes_Selector" xml:space="preserve">
+    <value>碰撞盒</value>
+  </data>
+  <data name="Hitgroup_Chest" xml:space="preserve">
+    <value>胸部</value>
+  </data>
+  <data name="Hitgroup_Custom" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="Hitgroup_Generic" xml:space="preserve">
+    <value>通用</value>
+  </data>
+  <data name="Hitgroup_Head" xml:space="preserve">
+    <value>头部</value>
+  </data>
+  <data name="Hitgroup_LeftArm" xml:space="preserve">
+    <value>左臂</value>
+  </data>
+  <data name="Hitgroup_LeftLeg" xml:space="preserve">
+    <value>左腿</value>
+  </data>
+  <data name="Hitgroup_RightArm" xml:space="preserve">
+    <value>右臂</value>
+  </data>
+  <data name="Hitgroup_RightLeg" xml:space="preserve">
+    <value>右腿</value>
+  </data>
+  <data name="Hitgroup_Stomach" xml:space="preserve">
+    <value>腹部</value>
+  </data>
+  <data name="Inspector_DurationSeconds" xml:space="preserve">
+    <value>{0} 秒</value>
+  </data>
+  <data name="Lighting_Ambient" xml:space="preserve">
+    <value>环境光</value>
+  </data>
+  <data name="Lighting_AmbientColor" xml:space="preserve">
+    <value>环境光颜色</value>
+  </data>
+  <data name="Lighting_Direction" xml:space="preserve">
+    <value>方向</value>
+  </data>
+  <data name="Lighting_DrawShadows" xml:space="preserve">
+    <value>绘制阴影</value>
+  </data>
+  <data name="Lighting_FixZFighting" xml:space="preserve">
+    <value>修复阴影 Z 冲突</value>
+  </data>
+  <data name="Lighting_Horizontal" xml:space="preserve">
+    <value>水平</value>
+  </data>
+  <data name="Lighting_LightColor" xml:space="preserve">
+    <value>光照颜色</value>
+  </data>
+  <data name="Lighting_Shadow" xml:space="preserve">
+    <value>阴影</value>
+  </data>
+  <data name="Lighting_ShadowOpacity" xml:space="preserve">
+    <value>阴影不透明度</value>
+  </data>
+  <data name="Lighting_SkyLight" xml:space="preserve">
+    <value>天光</value>
+  </data>
+  <data name="Lighting_Vertical" xml:space="preserve">
+    <value>垂直</value>
+  </data>
+  <data name="Main_DropPlaceholder.Text" xml:space="preserve">
+    <value>拖入 .mdl 文件以打开</value>
+  </data>
+  <data name="Main_Open.Text" xml:space="preserve">
+    <value>打开</value>
+  </data>
+  <data name="Main_OpenToolTip" xml:space="preserve">
+    <value>打开模型</value>
+  </data>
+  <data name="Main_Redo.Text" xml:space="preserve">
+    <value>重做</value>
+  </data>
+  <data name="Main_RedoToolTip" xml:space="preserve">
+    <value>重做 (Ctrl+Y)</value>
+  </data>
+  <data name="Main_Save.Text" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="Main_SaveToolTip" xml:space="preserve">
+    <value>保存模型 (Ctrl+S)</value>
+  </data>
+  <data name="Main_Screenshot.Text" xml:space="preserve">
+    <value>截图</value>
+  </data>
+  <data name="Main_ScreenshotToolTip" xml:space="preserve">
+    <value>保存截图 (F10)</value>
+  </data>
+  <data name="Main_Settings" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="Main_Undo.Text" xml:space="preserve">
+    <value>撤销</value>
+  </data>
+  <data name="Main_UndoToolTip" xml:space="preserve">
+    <value>撤销 (Ctrl+Z)</value>
+  </data>
+  <data name="ModelData_Attachments" xml:space="preserve">
+    <value>附件</value>
+  </data>
+  <data name="ModelData_BodyParts" xml:space="preserve">
+    <value>身体部位</value>
+  </data>
+  <data name="ModelData_BoneControllers" xml:space="preserve">
+    <value>骨骼控制器</value>
+  </data>
+  <data name="ModelData_Bones" xml:space="preserve">
+    <value>骨骼</value>
+  </data>
+  <data name="ModelData_BoundingBoxMax" xml:space="preserve">
+    <value>包围盒最大值</value>
+  </data>
+  <data name="ModelData_BoundingBoxMin" xml:space="preserve">
+    <value>包围盒最小值</value>
+  </data>
+  <data name="ModelData_Bounds" xml:space="preserve">
+    <value>边界</value>
+  </data>
+  <data name="ModelData_ClippingBoxMax" xml:space="preserve">
+    <value>裁剪盒最大值</value>
+  </data>
+  <data name="ModelData_ClippingBoxMin" xml:space="preserve">
+    <value>裁剪盒最小值</value>
+  </data>
+  <data name="ModelData_DeclaredLength" xml:space="preserve">
+    <value>声明长度</value>
+  </data>
+  <data name="ModelData_Diagnostics" xml:space="preserve">
+    <value>诊断</value>
+  </data>
+  <data name="ModelData_EyePosition" xml:space="preserve">
+    <value>视点位置</value>
+  </data>
+  <data name="ModelData_File" xml:space="preserve">
+    <value>文件</value>
+  </data>
+  <data name="ModelData_Flags" xml:space="preserve">
+    <value>标志</value>
+  </data>
+  <data name="ModelData_Hitboxes" xml:space="preserve">
+    <value>碰撞盒</value>
+  </data>
+  <data name="ModelData_IdVersion" xml:space="preserve">
+    <value>ID / 版本</value>
+  </data>
+  <data name="ModelData_InternalName" xml:space="preserve">
+    <value>内部名称</value>
+  </data>
+  <data name="ModelData_ModelHeader" xml:space="preserve">
+    <value>模型头</value>
+  </data>
+  <data name="ModelData_Path" xml:space="preserve">
+    <value>路径</value>
+  </data>
+  <data name="ModelData_SequenceGroups" xml:space="preserve">
+    <value>序列组</value>
+  </data>
+  <data name="ModelData_Sequences" xml:space="preserve">
+    <value>序列</value>
+  </data>
+  <data name="ModelData_Size" xml:space="preserve">
+    <value>大小</value>
+  </data>
+  <data name="ModelData_SkinFamilies" xml:space="preserve">
+    <value>皮肤族</value>
+  </data>
+  <data name="ModelData_StructureCounts" xml:space="preserve">
+    <value>结构计数</value>
+  </data>
+  <data name="ModelData_Textures" xml:space="preserve">
+    <value>纹理</value>
+  </data>
+  <data name="ModelData_Transitions" xml:space="preserve">
+    <value>过渡</value>
+  </data>
+  <data name="ModelDisplay_Attachments" xml:space="preserve">
+    <value>附件</value>
+  </data>
+  <data name="ModelDisplay_BackfaceCulling" xml:space="preserve">
+    <value>背面剔除</value>
+  </data>
+  <data name="ModelDisplay_BoneControllers" xml:space="preserve">
+    <value>骨骼控制器</value>
+  </data>
+  <data name="ModelDisplay_Bones" xml:space="preserve">
+    <value>骨骼</value>
+  </data>
+  <data name="ModelDisplay_BoundingBox" xml:space="preserve">
+    <value>包围盒</value>
+  </data>
+  <data name="ModelDisplay_Bounds" xml:space="preserve">
+    <value>边界与碰撞</value>
+  </data>
+  <data name="ModelDisplay_ClippingBox" xml:space="preserve">
+    <value>裁剪盒</value>
+  </data>
+  <data name="ModelDisplay_Display" xml:space="preserve">
+    <value>显示</value>
+  </data>
+  <data name="ModelDisplay_EyePosition" xml:space="preserve">
+    <value>视点位置</value>
+  </data>
+  <data name="ModelDisplay_Hitboxes" xml:space="preserve">
+    <value>碰撞盒</value>
+  </data>
+  <data name="ModelDisplay_Mirror" xml:space="preserve">
+    <value>镜像</value>
+  </data>
+  <data name="ModelDisplay_MirrorX" xml:space="preserve">
+    <value>沿 X 轴镜像</value>
+  </data>
+  <data name="ModelDisplay_MirrorY" xml:space="preserve">
+    <value>沿 Y 轴镜像</value>
+  </data>
+  <data name="ModelDisplay_MirrorZ" xml:space="preserve">
+    <value>沿 Z 轴镜像</value>
+  </data>
+  <data name="ModelDisplay_Mode_Flat" xml:space="preserve">
+    <value>平面</value>
+  </data>
+  <data name="ModelDisplay_Mode_Smooth" xml:space="preserve">
+    <value>平滑</value>
+  </data>
+  <data name="ModelDisplay_Mode_Textures" xml:space="preserve">
+    <value>纹理</value>
+  </data>
+  <data name="ModelDisplay_Mode_Wireframe" xml:space="preserve">
+    <value>线框</value>
+  </data>
+  <data name="ModelDisplay_Normals" xml:space="preserve">
+    <value>法线</value>
+  </data>
+  <data name="ModelDisplay_Opacity" xml:space="preserve">
+    <value>不透明度</value>
+  </data>
+  <data name="ModelDisplay_PlayerHitbox" xml:space="preserve">
+    <value>玩家碰撞盒</value>
+  </data>
+  <data name="ModelDisplay_RenderMode" xml:space="preserve">
+    <value>渲染模式</value>
+  </data>
+  <data name="ModelDisplay_Rendering" xml:space="preserve">
+    <value>渲染</value>
+  </data>
+  <data name="ModelDisplay_WireframeOverlay" xml:space="preserve">
+    <value>线框叠加</value>
+  </data>
+  <data name="Nav_About.Content" xml:space="preserve">
+    <value>关于</value>
+  </data>
+  <data name="Nav_Attachments.Content" xml:space="preserve">
+    <value>附件</value>
+  </data>
+  <data name="Nav_BodyParts.Content" xml:space="preserve">
+    <value>身体部位</value>
+  </data>
+  <data name="Nav_BoneControllers.Content" xml:space="preserve">
+    <value>骨骼控制器</value>
+  </data>
+  <data name="Nav_Bones.Content" xml:space="preserve">
+    <value>骨骼 (Bone)</value>
+  </data>
+  <data name="Nav_Cameras.Content" xml:space="preserve">
+    <value>相机</value>
+  </data>
+  <data name="Nav_Hitboxes.Content" xml:space="preserve">
+    <value>碰撞盒</value>
+  </data>
+  <data name="Nav_Lighting.Content" xml:space="preserve">
+    <value>光照</value>
+  </data>
+  <data name="Nav_Model.Content" xml:space="preserve">
+    <value>模型</value>
+  </data>
+  <data name="Nav_ModelData.Content" xml:space="preserve">
+    <value>模型数据</value>
+  </data>
+  <data name="Nav_ModelDisplay.Content" xml:space="preserve">
+    <value>模型显示</value>
+  </data>
+  <data name="Nav_Other.Content" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="Nav_Scene.Content" xml:space="preserve">
+    <value>场景</value>
+  </data>
+  <data name="Nav_Sequences.Content" xml:space="preserve">
+    <value>序列</value>
+  </data>
+  <data name="Nav_Settings.Content" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="Nav_Structure.Content" xml:space="preserve">
+    <value>结构</value>
+  </data>
+  <data name="Nav_Textures.Content" xml:space="preserve">
+    <value>纹理</value>
+  </data>
+  <data name="Nav_Transformation.Content" xml:space="preserve">
+    <value>变换</value>
+  </data>
+  <data name="Nav_View.Content" xml:space="preserve">
+    <value>视图</value>
+  </data>
+  <data name="Page_Attachments" xml:space="preserve">
+    <value>附件</value>
+  </data>
+  <data name="Page_BodyParts" xml:space="preserve">
+    <value>身体部位</value>
+  </data>
+  <data name="Page_BoneControllers" xml:space="preserve">
+    <value>骨骼控制器</value>
+  </data>
+  <data name="Page_Bones" xml:space="preserve">
+    <value>骨骼 (Bone)</value>
+  </data>
+  <data name="Page_Cameras" xml:space="preserve">
+    <value>相机</value>
+  </data>
+  <data name="Page_Hitboxes" xml:space="preserve">
+    <value>碰撞盒</value>
+  </data>
+  <data name="Page_Lighting" xml:space="preserve">
+    <value>光照</value>
+  </data>
+  <data name="Page_ModelData" xml:space="preserve">
+    <value>模型数据</value>
+  </data>
+  <data name="Page_ModelDisplay" xml:space="preserve">
+    <value>模型显示</value>
+  </data>
+  <data name="Page_Scene" xml:space="preserve">
+    <value>场景</value>
+  </data>
+  <data name="Page_Sequences" xml:space="preserve">
+    <value>序列</value>
+  </data>
+  <data name="Page_Textures" xml:space="preserve">
+    <value>纹理</value>
+  </data>
+  <data name="Page_Transformation" xml:space="preserve">
+    <value>变换</value>
+  </data>
+  <data name="Scene_Axes" xml:space="preserve">
+    <value>坐标轴</value>
+  </data>
+  <data name="Scene_Background" xml:space="preserve">
+    <value>背景</value>
+  </data>
+  <data name="Scene_BackgroundColor" xml:space="preserve">
+    <value>背景颜色</value>
+  </data>
+  <data name="Scene_Crosshair" xml:space="preserve">
+    <value>准星</value>
+  </data>
+  <data name="Scene_DeviceInvalid" xml:space="preserve">
+    <value>图形设备无效，请重新打开视图。</value>
+  </data>
+  <data name="Scene_GraphicsInitFailed" xml:space="preserve">
+    <value>图形初始化失败：{0}</value>
+  </data>
+  <data name="Scene_Ground" xml:space="preserve">
+    <value>地面</value>
+  </data>
+  <data name="Scene_Guidelines" xml:space="preserve">
+    <value>参考线</value>
+  </data>
+  <data name="Scene_MsaaDash" xml:space="preserve">
+    <value>MSAA —</value>
+  </data>
+  <data name="Scene_MsaaOff" xml:space="preserve">
+    <value>MSAA 关闭</value>
+  </data>
+  <data name="Scene_MsaaValue" xml:space="preserve">
+    <value>MSAA {0}x</value>
+  </data>
+  <data name="Scene_OutOfBounds" xml:space="preserve">
+    <value>越界区域</value>
+  </data>
+  <data name="Scene_Preparing.Text" xml:space="preserve">
+    <value>准备中</value>
+  </data>
+  <data name="Scene_ReferenceAspectRatio" xml:space="preserve">
+    <value>参考宽高比</value>
+  </data>
+  <data name="Scene_ReferenceOverlay" xml:space="preserve">
+    <value>参考叠加层</value>
+  </data>
+  <data name="Scene_RenderingFailed" xml:space="preserve">
+    <value>渲染失败：{0}</value>
+  </data>
+  <data name="Scene_Resolution" xml:space="preserve">
+    <value>{0}×{1} {2}</value>
+  </data>
+  <data name="Scene_ShowGround" xml:space="preserve">
+    <value>显示地面</value>
+  </data>
+  <data name="Scene_Stats" xml:space="preserve">
+    <value>{0} FPS · {1}{2}</value>
+  </data>
+  <data name="Scene_SwapChainBindFailed" xml:space="preserve">
+    <value>绑定交换链到 SwapChainPanel 失败（HRESULT 0x{0}）。</value>
+  </data>
+  <data name="Scene_SwapChainPanelUnsupported" xml:space="preserve">
+    <value>SwapChainPanel 不支持 ISwapChainPanelNative（HRESULT 0x{0}）。</value>
+  </data>
+  <data name="Scene_Tiling" xml:space="preserve">
+    <value>平铺</value>
+  </data>
+  <data name="Scene_Triangles" xml:space="preserve">
+    <value> · {0} 三角形</value>
+  </data>
+  <data name="Scene_ViewNotInitialized" xml:space="preserve">
+    <value>视图尚未初始化，无法截图。</value>
+  </data>
+  <data name="Sequence_Activity" xml:space="preserve">
+    <value>活动</value>
+  </data>
+  <data name="Sequence_ActivityWeight" xml:space="preserve">
+    <value>活动权重</value>
+  </data>
+  <data name="Sequence_AddEvent" xml:space="preserve">
+    <value>添加事件</value>
+  </data>
+  <data name="Sequence_Blend1Axis" xml:space="preserve">
+    <value>混合 1 轴</value>
+  </data>
+  <data name="Sequence_Blend1End" xml:space="preserve">
+    <value>混合 1 终点</value>
+  </data>
+  <data name="Sequence_Blend1Start" xml:space="preserve">
+    <value>混合 1 起点</value>
+  </data>
+  <data name="Sequence_Blend2Axis" xml:space="preserve">
+    <value>混合 2 轴</value>
+  </data>
+  <data name="Sequence_Blend2End" xml:space="preserve">
+    <value>混合 2 终点</value>
+  </data>
+  <data name="Sequence_Blend2Start" xml:space="preserve">
+    <value>混合 2 起点</value>
+  </data>
+  <data name="Sequence_BlendNone" xml:space="preserve">
+    <value>无 (0)</value>
+  </data>
+  <data name="Sequence_BlendParent" xml:space="preserve">
+    <value>混合父级</value>
+  </data>
+  <data name="Sequence_Blends" xml:space="preserve">
+    <value>混合</value>
+  </data>
+  <data name="Sequence_BoundingBoxMax" xml:space="preserve">
+    <value>包围盒最大值</value>
+  </data>
+  <data name="Sequence_BoundingBoxMin" xml:space="preserve">
+    <value>包围盒最小值</value>
+  </data>
+  <data name="Sequence_Duration" xml:space="preserve">
+    <value>时长</value>
+  </data>
+  <data name="Sequence_EntryExitNode" xml:space="preserve">
+    <value>入口 / 出口节点</value>
+  </data>
+  <data name="Sequence_Event" xml:space="preserve">
+    <value>事件</value>
+  </data>
+  <data name="Sequence_EventFrame" xml:space="preserve">
+    <value>事件帧</value>
+  </data>
+  <data name="Sequence_EventId" xml:space="preserve">
+    <value>事件编号</value>
+  </data>
+  <data name="Sequence_EventItem" xml:space="preserve">
+    <value>事件 {0}</value>
+  </data>
+  <data name="Sequence_EventOptions" xml:space="preserve">
+    <value>事件选项</value>
+  </data>
+  <data name="Sequence_Events" xml:space="preserve">
+    <value>事件</value>
+  </data>
+  <data name="Sequence_Fps" xml:space="preserve">
+    <value>FPS</value>
+  </data>
+  <data name="Sequence_Frame" xml:space="preserve">
+    <value>帧</value>
+  </data>
+  <data name="Sequence_Frames" xml:space="preserve">
+    <value>帧数</value>
+  </data>
+  <data name="Sequence_Id" xml:space="preserve">
+    <value>编号</value>
+  </data>
+  <data name="Sequence_Info" xml:space="preserve">
+    <value>信息</value>
+  </data>
+  <data name="Sequence_LinearX" xml:space="preserve">
+    <value>线性 X</value>
+  </data>
+  <data name="Sequence_LinearY" xml:space="preserve">
+    <value>线性 Y</value>
+  </data>
+  <data name="Sequence_LinearZ" xml:space="preserve">
+    <value>线性 Z</value>
+  </data>
+  <data name="Sequence_Looping" xml:space="preserve">
+    <value>循环</value>
+  </data>
+  <data name="Sequence_MotionBone" xml:space="preserve">
+    <value>运动骨骼</value>
+  </data>
+  <data name="Sequence_MotionType" xml:space="preserve">
+    <value>运动类型</value>
+  </data>
+  <data name="Sequence_NextSequence" xml:space="preserve">
+    <value>下一序列</value>
+  </data>
+  <data name="Sequence_NoSequenceSelected" xml:space="preserve">
+    <value>未选择序列</value>
+  </data>
+  <data name="Sequence_NoSequences" xml:space="preserve">
+    <value>模型没有序列</value>
+  </data>
+  <data name="Sequence_NodeFlags" xml:space="preserve">
+    <value>节点标志</value>
+  </data>
+  <data name="Sequence_Options" xml:space="preserve">
+    <value>选项</value>
+  </data>
+  <data name="Sequence_PivotItem" xml:space="preserve">
+    <value>{0} · 帧 {1}–{2}</value>
+  </data>
+  <data name="Sequence_Pivots" xml:space="preserve">
+    <value>轴心</value>
+  </data>
+  <data name="Sequence_Properties" xml:space="preserve">
+    <value>属性</value>
+  </data>
+  <data name="Sequence_RemoveEvent" xml:space="preserve">
+    <value>删除事件</value>
+  </data>
+  <data name="Sequence_Section" xml:space="preserve">
+    <value>序列</value>
+  </data>
+  <data name="Sequence_SequenceFps" xml:space="preserve">
+    <value>序列 FPS</value>
+  </data>
+  <data name="Sequence_SequenceGroup" xml:space="preserve">
+    <value>序列组</value>
+  </data>
+  <data name="Sequence_SequenceName" xml:space="preserve">
+    <value>序列名称</value>
+  </data>
+  <data name="Settings_AntiAliasing.Text" xml:space="preserve">
+    <value>抗锯齿</value>
+  </data>
+  <data name="Settings_Appearance.Text" xml:space="preserve">
+    <value>外观</value>
+  </data>
+  <data name="Settings_Apply.Content" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="Settings_BackgroundColor.Text" xml:space="preserve">
+    <value>背景颜色</value>
+  </data>
+  <data name="Settings_Cancel.Content" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="Settings_Files.Text" xml:space="preserve">
+    <value>文件</value>
+  </data>
+  <data name="Settings_FrameRate.Text" xml:space="preserve">
+    <value>帧率上限</value>
+  </data>
+  <data name="Settings_FrameRate_Display" xml:space="preserve">
+    <value>显示器刷新率</value>
+  </data>
+  <data name="Settings_FrameRate_Fps" xml:space="preserve">
+    <value>{0} FPS</value>
+  </data>
+  <data name="Settings_Language.Text" xml:space="preserve">
+    <value>语言</value>
+  </data>
+  <data name="Settings_Language_Chinese" xml:space="preserve">
+    <value>中文</value>
+  </data>
+  <data name="Settings_Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Settings_Language_System" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="Settings_Ok.Content" xml:space="preserve">
+    <value>确定</value>
+  </data>
+  <data name="Settings_OpenMode.Text" xml:space="preserve">
+    <value>从资源管理器打开模型</value>
+  </data>
+  <data name="Settings_OpenMode_NewTab" xml:space="preserve">
+    <value>在已运行窗口中新建标签页</value>
+  </data>
+  <data name="Settings_OpenMode_NewWindow" xml:space="preserve">
+    <value>新窗口（独立实例）</value>
+  </data>
+  <data name="Settings_Rendering.Text" xml:space="preserve">
+    <value>渲染</value>
+  </data>
+  <data name="Settings_RestartInfoBar.Message" xml:space="preserve">
+    <value>语言更改将在重启应用后生效。</value>
+  </data>
+  <data name="Settings_RestartInfoBar.Title" xml:space="preserve">
+    <value>需要重启</value>
+  </data>
+  <data name="Settings_Sample_2x" xml:space="preserve">
+    <value>2x MSAA</value>
+  </data>
+  <data name="Settings_Sample_4x" xml:space="preserve">
+    <value>4x MSAA</value>
+  </data>
+  <data name="Settings_Sample_8x" xml:space="preserve">
+    <value>8x MSAA</value>
+  </data>
+  <data name="Settings_Sample_Off" xml:space="preserve">
+    <value>关闭（无 MSAA）</value>
+  </data>
+  <data name="Settings_Scene.Text" xml:space="preserve">
+    <value>场景</value>
+  </data>
+  <data name="Settings_Theme.Text" xml:space="preserve">
+    <value>主题</value>
+  </data>
+  <data name="Settings_Theme_Dark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="Settings_Theme_Light" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="Settings_Theme_System" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="Settings_Title.Text" xml:space="preserve">
+    <value>设置</value>
+  </data>
+  <data name="Status_AllTabsClosed" xml:space="preserve">
+    <value>所有标签页已关闭。</value>
+  </data>
+  <data name="Status_Error" xml:space="preserve">
+    <value>错误：{0}</value>
+  </data>
+  <data name="Status_ModelSummary" xml:space="preserve">
+    <value>{0} · {1} 骨骼 · {2} 序列 · {3} 纹理</value>
+  </data>
+  <data name="Status_ModelSummaryDiagnostics" xml:space="preserve">
+    <value>{0} · {1} 条诊断</value>
+  </data>
+  <data name="Status_NoChangesToSave" xml:space="preserve">
+    <value>没有需要保存的修改。</value>
+  </data>
+  <data name="Status_NoModelScreenshot" xml:space="preserve">
+    <value>没有打开的模型，无法截图。</value>
+  </data>
+  <data name="Status_NoModelToSave" xml:space="preserve">
+    <value>没有可保存的模型。</value>
+  </data>
+  <data name="Status_NothingToWrite" xml:space="preserve">
+    <value>没有可写回的内容：模型没有可编辑字段。</value>
+  </data>
+  <data name="Status_OpenFailed" xml:space="preserve">
+    <value>打开失败（{0}）：{1}</value>
+  </data>
+  <data name="Status_OpenPrompt" xml:space="preserve">
+    <value>打开或拖入 .mdl 模型以开始。</value>
+  </data>
+  <data name="Status_Playback" xml:space="preserve">
+    <value>{0} · 帧 {1}/{2} · {3} 三角形 · 距离 {4} · {5} FPS</value>
+  </data>
+  <data name="Status_Ready.Text" xml:space="preserve">
+    <value>就绪</value>
+  </data>
+  <data name="Status_SaveFailed" xml:space="preserve">
+    <value>保存 {0} 失败：{1}</value>
+  </data>
+  <data name="Status_SaveSettingsFailed" xml:space="preserve">
+    <value>保存设置失败：{0}</value>
+  </data>
+  <data name="Status_SavedFiles" xml:space="preserve">
+    <value>已保存 {0}</value>
+  </data>
+  <data name="Status_ScreenshotFailed" xml:space="preserve">
+    <value>截图失败：{0}</value>
+  </data>
+  <data name="Status_ScreenshotSaved" xml:space="preserve">
+    <value>截图已保存：{0}</value>
+  </data>
+  <data name="Status_SettingsSaved" xml:space="preserve">
+    <value>设置已保存到 {0}</value>
+  </data>
+  <data name="TextureFlag_Additive" xml:space="preserve">
+    <value>叠加</value>
+  </data>
+  <data name="TextureFlag_Alpha" xml:space="preserve">
+    <value>Alpha</value>
+  </data>
+  <data name="TextureFlag_Chrome" xml:space="preserve">
+    <value>铬色</value>
+  </data>
+  <data name="TextureFlag_FlatShade" xml:space="preserve">
+    <value>平面着色</value>
+  </data>
+  <data name="TextureFlag_Fullbright" xml:space="preserve">
+    <value>全亮</value>
+  </data>
+  <data name="TextureFlag_Mipmaps" xml:space="preserve">
+    <value>Mipmap</value>
+  </data>
+  <data name="TextureFlag_Transparent" xml:space="preserve">
+    <value>透明</value>
+  </data>
+  <data name="Texture_All" xml:space="preserve">
+    <value>全部</value>
+  </data>
+  <data name="Texture_AntiAlias" xml:space="preserve">
+    <value>抗锯齿线条</value>
+  </data>
+  <data name="Texture_BmpImage" xml:space="preserve">
+    <value>BMP 图像</value>
+  </data>
+  <data name="Texture_BottomColor" xml:space="preserve">
+    <value>底部颜色</value>
+  </data>
+  <data name="Texture_Conflict" xml:space="preserve">
+    <value>纹理“{0}”只被部分皮肤族使用，尺寸必须保持 {1}×{2}。</value>
+  </data>
+  <data name="Texture_Dimensions" xml:space="preserve">
+    <value>尺寸</value>
+  </data>
+  <data name="Texture_Export" xml:space="preserve">
+    <value>导出纹理</value>
+  </data>
+  <data name="Texture_ExportAll" xml:space="preserve">
+    <value>全部导出…</value>
+  </data>
+  <data name="Texture_ExportFailed" xml:space="preserve">
+    <value>导出失败：{0}</value>
+  </data>
+  <data name="Texture_ExportFailureItem" xml:space="preserve">
+    <value>#{0}：{1}</value>
+  </data>
+  <data name="Texture_ExportedFile" xml:space="preserve">
+    <value>已导出 {0}</value>
+  </data>
+  <data name="Texture_ExportedMany" xml:space="preserve">
+    <value>已导出 {0} 张纹理；{1} 张失败 — {2}</value>
+  </data>
+  <data name="Texture_ExportedTo" xml:space="preserve">
+    <value>已导出 {0} 张纹理到 {1}</value>
+  </data>
+  <data name="Texture_External" xml:space="preserve">
+    <value>外部 T.mdl</value>
+  </data>
+  <data name="Texture_FileDialogFailed" xml:space="preserve">
+    <value>文件对话框失败：{0}</value>
+  </data>
+  <data name="Texture_Import" xml:space="preserve">
+    <value>导入纹理</value>
+  </data>
+  <data name="Texture_ImportAll" xml:space="preserve">
+    <value>全部导入…</value>
+  </data>
+  <data name="Texture_ImportFailed" xml:space="preserve">
+    <value>导入失败：{0}</value>
+  </data>
+  <data name="Texture_ImportFailureItem" xml:space="preserve">
+    <value>#{0} {1}：{2}</value>
+  </data>
+  <data name="Texture_ImportedFile" xml:space="preserve">
+    <value>已导入纹理 {0}：{1}</value>
+  </data>
+  <data name="Texture_ImportedFrom" xml:space="preserve">
+    <value>已从 {1} 导入 {0} 张纹理</value>
+  </data>
+  <data name="Texture_ImportedMany" xml:space="preserve">
+    <value>已导入 {0} 张纹理；{1} 张失败 — {2}</value>
+  </data>
+  <data name="Texture_Incomplete" xml:space="preserve">
+    <value>纹理 {0} 的像素或调色板数据不完整。</value>
+  </data>
+  <data name="Texture_MainFile" xml:space="preserve">
+    <value>主文件</value>
+  </data>
+  <data name="Texture_Mesh" xml:space="preserve">
+    <value>网格</value>
+  </data>
+  <data name="Texture_MeshItem" xml:space="preserve">
+    <value>网格 {0}</value>
+  </data>
+  <data name="Texture_MeshNone" xml:space="preserve">
+    <value>（无）</value>
+  </data>
+  <data name="Texture_ModeModel" xml:space="preserve">
+    <value>模型</value>
+  </data>
+  <data name="Texture_ModeTexture" xml:space="preserve">
+    <value>贴图</value>
+  </data>
+  <data name="Texture_NoTextures" xml:space="preserve">
+    <value>模型没有纹理</value>
+  </data>
+  <data name="Texture_OverlayUv" xml:space="preserve">
+    <value>叠加 UV 贴图</value>
+  </data>
+  <data name="Texture_Palette" xml:space="preserve">
+    <value>调色板</value>
+  </data>
+  <data name="Texture_Pixels" xml:space="preserve">
+    <value>像素</value>
+  </data>
+  <data name="Texture_Scale" xml:space="preserve">
+    <value>贴图缩放</value>
+  </data>
+  <data name="Texture_Selector" xml:space="preserve">
+    <value>纹理</value>
+  </data>
+  <data name="Texture_ShowUv" xml:space="preserve">
+    <value>显示 UV 贴图</value>
+  </data>
+  <data name="Texture_Skins" xml:space="preserve">
+    <value>皮肤族</value>
+  </data>
+  <data name="Texture_Source" xml:space="preserve">
+    <value>来源</value>
+  </data>
+  <data name="Texture_TopColor" xml:space="preserve">
+    <value>顶部颜色</value>
+  </data>
+  <data name="Theme_ButtonToolTip" xml:space="preserve">
+    <value>主题：{0} · 点击切换到{1}</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>深色</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>浅色</value>
+  </data>
+  <data name="Theme_System" xml:space="preserve">
+    <value>跟随系统</value>
+  </data>
+  <data name="Timeline_BonePose" xml:space="preserve">
+    <value>Bone 姿态</value>
+  </data>
+  <data name="Timeline_Frame" xml:space="preserve">
+    <value>帧 {0} / {1} · {2} FPS</value>
+  </data>
+  <data name="Timeline_NextFrame" xml:space="preserve">
+    <value>下一帧</value>
+  </data>
+  <data name="Timeline_PlayPauseToolTip" xml:space="preserve">
+    <value>播放/暂停 (空格)</value>
+  </data>
+  <data name="Timeline_PreviousFrame" xml:space="preserve">
+    <value>上一帧</value>
+  </data>
+  <data name="Transform_AppliesTo" xml:space="preserve">
+    <value>适用范围</value>
+  </data>
+  <data name="Transform_AppliesToHelp" xml:space="preserve">
+    <value>根骨骼及其所有附属内容。</value>
+  </data>
+  <data name="Transform_Attachments" xml:space="preserve">
+    <value>附件</value>
+  </data>
+  <data name="Transform_Basis" xml:space="preserve">
+    <value>基准</value>
+  </data>
+  <data name="Transform_BasisHelp" xml:space="preserve">
+    <value>绝对值，相对于模型加载时的状态。</value>
+  </data>
+  <data name="Transform_Bones" xml:space="preserve">
+    <value>骨骼</value>
+  </data>
+  <data name="Transform_Center" xml:space="preserve">
+    <value>中心</value>
+  </data>
+  <data name="Transform_CenterHelp" xml:space="preserve">
+    <value>根骨骼的平均位置。</value>
+  </data>
+  <data name="Transform_EyePosition" xml:space="preserve">
+    <value>视点位置</value>
+  </data>
+  <data name="Transform_Hitboxes" xml:space="preserve">
+    <value>碰撞盒</value>
+  </data>
+  <data name="Transform_Meshes" xml:space="preserve">
+    <value>网格</value>
+  </data>
+  <data name="Transform_Mode" xml:space="preserve">
+    <value>模式</value>
+  </data>
+  <data name="Transform_Move" xml:space="preserve">
+    <value>移动</value>
+  </data>
+  <data name="Transform_MoveSection" xml:space="preserve">
+    <value>移动</value>
+  </data>
+  <data name="Transform_MoveX" xml:space="preserve">
+    <value>移动 X</value>
+  </data>
+  <data name="Transform_MoveY" xml:space="preserve">
+    <value>移动 Y</value>
+  </data>
+  <data name="Transform_MoveZ" xml:space="preserve">
+    <value>移动 Z</value>
+  </data>
+  <data name="Transform_Rotate" xml:space="preserve">
+    <value>旋转</value>
+  </data>
+  <data name="Transform_RotateX" xml:space="preserve">
+    <value>旋转 X（度）</value>
+  </data>
+  <data name="Transform_RotateY" xml:space="preserve">
+    <value>旋转 Y（度）</value>
+  </data>
+  <data name="Transform_RotateZ" xml:space="preserve">
+    <value>旋转 Z（度）</value>
+  </data>
+  <data name="Transform_Rotation" xml:space="preserve">
+    <value>旋转</value>
+  </data>
+  <data name="Transform_Scale" xml:space="preserve">
+    <value>缩放</value>
+  </data>
+  <data name="Transform_ScaleParts" xml:space="preserve">
+    <value>缩放部件</value>
+  </data>
+  <data name="Transform_SequenceBBoxes" xml:space="preserve">
+    <value>序列包围盒</value>
+  </data>
+</root>

@@ -583,7 +583,7 @@ public sealed partial class SceneView : UserControl
         ArgumentException.ThrowIfNullOrEmpty(path);
         if (_target is null)
         {
-            throw new InvalidOperationException("View is not initialized, cannot take screenshot.");
+            throw new InvalidOperationException(Strings.Get("Scene_ViewNotInitialized"));
         }
 
         _target.SaveBackBuffer(path);
@@ -740,7 +740,7 @@ public sealed partial class SceneView : UserControl
         }
         catch (Exception ex)
         {
-            StatsText.Text = $"Graphics initialization failed: {ex.Message}";
+            StatsText.Text = Strings.Format("Scene_GraphicsInitFailed", ex.Message);
             return;
         }
 
@@ -975,7 +975,7 @@ public sealed partial class SceneView : UserControl
         var hr = GetPanelNative().SetSwapChain(target.NativeSwapChain);
         if (hr < 0)
         {
-            throw new InvalidOperationException($"Failed to bind swap chain to SwapChainPanel (HRESULT 0x{hr:X8}).");
+            throw new InvalidOperationException(Strings.Format("Scene_SwapChainBindFailed", hr.ToString("X8")));
         }
     }
 
@@ -990,7 +990,7 @@ public sealed partial class SceneView : UserControl
         var hr = Marshal.QueryInterface(unknown, ref iid, out var nativePointer);
         if (hr < 0)
         {
-            throw new InvalidOperationException($"SwapChainPanel does not support ISwapChainPanelNative (HRESULT 0x{hr:X8}).");
+            throw new InvalidOperationException(Strings.Format("Scene_SwapChainPanelUnsupported", hr.ToString("X8")));
         }
 
         try
@@ -1090,12 +1090,12 @@ public sealed partial class SceneView : UserControl
 
             if (!presented)
             {
-                StopRendering("Graphics device is invalid, please reopen the view.");
+                StopRendering(Strings.Get("Scene_DeviceInvalid"));
             }
         }
         catch (Exception ex)
         {
-            StopRendering($"Rendering failed: {ex.Message}");
+            StopRendering(Strings.Format("Scene_RenderingFailed", ex.Message));
         }
     }
 
@@ -1113,15 +1113,21 @@ public sealed partial class SceneView : UserControl
         _fpsWindowStart = _clock.Elapsed;
 
         var antialiasing = _target is null
-            ? "MSAA —"
-            : (_target.SampleCount > 1 ? $"MSAA {_target.SampleCount}x" : "MSAA off");
-        var size = _target is null ? "—" : $"{_target.PixelWidth}×{_target.PixelHeight} {antialiasing}";
-        var model = _modelRenderer is null ? string.Empty : $" · {_modelRenderer.TriangleCount} triangles";
-        StatsText.Text = $"{_framesPerSecond:F0} FPS · {size}{model}";
+            ? Strings.Get("Scene_MsaaDash")
+            : (_target.SampleCount > 1
+                ? Strings.Format("Scene_MsaaValue", _target.SampleCount)
+                : Strings.Get("Scene_MsaaOff"));
+        var size = _target is null
+            ? "—"
+            : Strings.Format("Scene_Resolution", _target.PixelWidth, _target.PixelHeight, antialiasing);
+        var model = _modelRenderer is null
+            ? string.Empty
+            : Strings.Format("Scene_Triangles", _modelRenderer.TriangleCount);
+        StatsText.Text = Strings.Format("Scene_Stats", _framesPerSecond.ToString("F0"), size, model);
 
         var sequenceName = _document is not null && _sequenceIndex >= 0
             ? _document.Sequences[_sequenceIndex].Name
-            : "Bone Pose";
+            : Strings.Get("Timeline_BonePose");
         StatisticsUpdated?.Invoke(this, new SceneStatistics(
             _framesPerSecond,
             _modelRenderer?.TriangleCount ?? 0,

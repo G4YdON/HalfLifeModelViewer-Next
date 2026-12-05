@@ -1,0 +1,1395 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="About_Description" xml:space="preserve">
+    <value>GoldSrc StudioModel (IDST v10) viewer and editor.
+Texture names/flags and sequence events can be edited; Save (Ctrl+S) writes them back to the .mdl file.</value>
+  </data>
+  <data name="App_ProductName" xml:space="preserve">
+    <value>HalfLifeModelViewer-Next</value>
+  </data>
+  <data name="App_Title.Text" xml:space="preserve">
+    <value>HalfLifeModelViewer-Next</value>
+  </data>
+  <data name="Attachments_Item" xml:space="preserve">
+    <value>Attachment {0}</value>
+  </data>
+  <data name="Attachments_NoAttachments" xml:space="preserve">
+    <value>Model has no attachments</value>
+  </data>
+  <data name="Attachments_Selector" xml:space="preserve">
+    <value>Attachment</value>
+  </data>
+  <data name="Attachments_Vector" xml:space="preserve">
+    <value>Vector {0}</value>
+  </data>
+  <data name="BodyPart_BoundingRadius" xml:space="preserve">
+    <value>Bounding Radius</value>
+  </data>
+  <data name="BodyPart_MeshCount" xml:space="preserve">
+    <value>Mesh Count</value>
+  </data>
+  <data name="BodyPart_MeshItem" xml:space="preserve">
+    <value>Mesh #{0}</value>
+  </data>
+  <data name="BodyPart_MeshSummary" xml:space="preserve">
+    <value>Triangles {0} · Normals {1} · Skin {2}</value>
+  </data>
+  <data name="BodyPart_NoParts" xml:space="preserve">
+    <value>Model has no body parts</value>
+  </data>
+  <data name="BodyPart_NoSkins" xml:space="preserve">
+    <value>Model has no skin families</value>
+  </data>
+  <data name="BodyPart_NormalCount" xml:space="preserve">
+    <value>Normal Count</value>
+  </data>
+  <data name="BodyPart_Part" xml:space="preserve">
+    <value>Part</value>
+  </data>
+  <data name="BodyPart_Skin" xml:space="preserve">
+    <value>Skin</value>
+  </data>
+  <data name="BodyPart_SkinFamily" xml:space="preserve">
+    <value>Skin #{0}</value>
+  </data>
+  <data name="BodyPart_Slot" xml:space="preserve">
+    <value>Slot #{0}</value>
+  </data>
+  <data name="BodyPart_StartingSubmodel" xml:space="preserve">
+    <value>Starting Submodel</value>
+  </data>
+  <data name="BodyPart_Submodel" xml:space="preserve">
+    <value>Submodel</value>
+  </data>
+  <data name="BodyPart_SubmodelCount" xml:space="preserve">
+    <value>Submodel Count</value>
+  </data>
+  <data name="BodyPart_TextureCount" xml:space="preserve">
+    <value>Texture Count</value>
+  </data>
+  <data name="BodyPart_VertexCount" xml:space="preserve">
+    <value>Vertex Count</value>
+  </data>
+  <data name="BoneControllers_Axis" xml:space="preserve">
+    <value>Axis</value>
+  </data>
+  <data name="BoneControllers_End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="BoneControllers_Index0" xml:space="preserve">
+    <value>Controller 0</value>
+  </data>
+  <data name="BoneControllers_Index1" xml:space="preserve">
+    <value>Controller 1</value>
+  </data>
+  <data name="BoneControllers_Index2" xml:space="preserve">
+    <value>Controller 2</value>
+  </data>
+  <data name="BoneControllers_Index3" xml:space="preserve">
+    <value>Controller 3</value>
+  </data>
+  <data name="BoneControllers_Item" xml:space="preserve">
+    <value>Controller {0}</value>
+  </data>
+  <data name="BoneControllers_Mouth0" xml:space="preserve">
+    <value>Mouth 0</value>
+  </data>
+  <data name="BoneControllers_Mouth1" xml:space="preserve">
+    <value>Mouth 1</value>
+  </data>
+  <data name="BoneControllers_Mouth2" xml:space="preserve">
+    <value>Mouth 2</value>
+  </data>
+  <data name="BoneControllers_Mouth3" xml:space="preserve">
+    <value>Mouth 3</value>
+  </data>
+  <data name="BoneControllers_NoControllers" xml:space="preserve">
+    <value>Model has no bone controllers</value>
+  </data>
+  <data name="BoneControllers_Rest" xml:space="preserve">
+    <value>Rest</value>
+  </data>
+  <data name="BoneControllers_Selector" xml:space="preserve">
+    <value>Controller</value>
+  </data>
+  <data name="BoneControllers_Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="BoneControllers_Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Bones_Controllers" xml:space="preserve">
+    <value>Controllers</value>
+  </data>
+  <data name="Bones_NoBones" xml:space="preserve">
+    <value>Model has no bones</value>
+  </data>
+  <data name="Bones_ParentBone" xml:space="preserve">
+    <value>Parent Bone</value>
+  </data>
+  <data name="Bones_ParentIndex" xml:space="preserve">
+    <value>Parent Index</value>
+  </data>
+  <data name="Bones_PosScaleX" xml:space="preserve">
+    <value>Pos Scale X</value>
+  </data>
+  <data name="Bones_PosScaleY" xml:space="preserve">
+    <value>Pos Scale Y</value>
+  </data>
+  <data name="Bones_PosScaleZ" xml:space="preserve">
+    <value>Pos Scale Z</value>
+  </data>
+  <data name="Bones_PosX" xml:space="preserve">
+    <value>Pos X</value>
+  </data>
+  <data name="Bones_PosY" xml:space="preserve">
+    <value>Pos Y</value>
+  </data>
+  <data name="Bones_PosZ" xml:space="preserve">
+    <value>Pos Z</value>
+  </data>
+  <data name="Bones_RotScaleX" xml:space="preserve">
+    <value>Rot Scale X</value>
+  </data>
+  <data name="Bones_RotScaleY" xml:space="preserve">
+    <value>Rot Scale Y</value>
+  </data>
+  <data name="Bones_RotScaleZ" xml:space="preserve">
+    <value>Rot Scale Z</value>
+  </data>
+  <data name="Bones_RotX" xml:space="preserve">
+    <value>Rot X</value>
+  </data>
+  <data name="Bones_RotY" xml:space="preserve">
+    <value>Rot Y</value>
+  </data>
+  <data name="Bones_RotZ" xml:space="preserve">
+    <value>Rot Z</value>
+  </data>
+  <data name="Bones_Selector" xml:space="preserve">
+    <value>Bone</value>
+  </data>
+  <data name="Bones_Transform" xml:space="preserve">
+    <value>Transform</value>
+  </data>
+  <data name="Camera_Center" xml:space="preserve">
+    <value>Center</value>
+  </data>
+  <data name="Camera_Distance" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="Camera_Drag" xml:space="preserve">
+    <value>Drag</value>
+  </data>
+  <data name="Camera_DragHelp" xml:space="preserve">
+    <value>Left: look · Right: pan</value>
+  </data>
+  <data name="Camera_EyePosition" xml:space="preserve">
+    <value>Eye Position</value>
+  </data>
+  <data name="Camera_FieldOfView" xml:space="preserve">
+    <value>Field Of View</value>
+  </data>
+  <data name="Camera_FirstPerson" xml:space="preserve">
+    <value>First Person</value>
+  </data>
+  <data name="Camera_FirstPersonToolTip" xml:space="preserve">
+    <value>Fixed at origin, facing +X (V models)</value>
+  </data>
+  <data name="Camera_FixedAtOrigin" xml:space="preserve">
+    <value>Fixed at origin, facing +X</value>
+  </data>
+  <data name="Camera_Free" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="Camera_FreeToolTip" xml:space="preserve">
+    <value>Free fly camera</value>
+  </data>
+  <data name="Camera_MoveForwardBack" xml:space="preserve">
+    <value>Move forward / back</value>
+  </data>
+  <data name="Camera_Navigation" xml:space="preserve">
+    <value>Navigation</value>
+  </data>
+  <data name="Camera_Orbit" xml:space="preserve">
+    <value>Orbit</value>
+  </data>
+  <data name="Camera_OrbitToolTip" xml:space="preserve">
+    <value>Orbit camera around the model</value>
+  </data>
+  <data name="Camera_Orthographic" xml:space="preserve">
+    <value>Orthographic</value>
+  </data>
+  <data name="Camera_Perspective" xml:space="preserve">
+    <value>Perspective</value>
+  </data>
+  <data name="Camera_Pitch" xml:space="preserve">
+    <value>Pitch</value>
+  </data>
+  <data name="Camera_Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Camera_Projection" xml:space="preserve">
+    <value>Projection</value>
+  </data>
+  <data name="Camera_Reset" xml:space="preserve">
+    <value>Reset Camera</value>
+  </data>
+  <data name="Camera_Section" xml:space="preserve">
+    <value>Camera</value>
+  </data>
+  <data name="Camera_UseEyePosition" xml:space="preserve">
+    <value>Use Eye Position</value>
+  </data>
+  <data name="Camera_View" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Camera_Wheel" xml:space="preserve">
+    <value>Wheel</value>
+  </data>
+  <data name="Camera_Yaw" xml:space="preserve">
+    <value>Yaw</value>
+  </data>
+  <data name="Camera_Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="Color_Brightness" xml:space="preserve">
+    <value>Brightness</value>
+  </data>
+  <data name="Common_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Common_Bone" xml:space="preserve">
+    <value>Bone</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Common_Empty" xml:space="preserve">
+    <value>(empty)</value>
+  </data>
+  <data name="Common_Flags" xml:space="preserve">
+    <value>Flags</value>
+  </data>
+  <data name="Common_Index" xml:space="preserve">
+    <value>Index</value>
+  </data>
+  <data name="Common_ListSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="Common_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Common_NoModelOpen" xml:space="preserve">
+    <value>No model open</value>
+  </data>
+  <data name="Common_None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Common_Properties" xml:space="preserve">
+    <value>Properties</value>
+  </data>
+  <data name="Common_QC" xml:space="preserve">
+    <value>QC</value>
+  </data>
+  <data name="Common_QCString" xml:space="preserve">
+    <value>QC String</value>
+  </data>
+  <data name="Common_ResetTransform" xml:space="preserve">
+    <value>Reset Transform</value>
+  </data>
+  <data name="Common_Selectable" xml:space="preserve">
+    <value>Selectable</value>
+  </data>
+  <data name="Common_ShowAll" xml:space="preserve">
+    <value>Show All</value>
+  </data>
+  <data name="Common_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Common_Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Common_Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Common_Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Common_X" xml:space="preserve">
+    <value>X</value>
+  </data>
+  <data name="Common_XR" xml:space="preserve">
+    <value>XR</value>
+  </data>
+  <data name="Common_Y" xml:space="preserve">
+    <value>Y</value>
+  </data>
+  <data name="Common_YR" xml:space="preserve">
+    <value>YR</value>
+  </data>
+  <data name="Common_Z" xml:space="preserve">
+    <value>Z</value>
+  </data>
+  <data name="Common_ZR" xml:space="preserve">
+    <value>ZR</value>
+  </data>
+  <data name="Copy_ClickToCopy" xml:space="preserve">
+    <value>Click to copy</value>
+  </data>
+  <data name="Copy_Copied" xml:space="preserve">
+    <value>Copied</value>
+  </data>
+  <data name="Copy_Failed" xml:space="preserve">
+    <value>Copy failed</value>
+  </data>
+  <data name="Copy_MenuItem" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Copy_NothingToCopy" xml:space="preserve">
+    <value>Nothing to copy</value>
+  </data>
+  <data name="Diagnostic_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Diagnostic_Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="Diagnostic_Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="Dialog_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Dialog_DontSave" xml:space="preserve">
+    <value>Don't Save</value>
+  </data>
+  <data name="Dialog_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Dialog_SaveAll" xml:space="preserve">
+    <value>Save All</value>
+  </data>
+  <data name="Dialog_SaveBeforeClosing" xml:space="preserve">
+    <value>Save before closing?</value>
+  </data>
+  <data name="Dialog_UnsavedModelsHeader_Many" xml:space="preserve">
+    <value>{0} models have unsaved changes:</value>
+  </data>
+  <data name="Dialog_UnsavedModelsHeader_One" xml:space="preserve">
+    <value>1 model has unsaved changes:</value>
+  </data>
+  <data name="Dialog_UnsavedTabMessage" xml:space="preserve">
+    <value>"{0}" has unsaved changes.
+
+Save before closing?</value>
+  </data>
+  <data name="Dialog_UnsavedTitle" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="Error_NoModelOpen" xml:space="preserve">
+    <value>No model open.</value>
+  </data>
+  <data name="Flag_ForceSkylight" xml:space="preserve">
+    <value>Force Skylight</value>
+  </data>
+  <data name="Flag_Gib" xml:space="preserve">
+    <value>Gib Blood</value>
+  </data>
+  <data name="Flag_Grenade" xml:space="preserve">
+    <value>Grenade Smoke</value>
+  </data>
+  <data name="Flag_HitboxCollisions" xml:space="preserve">
+    <value>Hitbox Collision</value>
+  </data>
+  <data name="Flag_NoShadeLight" xml:space="preserve">
+    <value>No Shade Light</value>
+  </data>
+  <data name="Flag_Rocket" xml:space="preserve">
+    <value>Rocket Trail</value>
+  </data>
+  <data name="Flag_Rotate" xml:space="preserve">
+    <value>Model Rotate</value>
+  </data>
+  <data name="Flag_Tracer" xml:space="preserve">
+    <value>Green Trail</value>
+  </data>
+  <data name="Flag_Tracer2" xml:space="preserve">
+    <value>Orange Trail</value>
+  </data>
+  <data name="Flag_Tracer3" xml:space="preserve">
+    <value>Purple Trail</value>
+  </data>
+  <data name="Flag_ZombieGib" xml:space="preserve">
+    <value>Zombie Blood</value>
+  </data>
+  <data name="Hitboxes_Hitgroup" xml:space="preserve">
+    <value>Hitgroup</value>
+  </data>
+  <data name="Hitboxes_HitgroupName" xml:space="preserve">
+    <value>Hitgroup Name</value>
+  </data>
+  <data name="Hitboxes_Maximum" xml:space="preserve">
+    <value>Maximum</value>
+  </data>
+  <data name="Hitboxes_Minimum" xml:space="preserve">
+    <value>Minimum</value>
+  </data>
+  <data name="Hitboxes_NoHitboxes" xml:space="preserve">
+    <value>Model has no hitboxes</value>
+  </data>
+  <data name="Hitboxes_Selector" xml:space="preserve">
+    <value>Hitbox</value>
+  </data>
+  <data name="Hitgroup_Chest" xml:space="preserve">
+    <value>Chest</value>
+  </data>
+  <data name="Hitgroup_Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Hitgroup_Generic" xml:space="preserve">
+    <value>Generic</value>
+  </data>
+  <data name="Hitgroup_Head" xml:space="preserve">
+    <value>Head</value>
+  </data>
+  <data name="Hitgroup_LeftArm" xml:space="preserve">
+    <value>Left Arm</value>
+  </data>
+  <data name="Hitgroup_LeftLeg" xml:space="preserve">
+    <value>Left Leg</value>
+  </data>
+  <data name="Hitgroup_RightArm" xml:space="preserve">
+    <value>Right Arm</value>
+  </data>
+  <data name="Hitgroup_RightLeg" xml:space="preserve">
+    <value>Right Leg</value>
+  </data>
+  <data name="Hitgroup_Stomach" xml:space="preserve">
+    <value>Stomach</value>
+  </data>
+  <data name="Inspector_DurationSeconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Lighting_Ambient" xml:space="preserve">
+    <value>Ambient</value>
+  </data>
+  <data name="Lighting_AmbientColor" xml:space="preserve">
+    <value>Ambient Color</value>
+  </data>
+  <data name="Lighting_Direction" xml:space="preserve">
+    <value>Direction</value>
+  </data>
+  <data name="Lighting_DrawShadows" xml:space="preserve">
+    <value>Draw Shadows</value>
+  </data>
+  <data name="Lighting_FixZFighting" xml:space="preserve">
+    <value>Fix Shadow Z Fighting</value>
+  </data>
+  <data name="Lighting_Horizontal" xml:space="preserve">
+    <value>Horizontal</value>
+  </data>
+  <data name="Lighting_LightColor" xml:space="preserve">
+    <value>Light Color</value>
+  </data>
+  <data name="Lighting_Shadow" xml:space="preserve">
+    <value>Shadow</value>
+  </data>
+  <data name="Lighting_ShadowOpacity" xml:space="preserve">
+    <value>Shadow Opacity</value>
+  </data>
+  <data name="Lighting_SkyLight" xml:space="preserve">
+    <value>Sky Light</value>
+  </data>
+  <data name="Lighting_Vertical" xml:space="preserve">
+    <value>Vertical</value>
+  </data>
+  <data name="Main_DropPlaceholder.Text" xml:space="preserve">
+    <value>Drop .mdl file to open</value>
+  </data>
+  <data name="Main_Open.Text" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Main_OpenToolTip" xml:space="preserve">
+    <value>Open Model</value>
+  </data>
+  <data name="Main_Redo.Text" xml:space="preserve">
+    <value>Redo</value>
+  </data>
+  <data name="Main_RedoToolTip" xml:space="preserve">
+    <value>Redo (Ctrl+Y)</value>
+  </data>
+  <data name="Main_Save.Text" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Main_SaveToolTip" xml:space="preserve">
+    <value>Save Model (Ctrl+S)</value>
+  </data>
+  <data name="Main_Screenshot.Text" xml:space="preserve">
+    <value>Screenshot</value>
+  </data>
+  <data name="Main_ScreenshotToolTip" xml:space="preserve">
+    <value>Save Screenshot (F10)</value>
+  </data>
+  <data name="Main_Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Main_Undo.Text" xml:space="preserve">
+    <value>Undo</value>
+  </data>
+  <data name="Main_UndoToolTip" xml:space="preserve">
+    <value>Undo (Ctrl+Z)</value>
+  </data>
+  <data name="ModelData_Attachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="ModelData_BodyParts" xml:space="preserve">
+    <value>Body Parts</value>
+  </data>
+  <data name="ModelData_BoneControllers" xml:space="preserve">
+    <value>Bone Controllers</value>
+  </data>
+  <data name="ModelData_Bones" xml:space="preserve">
+    <value>Bones</value>
+  </data>
+  <data name="ModelData_BoundingBoxMax" xml:space="preserve">
+    <value>Bounding Box Max</value>
+  </data>
+  <data name="ModelData_BoundingBoxMin" xml:space="preserve">
+    <value>Bounding Box Min</value>
+  </data>
+  <data name="ModelData_Bounds" xml:space="preserve">
+    <value>Bounds</value>
+  </data>
+  <data name="ModelData_ClippingBoxMax" xml:space="preserve">
+    <value>Clipping Box Max</value>
+  </data>
+  <data name="ModelData_ClippingBoxMin" xml:space="preserve">
+    <value>Clipping Box Min</value>
+  </data>
+  <data name="ModelData_DeclaredLength" xml:space="preserve">
+    <value>Declared Length</value>
+  </data>
+  <data name="ModelData_Diagnostics" xml:space="preserve">
+    <value>Diagnostics</value>
+  </data>
+  <data name="ModelData_EyePosition" xml:space="preserve">
+    <value>Eye Position</value>
+  </data>
+  <data name="ModelData_File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="ModelData_Flags" xml:space="preserve">
+    <value>Flags</value>
+  </data>
+  <data name="ModelData_Hitboxes" xml:space="preserve">
+    <value>Hitboxes</value>
+  </data>
+  <data name="ModelData_IdVersion" xml:space="preserve">
+    <value>ID / Version</value>
+  </data>
+  <data name="ModelData_InternalName" xml:space="preserve">
+    <value>Internal Name</value>
+  </data>
+  <data name="ModelData_ModelHeader" xml:space="preserve">
+    <value>Model Header</value>
+  </data>
+  <data name="ModelData_Path" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="ModelData_SequenceGroups" xml:space="preserve">
+    <value>Sequence Groups</value>
+  </data>
+  <data name="ModelData_Sequences" xml:space="preserve">
+    <value>Sequences</value>
+  </data>
+  <data name="ModelData_Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="ModelData_SkinFamilies" xml:space="preserve">
+    <value>Skin Families</value>
+  </data>
+  <data name="ModelData_StructureCounts" xml:space="preserve">
+    <value>Structure Counts</value>
+  </data>
+  <data name="ModelData_Textures" xml:space="preserve">
+    <value>Textures</value>
+  </data>
+  <data name="ModelData_Transitions" xml:space="preserve">
+    <value>Transitions</value>
+  </data>
+  <data name="ModelDisplay_Attachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="ModelDisplay_BackfaceCulling" xml:space="preserve">
+    <value>Backface Culling</value>
+  </data>
+  <data name="ModelDisplay_BoneControllers" xml:space="preserve">
+    <value>Bone Controllers</value>
+  </data>
+  <data name="ModelDisplay_Bones" xml:space="preserve">
+    <value>Bones</value>
+  </data>
+  <data name="ModelDisplay_BoundingBox" xml:space="preserve">
+    <value>Bounding Box</value>
+  </data>
+  <data name="ModelDisplay_Bounds" xml:space="preserve">
+    <value>Bounds &amp; Collision</value>
+  </data>
+  <data name="ModelDisplay_ClippingBox" xml:space="preserve">
+    <value>Clipping Box</value>
+  </data>
+  <data name="ModelDisplay_Display" xml:space="preserve">
+    <value>Display</value>
+  </data>
+  <data name="ModelDisplay_EyePosition" xml:space="preserve">
+    <value>Eye Position</value>
+  </data>
+  <data name="ModelDisplay_Hitboxes" xml:space="preserve">
+    <value>Hitboxes</value>
+  </data>
+  <data name="ModelDisplay_Mirror" xml:space="preserve">
+    <value>Mirror</value>
+  </data>
+  <data name="ModelDisplay_MirrorX" xml:space="preserve">
+    <value>Mirror On X Axis</value>
+  </data>
+  <data name="ModelDisplay_MirrorY" xml:space="preserve">
+    <value>Mirror On Y Axis</value>
+  </data>
+  <data name="ModelDisplay_MirrorZ" xml:space="preserve">
+    <value>Mirror On Z Axis</value>
+  </data>
+  <data name="ModelDisplay_Mode_Flat" xml:space="preserve">
+    <value>Flat</value>
+  </data>
+  <data name="ModelDisplay_Mode_Smooth" xml:space="preserve">
+    <value>Smooth</value>
+  </data>
+  <data name="ModelDisplay_Mode_Textures" xml:space="preserve">
+    <value>Textures</value>
+  </data>
+  <data name="ModelDisplay_Mode_Wireframe" xml:space="preserve">
+    <value>Wireframe</value>
+  </data>
+  <data name="ModelDisplay_Normals" xml:space="preserve">
+    <value>Normals</value>
+  </data>
+  <data name="ModelDisplay_Opacity" xml:space="preserve">
+    <value>Opacity</value>
+  </data>
+  <data name="ModelDisplay_PlayerHitbox" xml:space="preserve">
+    <value>Player Hitbox</value>
+  </data>
+  <data name="ModelDisplay_RenderMode" xml:space="preserve">
+    <value>Render Mode</value>
+  </data>
+  <data name="ModelDisplay_Rendering" xml:space="preserve">
+    <value>Rendering</value>
+  </data>
+  <data name="ModelDisplay_WireframeOverlay" xml:space="preserve">
+    <value>Wireframe Overlay</value>
+  </data>
+  <data name="Nav_About.Content" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="Nav_Attachments.Content" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="Nav_BodyParts.Content" xml:space="preserve">
+    <value>Body Parts</value>
+  </data>
+  <data name="Nav_BoneControllers.Content" xml:space="preserve">
+    <value>Bone Controllers</value>
+  </data>
+  <data name="Nav_Bones.Content" xml:space="preserve">
+    <value>Bones</value>
+  </data>
+  <data name="Nav_Cameras.Content" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="Nav_Hitboxes.Content" xml:space="preserve">
+    <value>Hitboxes</value>
+  </data>
+  <data name="Nav_Lighting.Content" xml:space="preserve">
+    <value>Lighting</value>
+  </data>
+  <data name="Nav_Model.Content" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Nav_ModelData.Content" xml:space="preserve">
+    <value>Model Data</value>
+  </data>
+  <data name="Nav_ModelDisplay.Content" xml:space="preserve">
+    <value>Model Display</value>
+  </data>
+  <data name="Nav_Other.Content" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Nav_Scene.Content" xml:space="preserve">
+    <value>Scene</value>
+  </data>
+  <data name="Nav_Sequences.Content" xml:space="preserve">
+    <value>Sequences</value>
+  </data>
+  <data name="Nav_Settings.Content" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Nav_Structure.Content" xml:space="preserve">
+    <value>Structure</value>
+  </data>
+  <data name="Nav_Textures.Content" xml:space="preserve">
+    <value>Textures</value>
+  </data>
+  <data name="Nav_Transformation.Content" xml:space="preserve">
+    <value>Transformation</value>
+  </data>
+  <data name="Nav_View.Content" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Page_Attachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="Page_BodyParts" xml:space="preserve">
+    <value>Body Parts</value>
+  </data>
+  <data name="Page_BoneControllers" xml:space="preserve">
+    <value>Bone Controllers</value>
+  </data>
+  <data name="Page_Bones" xml:space="preserve">
+    <value>Bones</value>
+  </data>
+  <data name="Page_Cameras" xml:space="preserve">
+    <value>Cameras</value>
+  </data>
+  <data name="Page_Hitboxes" xml:space="preserve">
+    <value>Hitboxes</value>
+  </data>
+  <data name="Page_Lighting" xml:space="preserve">
+    <value>Lighting</value>
+  </data>
+  <data name="Page_ModelData" xml:space="preserve">
+    <value>Model Data</value>
+  </data>
+  <data name="Page_ModelDisplay" xml:space="preserve">
+    <value>Model Display</value>
+  </data>
+  <data name="Page_Scene" xml:space="preserve">
+    <value>Scene</value>
+  </data>
+  <data name="Page_Sequences" xml:space="preserve">
+    <value>Sequences</value>
+  </data>
+  <data name="Page_Textures" xml:space="preserve">
+    <value>Textures</value>
+  </data>
+  <data name="Page_Transformation" xml:space="preserve">
+    <value>Transformation</value>
+  </data>
+  <data name="Scene_Axes" xml:space="preserve">
+    <value>Axes</value>
+  </data>
+  <data name="Scene_Background" xml:space="preserve">
+    <value>Background</value>
+  </data>
+  <data name="Scene_BackgroundColor" xml:space="preserve">
+    <value>Background Color</value>
+  </data>
+  <data name="Scene_Crosshair" xml:space="preserve">
+    <value>Crosshair</value>
+  </data>
+  <data name="Scene_DeviceInvalid" xml:space="preserve">
+    <value>Graphics device is invalid, please reopen the view.</value>
+  </data>
+  <data name="Scene_GraphicsInitFailed" xml:space="preserve">
+    <value>Graphics initialization failed: {0}</value>
+  </data>
+  <data name="Scene_Ground" xml:space="preserve">
+    <value>Ground</value>
+  </data>
+  <data name="Scene_Guidelines" xml:space="preserve">
+    <value>Guidelines</value>
+  </data>
+  <data name="Scene_MsaaDash" xml:space="preserve">
+    <value>MSAA —</value>
+  </data>
+  <data name="Scene_MsaaOff" xml:space="preserve">
+    <value>MSAA off</value>
+  </data>
+  <data name="Scene_MsaaValue" xml:space="preserve">
+    <value>MSAA {0}x</value>
+  </data>
+  <data name="Scene_OutOfBounds" xml:space="preserve">
+    <value>Out of Bounds Area</value>
+  </data>
+  <data name="Scene_Preparing.Text" xml:space="preserve">
+    <value>Preparing</value>
+  </data>
+  <data name="Scene_ReferenceAspectRatio" xml:space="preserve">
+    <value>Reference Aspect Ratio</value>
+  </data>
+  <data name="Scene_ReferenceOverlay" xml:space="preserve">
+    <value>Reference Overlay</value>
+  </data>
+  <data name="Scene_RenderingFailed" xml:space="preserve">
+    <value>Rendering failed: {0}</value>
+  </data>
+  <data name="Scene_Resolution" xml:space="preserve">
+    <value>{0}×{1} {2}</value>
+  </data>
+  <data name="Scene_ShowGround" xml:space="preserve">
+    <value>Show Ground</value>
+  </data>
+  <data name="Scene_Stats" xml:space="preserve">
+    <value>{0} FPS · {1}{2}</value>
+  </data>
+  <data name="Scene_SwapChainBindFailed" xml:space="preserve">
+    <value>Failed to bind swap chain to SwapChainPanel (HRESULT 0x{0}).</value>
+  </data>
+  <data name="Scene_SwapChainPanelUnsupported" xml:space="preserve">
+    <value>SwapChainPanel does not support ISwapChainPanelNative (HRESULT 0x{0}).</value>
+  </data>
+  <data name="Scene_Tiling" xml:space="preserve">
+    <value>Tiling</value>
+  </data>
+  <data name="Scene_Triangles" xml:space="preserve">
+    <value> · {0} triangles</value>
+  </data>
+  <data name="Scene_ViewNotInitialized" xml:space="preserve">
+    <value>View is not initialized, cannot take screenshot.</value>
+  </data>
+  <data name="Sequence_Activity" xml:space="preserve">
+    <value>Activity</value>
+  </data>
+  <data name="Sequence_ActivityWeight" xml:space="preserve">
+    <value>Activity Weight</value>
+  </data>
+  <data name="Sequence_AddEvent" xml:space="preserve">
+    <value>Add Event</value>
+  </data>
+  <data name="Sequence_Blend1Axis" xml:space="preserve">
+    <value>Blend 1 Axis</value>
+  </data>
+  <data name="Sequence_Blend1End" xml:space="preserve">
+    <value>Blend 1 End</value>
+  </data>
+  <data name="Sequence_Blend1Start" xml:space="preserve">
+    <value>Blend 1 Start</value>
+  </data>
+  <data name="Sequence_Blend2Axis" xml:space="preserve">
+    <value>Blend 2 Axis</value>
+  </data>
+  <data name="Sequence_Blend2End" xml:space="preserve">
+    <value>Blend 2 End</value>
+  </data>
+  <data name="Sequence_Blend2Start" xml:space="preserve">
+    <value>Blend 2 Start</value>
+  </data>
+  <data name="Sequence_BlendNone" xml:space="preserve">
+    <value>None (0)</value>
+  </data>
+  <data name="Sequence_BlendParent" xml:space="preserve">
+    <value>Blend Parent</value>
+  </data>
+  <data name="Sequence_Blends" xml:space="preserve">
+    <value>Blends</value>
+  </data>
+  <data name="Sequence_BoundingBoxMax" xml:space="preserve">
+    <value>Bounding Box Max</value>
+  </data>
+  <data name="Sequence_BoundingBoxMin" xml:space="preserve">
+    <value>Bounding Box Min</value>
+  </data>
+  <data name="Sequence_Duration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="Sequence_EntryExitNode" xml:space="preserve">
+    <value>Entry / Exit Node</value>
+  </data>
+  <data name="Sequence_Event" xml:space="preserve">
+    <value>Event</value>
+  </data>
+  <data name="Sequence_EventFrame" xml:space="preserve">
+    <value>Event Frame</value>
+  </data>
+  <data name="Sequence_EventId" xml:space="preserve">
+    <value>Event Id</value>
+  </data>
+  <data name="Sequence_EventItem" xml:space="preserve">
+    <value>Event {0}</value>
+  </data>
+  <data name="Sequence_EventOptions" xml:space="preserve">
+    <value>Event Options</value>
+  </data>
+  <data name="Sequence_Events" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="Sequence_Fps" xml:space="preserve">
+    <value>FPS</value>
+  </data>
+  <data name="Sequence_Frame" xml:space="preserve">
+    <value>Frame</value>
+  </data>
+  <data name="Sequence_Frames" xml:space="preserve">
+    <value>Frames</value>
+  </data>
+  <data name="Sequence_Id" xml:space="preserve">
+    <value>Id</value>
+  </data>
+  <data name="Sequence_Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="Sequence_LinearX" xml:space="preserve">
+    <value>Linear X</value>
+  </data>
+  <data name="Sequence_LinearY" xml:space="preserve">
+    <value>Linear Y</value>
+  </data>
+  <data name="Sequence_LinearZ" xml:space="preserve">
+    <value>Linear Z</value>
+  </data>
+  <data name="Sequence_Looping" xml:space="preserve">
+    <value>Looping</value>
+  </data>
+  <data name="Sequence_MotionBone" xml:space="preserve">
+    <value>Motion Bone</value>
+  </data>
+  <data name="Sequence_MotionType" xml:space="preserve">
+    <value>Motion Type</value>
+  </data>
+  <data name="Sequence_NextSequence" xml:space="preserve">
+    <value>Next Sequence</value>
+  </data>
+  <data name="Sequence_NoSequenceSelected" xml:space="preserve">
+    <value>No sequence selected</value>
+  </data>
+  <data name="Sequence_NoSequences" xml:space="preserve">
+    <value>Model has no sequences</value>
+  </data>
+  <data name="Sequence_NodeFlags" xml:space="preserve">
+    <value>Node Flags</value>
+  </data>
+  <data name="Sequence_Options" xml:space="preserve">
+    <value>Options</value>
+  </data>
+  <data name="Sequence_PivotItem" xml:space="preserve">
+    <value>{0} · frame {1}–{2}</value>
+  </data>
+  <data name="Sequence_Pivots" xml:space="preserve">
+    <value>Pivots</value>
+  </data>
+  <data name="Sequence_Properties" xml:space="preserve">
+    <value>Properties</value>
+  </data>
+  <data name="Sequence_RemoveEvent" xml:space="preserve">
+    <value>Remove Event</value>
+  </data>
+  <data name="Sequence_Section" xml:space="preserve">
+    <value>Sequence</value>
+  </data>
+  <data name="Sequence_SequenceFps" xml:space="preserve">
+    <value>Sequence FPS</value>
+  </data>
+  <data name="Sequence_SequenceGroup" xml:space="preserve">
+    <value>Sequence Group</value>
+  </data>
+  <data name="Sequence_SequenceName" xml:space="preserve">
+    <value>Sequence Name</value>
+  </data>
+  <data name="Settings_AntiAliasing.Text" xml:space="preserve">
+    <value>Anti-aliasing</value>
+  </data>
+  <data name="Settings_Appearance.Text" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="Settings_Apply.Content" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Settings_BackgroundColor.Text" xml:space="preserve">
+    <value>Background Color</value>
+  </data>
+  <data name="Settings_Cancel.Content" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Settings_Files.Text" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="Settings_FrameRate.Text" xml:space="preserve">
+    <value>Frame rate limit</value>
+  </data>
+  <data name="Settings_FrameRate_Display" xml:space="preserve">
+    <value>Display refresh rate</value>
+  </data>
+  <data name="Settings_FrameRate_Fps" xml:space="preserve">
+    <value>{0} FPS</value>
+  </data>
+  <data name="Settings_Language.Text" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_Language_Chinese" xml:space="preserve">
+    <value>中文</value>
+  </data>
+  <data name="Settings_Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Settings_Language_System" xml:space="preserve">
+    <value>Follow system</value>
+  </data>
+  <data name="Settings_Ok.Content" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Settings_OpenMode.Text" xml:space="preserve">
+    <value>Opening a model from Explorer</value>
+  </data>
+  <data name="Settings_OpenMode_NewTab" xml:space="preserve">
+    <value>New tab in the running window</value>
+  </data>
+  <data name="Settings_OpenMode_NewWindow" xml:space="preserve">
+    <value>New window (separate instance)</value>
+  </data>
+  <data name="Settings_Rendering.Text" xml:space="preserve">
+    <value>Rendering</value>
+  </data>
+  <data name="Settings_RestartInfoBar.Message" xml:space="preserve">
+    <value>Language changes take effect after restarting the app.</value>
+  </data>
+  <data name="Settings_RestartInfoBar.Title" xml:space="preserve">
+    <value>Restart required</value>
+  </data>
+  <data name="Settings_Sample_2x" xml:space="preserve">
+    <value>2x MSAA</value>
+  </data>
+  <data name="Settings_Sample_4x" xml:space="preserve">
+    <value>4x MSAA</value>
+  </data>
+  <data name="Settings_Sample_8x" xml:space="preserve">
+    <value>8x MSAA</value>
+  </data>
+  <data name="Settings_Sample_Off" xml:space="preserve">
+    <value>Off (no MSAA)</value>
+  </data>
+  <data name="Settings_Scene.Text" xml:space="preserve">
+    <value>Scene</value>
+  </data>
+  <data name="Settings_Theme.Text" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Settings_Theme_Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Settings_Theme_Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Settings_Theme_System" xml:space="preserve">
+    <value>Follow system</value>
+  </data>
+  <data name="Settings_Title.Text" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Status_AllTabsClosed" xml:space="preserve">
+    <value>All tabs closed.</value>
+  </data>
+  <data name="Status_Error" xml:space="preserve">
+    <value>Error: {0}</value>
+  </data>
+  <data name="Status_ModelSummary" xml:space="preserve">
+    <value>{0} · {1} bones · {2} sequences · {3} textures</value>
+  </data>
+  <data name="Status_ModelSummaryDiagnostics" xml:space="preserve">
+    <value>{0} · {1} diagnostics</value>
+  </data>
+  <data name="Status_NoChangesToSave" xml:space="preserve">
+    <value>No changes to save.</value>
+  </data>
+  <data name="Status_NoModelScreenshot" xml:space="preserve">
+    <value>No model open, cannot take screenshot.</value>
+  </data>
+  <data name="Status_NoModelToSave" xml:space="preserve">
+    <value>No model to save.</value>
+  </data>
+  <data name="Status_NothingToWrite" xml:space="preserve">
+    <value>Nothing to write: the model has no editable fields.</value>
+  </data>
+  <data name="Status_OpenFailed" xml:space="preserve">
+    <value>Failed to open ({0}): {1}</value>
+  </data>
+  <data name="Status_OpenPrompt" xml:space="preserve">
+    <value>Open or drop a .mdl model to start.</value>
+  </data>
+  <data name="Status_Playback" xml:space="preserve">
+    <value>{0} · frame {1}/{2} · {3} triangles · Distance {4} · {5} FPS</value>
+  </data>
+  <data name="Status_Ready.Text" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="Status_SaveFailed" xml:space="preserve">
+    <value>Failed to save {0}: {1}</value>
+  </data>
+  <data name="Status_SaveSettingsFailed" xml:space="preserve">
+    <value>Failed to save settings: {0}</value>
+  </data>
+  <data name="Status_SavedFiles" xml:space="preserve">
+    <value>Saved {0}</value>
+  </data>
+  <data name="Status_ScreenshotFailed" xml:space="preserve">
+    <value>Screenshot failed: {0}</value>
+  </data>
+  <data name="Status_ScreenshotSaved" xml:space="preserve">
+    <value>Screenshot saved: {0}</value>
+  </data>
+  <data name="Status_SettingsSaved" xml:space="preserve">
+    <value>Settings saved to {0}</value>
+  </data>
+  <data name="TextureFlag_Additive" xml:space="preserve">
+    <value>Additive</value>
+  </data>
+  <data name="TextureFlag_Alpha" xml:space="preserve">
+    <value>Alpha</value>
+  </data>
+  <data name="TextureFlag_Chrome" xml:space="preserve">
+    <value>Chrome</value>
+  </data>
+  <data name="TextureFlag_FlatShade" xml:space="preserve">
+    <value>Flat Shade</value>
+  </data>
+  <data name="TextureFlag_Fullbright" xml:space="preserve">
+    <value>Fullbright</value>
+  </data>
+  <data name="TextureFlag_Mipmaps" xml:space="preserve">
+    <value>Mipmaps</value>
+  </data>
+  <data name="TextureFlag_Transparent" xml:space="preserve">
+    <value>Transparent</value>
+  </data>
+  <data name="Texture_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Texture_AntiAlias" xml:space="preserve">
+    <value>Anti-Alias Lines</value>
+  </data>
+  <data name="Texture_BmpImage" xml:space="preserve">
+    <value>BMP Image</value>
+  </data>
+  <data name="Texture_BottomColor" xml:space="preserve">
+    <value>Bottom Color</value>
+  </data>
+  <data name="Texture_Conflict" xml:space="preserve">
+    <value>texture "{0}" is used by only some skin families and must stay {1}×{2}.</value>
+  </data>
+  <data name="Texture_Dimensions" xml:space="preserve">
+    <value>Dimensions</value>
+  </data>
+  <data name="Texture_Export" xml:space="preserve">
+    <value>Export Texture</value>
+  </data>
+  <data name="Texture_ExportAll" xml:space="preserve">
+    <value>Export All…</value>
+  </data>
+  <data name="Texture_ExportFailed" xml:space="preserve">
+    <value>Export failed: {0}</value>
+  </data>
+  <data name="Texture_ExportFailureItem" xml:space="preserve">
+    <value>#{0}: {1}</value>
+  </data>
+  <data name="Texture_ExportedFile" xml:space="preserve">
+    <value>Exported {0}</value>
+  </data>
+  <data name="Texture_ExportedMany" xml:space="preserve">
+    <value>Exported {0} texture(s); {1} failed — {2}</value>
+  </data>
+  <data name="Texture_ExportedTo" xml:space="preserve">
+    <value>Exported {0} texture(s) to {1}</value>
+  </data>
+  <data name="Texture_External" xml:space="preserve">
+    <value>External T.mdl</value>
+  </data>
+  <data name="Texture_FileDialogFailed" xml:space="preserve">
+    <value>File dialog failed: {0}</value>
+  </data>
+  <data name="Texture_Import" xml:space="preserve">
+    <value>Import Texture</value>
+  </data>
+  <data name="Texture_ImportAll" xml:space="preserve">
+    <value>Import All…</value>
+  </data>
+  <data name="Texture_ImportFailed" xml:space="preserve">
+    <value>Import failed: {0}</value>
+  </data>
+  <data name="Texture_ImportFailureItem" xml:space="preserve">
+    <value>#{0} {1}: {2}</value>
+  </data>
+  <data name="Texture_ImportedFile" xml:space="preserve">
+    <value>Imported texture {0}: {1}</value>
+  </data>
+  <data name="Texture_ImportedFrom" xml:space="preserve">
+    <value>Imported {0} texture(s) from {1}</value>
+  </data>
+  <data name="Texture_ImportedMany" xml:space="preserve">
+    <value>Imported {0} texture(s); {1} failed — {2}</value>
+  </data>
+  <data name="Texture_Incomplete" xml:space="preserve">
+    <value>Texture {0} has incomplete pixel or palette data.</value>
+  </data>
+  <data name="Texture_MainFile" xml:space="preserve">
+    <value>Main File</value>
+  </data>
+  <data name="Texture_Mesh" xml:space="preserve">
+    <value>Mesh</value>
+  </data>
+  <data name="Texture_MeshItem" xml:space="preserve">
+    <value>Mesh {0}</value>
+  </data>
+  <data name="Texture_MeshNone" xml:space="preserve">
+    <value>(none)</value>
+  </data>
+  <data name="Texture_ModeModel" xml:space="preserve">
+    <value>Model</value>
+  </data>
+  <data name="Texture_ModeTexture" xml:space="preserve">
+    <value>Texture</value>
+  </data>
+  <data name="Texture_NoTextures" xml:space="preserve">
+    <value>Model has no textures</value>
+  </data>
+  <data name="Texture_OverlayUv" xml:space="preserve">
+    <value>Overlay UV Map</value>
+  </data>
+  <data name="Texture_Palette" xml:space="preserve">
+    <value>Palette</value>
+  </data>
+  <data name="Texture_Pixels" xml:space="preserve">
+    <value>Pixels</value>
+  </data>
+  <data name="Texture_Scale" xml:space="preserve">
+    <value>Texture Scale</value>
+  </data>
+  <data name="Texture_Selector" xml:space="preserve">
+    <value>Texture</value>
+  </data>
+  <data name="Texture_ShowUv" xml:space="preserve">
+    <value>Show UV Map</value>
+  </data>
+  <data name="Texture_Skins" xml:space="preserve">
+    <value>Skins</value>
+  </data>
+  <data name="Texture_Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Texture_TopColor" xml:space="preserve">
+    <value>Top Color</value>
+  </data>
+  <data name="Theme_ButtonToolTip" xml:space="preserve">
+    <value>Theme: {0} · click for {1}</value>
+  </data>
+  <data name="Theme_Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Theme_Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Theme_System" xml:space="preserve">
+    <value>Follow system</value>
+  </data>
+  <data name="Timeline_BonePose" xml:space="preserve">
+    <value>Bone Pose</value>
+  </data>
+  <data name="Timeline_Frame" xml:space="preserve">
+    <value>Frame {0} / {1} · {2} FPS</value>
+  </data>
+  <data name="Timeline_NextFrame" xml:space="preserve">
+    <value>Next Frame</value>
+  </data>
+  <data name="Timeline_PlayPauseToolTip" xml:space="preserve">
+    <value>Play/Pause (Space)</value>
+  </data>
+  <data name="Timeline_PreviousFrame" xml:space="preserve">
+    <value>Previous Frame</value>
+  </data>
+  <data name="Transform_AppliesTo" xml:space="preserve">
+    <value>Applies to</value>
+  </data>
+  <data name="Transform_AppliesToHelp" xml:space="preserve">
+    <value>Root bones and everything attached to them.</value>
+  </data>
+  <data name="Transform_Attachments" xml:space="preserve">
+    <value>Attachments</value>
+  </data>
+  <data name="Transform_Basis" xml:space="preserve">
+    <value>Basis</value>
+  </data>
+  <data name="Transform_BasisHelp" xml:space="preserve">
+    <value>Absolute, relative to the model as loaded.</value>
+  </data>
+  <data name="Transform_Bones" xml:space="preserve">
+    <value>Bones</value>
+  </data>
+  <data name="Transform_Center" xml:space="preserve">
+    <value>Center</value>
+  </data>
+  <data name="Transform_CenterHelp" xml:space="preserve">
+    <value>Average of the root bones.</value>
+  </data>
+  <data name="Transform_EyePosition" xml:space="preserve">
+    <value>Eye Position</value>
+  </data>
+  <data name="Transform_Hitboxes" xml:space="preserve">
+    <value>Hitboxes</value>
+  </data>
+  <data name="Transform_Meshes" xml:space="preserve">
+    <value>Meshes</value>
+  </data>
+  <data name="Transform_Mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="Transform_Move" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Transform_MoveSection" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Transform_MoveX" xml:space="preserve">
+    <value>Move X</value>
+  </data>
+  <data name="Transform_MoveY" xml:space="preserve">
+    <value>Move Y</value>
+  </data>
+  <data name="Transform_MoveZ" xml:space="preserve">
+    <value>Move Z</value>
+  </data>
+  <data name="Transform_Rotate" xml:space="preserve">
+    <value>Rotate</value>
+  </data>
+  <data name="Transform_RotateX" xml:space="preserve">
+    <value>Rotate X (deg)</value>
+  </data>
+  <data name="Transform_RotateY" xml:space="preserve">
+    <value>Rotate Y (deg)</value>
+  </data>
+  <data name="Transform_RotateZ" xml:space="preserve">
+    <value>Rotate Z (deg)</value>
+  </data>
+  <data name="Transform_Rotation" xml:space="preserve">
+    <value>Rotation</value>
+  </data>
+  <data name="Transform_Scale" xml:space="preserve">
+    <value>Scale</value>
+  </data>
+  <data name="Transform_ScaleParts" xml:space="preserve">
+    <value>Scale Parts</value>
+  </data>
+  <data name="Transform_SequenceBBoxes" xml:space="preserve">
+    <value>Sequence BBoxes</value>
+  </data>
+</root>

@@ -21,7 +21,7 @@ internal sealed class LightingPage : InspectorPageBase
         ClearContent();
         if (Scene is null)
         {
-            AddRow("Status", "No model open");
+            AddRow(Strings.Get("Common_Status"), Strings.Get("Common_NoModelOpen"));
             return;
         }
 
@@ -30,9 +30,9 @@ internal sealed class LightingPage : InspectorPageBase
         (_yawDegrees, _pitchDegrees) = LightAngles.ToAngles(settings.LightDirection);
         _directionReadout = null;
 
-        AddSection("Sky Light");
+        AddSection(Strings.Get("Lighting_SkyLight"));
         AddSliderInRange(
-            "Horizontal",
+            Strings.Get("Lighting_Horizontal"),
             LightAngles.MinimumYawDegrees,
             LightAngles.MaximumYawDegrees,
             _yawDegrees,
@@ -43,7 +43,7 @@ internal sealed class LightingPage : InspectorPageBase
             });
 
         AddSliderInRange(
-            "Vertical",
+            Strings.Get("Lighting_Vertical"),
             LightAngles.MinimumPitchDegrees,
             LightAngles.MaximumPitchDegrees,
             _pitchDegrees,
@@ -53,16 +53,16 @@ internal sealed class LightingPage : InspectorPageBase
                 ApplyAngles();
             });
 
-        AddColorPicker("Light Color", settings.LightColor);
-        _directionReadout = AddRow("Direction", InspectorFormat.Vector(settings.LightDirection));
+        AddColorPicker(Strings.Get("Lighting_LightColor"), settings.LightColor);
+        _directionReadout = AddRow(Strings.Get("Lighting_Direction"), InspectorFormat.Vector(settings.LightDirection));
 
-        AddSection("Ambient");
-        AddRow("Ambient Color", InspectorFormat.Color(settings.AmbientColor));
+        AddSection(Strings.Get("Lighting_Ambient"));
+        AddRow(Strings.Get("Lighting_AmbientColor"), InspectorFormat.Color(settings.AmbientColor));
 
-        AddSection("Shadow");
-        AddCheck("Draw Shadows", settings.ShowShadows, v => Write(s => s with { ShowShadows = v }));
-        AddSlider("Shadow Opacity", 1, settings.ShadowOpacity, v => Write(s => s with { ShadowOpacity = (float)v }), 0.05);
-        AddCheck("Fix Shadow Z Fighting", settings.FixShadowZFighting, v => Write(s => s with { FixShadowZFighting = v }));
+        AddSection(Strings.Get("Lighting_Shadow"));
+        AddCheck(Strings.Get("Lighting_DrawShadows"), settings.ShowShadows, v => Write(s => s with { ShowShadows = v }));
+        AddSlider(Strings.Get("Lighting_ShadowOpacity"), 1, settings.ShadowOpacity, v => Write(s => s with { ShadowOpacity = (float)v }), 0.05);
+        AddCheck(Strings.Get("Lighting_FixZFighting"), settings.FixShadowZFighting, v => Write(s => s with { FixShadowZFighting = v }));
 
         LeaveUpdating();
     }

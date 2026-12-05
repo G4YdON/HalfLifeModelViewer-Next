@@ -3,6 +3,7 @@ using System.Numerics;
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer.Rendering;
+using HalfLifeModelViewer.GUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.System;
@@ -38,14 +39,14 @@ internal sealed class AttachmentsPage : InspectorPageBase
     {
         if (Tab is null)
         {
-            ShowStatus("No model open");
+            ShowStatus(Strings.Get("Common_NoModelOpen"));
             return;
         }
 
         var attachments = Tab.Document.Attachments;
         if (attachments.Count == 0)
         {
-            ShowStatus("Model has no attachments");
+            ShowStatus(Strings.Get("Attachments_NoAttachments"));
             return;
         }
 
@@ -76,7 +77,7 @@ internal sealed class AttachmentsPage : InspectorPageBase
         _vector2Text = null;
         _qcText = null;
         _builtAttachmentCount = -1;
-        AddRow("Status", message);
+        AddRow(Strings.Get("Common_Status"), message);
     }
 
     private void Build(IReadOnlyList<StudioAttachment> attachments, RenderSettings settings)
@@ -84,8 +85,8 @@ internal sealed class AttachmentsPage : InspectorPageBase
         ClearContent();
         _builtAttachmentCount = attachments.Count;
 
-        _showAll = AddCheck("Show All", settings.ShowAttachments, v => Write(s => s with { ShowAttachments = v }));
-        _selectable = AddCheck("Selectable", Scene?.CanPickAttachments == true, v =>
+        _showAll = AddCheck(Strings.Get("Common_ShowAll"), settings.ShowAttachments, v => Write(s => s with { ShowAttachments = v }));
+        _selectable = AddCheck(Strings.Get("Common_Selectable"), Scene?.CanPickAttachments == true, v =>
         {
             if (Scene is not null)
             {
@@ -96,19 +97,19 @@ internal sealed class AttachmentsPage : InspectorPageBase
         var names = new string[attachments.Count];
         for (int i = 0; i < attachments.Count; i++)
         {
-            names[i] = $"Attachment {i}";
+            names[i] = Strings.Format("Attachments_Item", i);
         }
 
-        _attachmentCombo = AddEntrySelector("Attachment", names, settings.SelectedAttachment, index =>
+        _attachmentCombo = AddEntrySelector(Strings.Get("Attachments_Selector"), names, settings.SelectedAttachment, index =>
         {
             Write(s => s with { SelectedAttachment = index });
             SyncEditors(index);
         });
 
-        AddSection("Properties");
+        AddSection(Strings.Get("Common_Properties"));
 
         _nameBox = AddNameEditor();
-        _boneCombo = AddCombo("Bone", combo =>
+        _boneCombo = AddCombo(Strings.Get("Common_Bone"), combo =>
         {
             if (Tab is not null)
             {
@@ -123,21 +124,21 @@ internal sealed class AttachmentsPage : InspectorPageBase
 
         NumberBox[] origin = AddNumberBoxRow(
             Commit,
-            ("X", -float.MaxValue, float.MaxValue, 1),
-            ("Y", -float.MaxValue, float.MaxValue, 1),
-            ("Z", -float.MaxValue, float.MaxValue, 1));
+            (Strings.Get("Common_X"), -float.MaxValue, float.MaxValue, 1),
+            (Strings.Get("Common_Y"), -float.MaxValue, float.MaxValue, 1),
+            (Strings.Get("Common_Z"), -float.MaxValue, float.MaxValue, 1));
         _originX = origin[0];
         _originY = origin[1];
         _originZ = origin[2];
 
-        _indexText = AddRow("Index", string.Empty);
-        _typeText = AddRow("Type", string.Empty);
-        _vector0Text = AddRow("Vector 0", string.Empty);
-        _vector1Text = AddRow("Vector 1", string.Empty);
-        _vector2Text = AddRow("Vector 2", string.Empty);
+        _indexText = AddRow(Strings.Get("Common_Index"), string.Empty);
+        _typeText = AddRow(Strings.Get("Common_Type"), string.Empty);
+        _vector0Text = AddRow(Strings.Format("Attachments_Vector", 0), string.Empty);
+        _vector1Text = AddRow(Strings.Format("Attachments_Vector", 1), string.Empty);
+        _vector2Text = AddRow(Strings.Format("Attachments_Vector", 2), string.Empty);
 
-        AddSection("QC");
-        _qcText = AddRow("QC String", string.Empty);
+        AddSection(Strings.Get("Common_QC"));
+        _qcText = AddRow(Strings.Get("Common_QCString"), string.Empty);
     }
 
     /// <summary>把设置里的值回填到已有控件；值没变就不赋值，避免触发控件自身的选中动画。</summary>
@@ -256,7 +257,7 @@ internal sealed class AttachmentsPage : InspectorPageBase
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.Children.Add(new TextBlock
         {
-            Text = "Name",
+            Text = Strings.Get("Common_Name"),
             FontSize = BodyFontSize,
             Opacity = 0.65,
             VerticalAlignment = VerticalAlignment.Center,
@@ -266,7 +267,7 @@ internal sealed class AttachmentsPage : InspectorPageBase
         {
             FontSize = BodyFontSize,
             MaxLength = SetAttachmentStateCommand.MaxNameBytes,
-            PlaceholderText = "(empty)",
+            PlaceholderText = Strings.Get("Common_Empty"),
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
         box.KeyDown += (_, e) =>

@@ -2,6 +2,7 @@ using System.Globalization;
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer.GUI.Models;
+using HalfLifeModelViewer.GUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -20,7 +21,7 @@ internal sealed class SequencesPage : InspectorPageBase
     /// <summary>混合轴下拉框的固定条目；与 <see cref="StudioMotionFlags"/> 的单轴位一一对应。</summary>
     private static readonly (int Type, string Label)[] BlendAxisOptions =
     [
-        (0, "None (0)"),
+        (0, Strings.Get("Sequence_BlendNone")),
         ((int)StudioMotionFlags.X, "X (1)"),
         ((int)StudioMotionFlags.Y, "Y (2)"),
         ((int)StudioMotionFlags.Z, "Z (4)"),
@@ -75,14 +76,14 @@ internal sealed class SequencesPage : InspectorPageBase
     {
         if (Tab is null)
         {
-            ShowStatus("No model open");
+            ShowStatus(Strings.Get("Common_NoModelOpen"));
             return;
         }
 
         var sequences = Tab.Document.Sequences;
         if (sequences.Count == 0)
         {
-            ShowStatus("Model has no sequences");
+            ShowStatus(Strings.Get("Sequence_NoSequences"));
             return;
         }
 
@@ -101,7 +102,7 @@ internal sealed class SequencesPage : InspectorPageBase
         ClearContent();
         _selectedEvent = -1;
 
-        AddSection("Sequence");
+        AddSection(Strings.Get("Sequence_Section"));
         // 条目与时间轴下拉框一一对应：首项为骨骼静止姿态，其后按顺序列出序列，并带索引号。
         _sequences = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = BodyFontSize };
         AddSequenceItems(_sequences, sequences);
@@ -122,21 +123,21 @@ internal sealed class SequencesPage : InspectorPageBase
         };
         Root.Children.Add(_sequences);
 
-        AddSection("Properties");
+        AddSection(Strings.Get("Sequence_Properties"));
         _nameBox = AddNameEditor();
 
         NumberBox[] numbers = AddNumberBoxRow(
             Commit,
-            ("FPS", 0, 100000, 1),
-            ("Activity Weight", int.MinValue, int.MaxValue, 1));
+            (Strings.Get("Sequence_Fps"), 0, 100000, 1),
+            (Strings.Get("Sequence_ActivityWeight"), int.MinValue, int.MaxValue, 1));
         _fpsBox = numbers[0];
         _activityWeightBox = numbers[1];
-        AutomationProperties.SetName(_fpsBox, "Sequence FPS");
-        AutomationProperties.SetName(_activityWeightBox, "Activity Weight");
+        AutomationProperties.SetName(_fpsBox, Strings.Get("Sequence_SequenceFps"));
+        AutomationProperties.SetName(_activityWeightBox, Strings.Get("Sequence_ActivityWeight"));
 
-        _loopingBox = AddCheck("Looping", false, _ => Commit());
+        _loopingBox = AddCheck(Strings.Get("Sequence_Looping"), false, _ => Commit());
 
-        _activityCombo = AddCombo("Activity", combo =>
+        _activityCombo = AddCombo(Strings.Get("Sequence_Activity"), combo =>
         {
             // 参考项目允许直接输入 ACT_数字，因此用可编辑下拉框。
             combo.IsEditable = true;
@@ -150,26 +151,36 @@ internal sealed class SequencesPage : InspectorPageBase
             combo.TextSubmitted += (_, _) => Commit();
             combo.LostFocus += (_, _) => Commit();
         });
-        AutomationProperties.SetName(_activityCombo, "Activity");
+        AutomationProperties.SetName(_activityCombo, Strings.Get("Sequence_Activity"));
 
         NumberBox[] movement = AddNumberBoxRow(
             Commit,
-            ("Linear X", -float.MaxValue, float.MaxValue, 1),
-            ("Linear Y", -float.MaxValue, float.MaxValue, 1),
-            ("Linear Z", -float.MaxValue, float.MaxValue, 1));
+            (Strings.Get("Sequence_LinearX"), -float.MaxValue, float.MaxValue, 1),
+            (Strings.Get("Sequence_LinearY"), -float.MaxValue, float.MaxValue, 1),
+            (Strings.Get("Sequence_LinearZ"), -float.MaxValue, float.MaxValue, 1));
         _moveX = movement[0];
         _moveY = movement[1];
         _moveZ = movement[2];
 
-        AddSection("Blends");
-        _blend0Axis = AddBlendAxis("Blend 1 Axis", out _blend0Start, out _blend0End);
-        _blend1Axis = AddBlendAxis("Blend 2 Axis", out _blend1Start, out _blend1End);
+        AddSection(Strings.Get("Sequence_Blends"));
+        _blend0Axis = AddBlendAxis(
+            Strings.Get("Sequence_Blend1Axis"),
+            Strings.Get("Sequence_Blend1Start"),
+            Strings.Get("Sequence_Blend1End"),
+            out _blend0Start,
+            out _blend0End);
+        _blend1Axis = AddBlendAxis(
+            Strings.Get("Sequence_Blend2Axis"),
+            Strings.Get("Sequence_Blend2Start"),
+            Strings.Get("Sequence_Blend2End"),
+            out _blend1Start,
+            out _blend1End);
 
-        AddSection("Info");
+        AddSection(Strings.Get("Sequence_Info"));
         _infoHost = new StackPanel { Spacing = 6 };
         Root.Children.Add(_infoHost);
 
-        AddSection("Events");
+        AddSection(Strings.Get("Sequence_Events"));
         Root.Children.Add(BuildEventHeader());
 
         var grid = new Grid { ColumnSpacing = 8, RowSpacing = 6 };
@@ -191,7 +202,7 @@ internal sealed class SequencesPage : InspectorPageBase
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
         _eventFrame.ValueChanged += (_, e) => CommitEvent();
-        AutomationProperties.SetName(_eventFrame, "Event Frame");
+        AutomationProperties.SetName(_eventFrame, Strings.Get("Sequence_EventFrame"));
 
         _eventId = new NumberBox
         {
@@ -204,7 +215,7 @@ internal sealed class SequencesPage : InspectorPageBase
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
         _eventId.ValueChanged += (_, e) => CommitEvent();
-        AutomationProperties.SetName(_eventId, "Event Id");
+        AutomationProperties.SetName(_eventId, Strings.Get("Sequence_EventId"));
 
         _eventOptions = new TextBox
         {
@@ -221,11 +232,11 @@ internal sealed class SequencesPage : InspectorPageBase
             }
         };
         _eventOptions.LostFocus += (_, _) => CommitEvent();
-        AutomationProperties.SetName(_eventOptions, "Event Options");
+        AutomationProperties.SetName(_eventOptions, Strings.Get("Sequence_EventOptions"));
 
-        AddEditorRow(grid, 0, "Frame", _eventFrame);
-        AddEditorRow(grid, 1, "Id", _eventId);
-        AddEditorRow(grid, 2, "Options", _eventOptions);
+        AddEditorRow(grid, 0, Strings.Get("Sequence_Frame"), _eventFrame);
+        AddEditorRow(grid, 1, Strings.Get("Sequence_Id"), _eventId);
+        AddEditorRow(grid, 2, Strings.Get("Sequence_Options"), _eventOptions);
         Root.Children.Add(grid);
     }
 
@@ -237,7 +248,7 @@ internal sealed class SequencesPage : InspectorPageBase
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.Children.Add(new TextBlock
         {
-            Text = "Name",
+            Text = Strings.Get("Common_Name"),
             FontSize = BodyFontSize,
             Opacity = 0.65,
             VerticalAlignment = VerticalAlignment.Center,
@@ -249,7 +260,7 @@ internal sealed class SequencesPage : InspectorPageBase
             MaxLength = SetSequencePropertiesCommand.MaxNameBytes,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
-        AutomationProperties.SetName(box, "Sequence Name");
+        AutomationProperties.SetName(box, Strings.Get("Sequence_SequenceName"));
         box.KeyDown += (_, e) =>
         {
             if (e.Key == VirtualKey.Enter)
@@ -267,7 +278,7 @@ internal sealed class SequencesPage : InspectorPageBase
     }
 
     /// <summary>一条混合轴：轴类型下拉框 + 起点/终点数值框。</summary>
-    private ComboBox AddBlendAxis(string label, out NumberBox start, out NumberBox end)
+    private ComboBox AddBlendAxis(string label, string startLabel, string endLabel, out NumberBox start, out NumberBox end)
     {
         ComboBox axis = AddCombo(label, combo =>
         {
@@ -282,8 +293,8 @@ internal sealed class SequencesPage : InspectorPageBase
 
         NumberBox[] range = AddNumberBoxRow(
             Commit,
-            ($"{label.Replace("Axis", "Start", StringComparison.Ordinal)}", -float.MaxValue, float.MaxValue, 0.1),
-            ($"{label.Replace("Axis", "End", StringComparison.Ordinal)}", -float.MaxValue, float.MaxValue, 0.1));
+            (startLabel, -float.MaxValue, float.MaxValue, 0.1),
+            (endLabel, -float.MaxValue, float.MaxValue, 0.1));
         start = range[0];
         end = range[1];
         return axis;
@@ -298,7 +309,7 @@ internal sealed class SequencesPage : InspectorPageBase
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         _events = new ComboBox { FontSize = BodyFontSize, HorizontalAlignment = HorizontalAlignment.Stretch };
-        AutomationProperties.SetName(_events, "Event");
+        AutomationProperties.SetName(_events, Strings.Get("Sequence_Event"));
         _events.SelectionChanged += (_, _) =>
         {
             if (_syncing || _events.SelectedIndex < 0)
@@ -311,11 +322,11 @@ internal sealed class SequencesPage : InspectorPageBase
         };
         grid.Children.Add(_events);
 
-        _addEvent = CreateEventButton("AddEventButton", "\uE710", "Add Event", AddEvent);
+        _addEvent = CreateEventButton("AddEventButton", "\uE710", Strings.Get("Sequence_AddEvent"), AddEvent);
         Grid.SetColumn(_addEvent, 1);
         grid.Children.Add(_addEvent);
 
-        _removeEvent = CreateEventButton("RemoveEventButton", "\uE74D", "Remove Event", RemoveEvent);
+        _removeEvent = CreateEventButton("RemoveEventButton", "\uE74D", Strings.Get("Sequence_RemoveEvent"), RemoveEvent);
         Grid.SetColumn(_removeEvent, 2);
         grid.Children.Add(_removeEvent);
 
@@ -383,14 +394,14 @@ internal sealed class SequencesPage : InspectorPageBase
         _eventId = null;
         _eventOptions = null;
         _selectedEvent = -1;
-        AddRow("Status", message);
+        AddRow(Strings.Get("Common_Status"), message);
     }
 
     /// <summary>按骨骼静止姿态 + 序列顺序重建下拉框条目。</summary>
     private static void AddSequenceItems(ComboBox combo, IReadOnlyList<StudioSequence> sequences)
     {
         combo.Items.Clear();
-        combo.Items.Add("Bone Pose");
+        combo.Items.Add(Strings.Get("Timeline_BonePose"));
         for (int i = 0; i < sequences.Count; i++)
         {
             combo.Items.Add($"{i}: {sequences[i].Name}");
@@ -638,39 +649,42 @@ internal sealed class SequencesPage : InspectorPageBase
 
         if (sequence is null)
         {
-            AddRowTo(_infoHost, "Status", "No sequence selected");
+            AddRowTo(_infoHost, Strings.Get("Common_Status"), Strings.Get("Sequence_NoSequenceSelected"));
             return;
         }
 
-        AddRowTo(_infoHost, "Frames", sequence.FrameCount.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, Strings.Get("Sequence_Frames"), sequence.FrameCount.ToString(CultureInfo.InvariantCulture));
         AddRowTo(
             _infoHost,
-            "Duration",
+            Strings.Get("Sequence_Duration"),
             InspectorFormat.Duration(sequence.FrameCount, sequence.Fps),
             sequence.Fps > 0f
                 ? (sequence.FrameCount / sequence.Fps).ToString("0.###", CultureInfo.InvariantCulture)
                 : null);
-        AddRowTo(_infoHost, "Motion Type", InspectorFormat.MotionAxes(sequence.MotionType));
-        AddRowTo(_infoHost, "Motion Bone", sequence.MotionBone.ToString(CultureInfo.InvariantCulture));
-        AddRowTo(_infoHost, "Bounding Box Min", InspectorFormat.Vector(sequence.BoundsMin));
-        AddRowTo(_infoHost, "Bounding Box Max", InspectorFormat.Vector(sequence.BoundsMax));
-        AddRowTo(_infoHost, "Sequence Group", sequence.SequenceGroup.ToString(CultureInfo.InvariantCulture));
-        AddRowTo(_infoHost, "Blends", sequence.BlendCount.ToString(CultureInfo.InvariantCulture));
-        AddRowTo(_infoHost, "Blend Parent", sequence.BlendParent.ToString(CultureInfo.InvariantCulture));
-        AddRowTo(_infoHost, "Next Sequence", sequence.NextSequence.ToString(CultureInfo.InvariantCulture));
-        AddRowTo(_infoHost, "Entry / Exit Node", $"{sequence.EntryNode} / {sequence.ExitNode}");
-        AddRowTo(_infoHost, "Node Flags", sequence.NodeFlags.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, Strings.Get("Sequence_MotionType"), InspectorFormat.MotionAxes(sequence.MotionType));
+        AddRowTo(_infoHost, Strings.Get("Sequence_MotionBone"), sequence.MotionBone.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, Strings.Get("Sequence_BoundingBoxMin"), InspectorFormat.Vector(sequence.BoundsMin));
+        AddRowTo(_infoHost, Strings.Get("Sequence_BoundingBoxMax"), InspectorFormat.Vector(sequence.BoundsMax));
+        AddRowTo(_infoHost, Strings.Get("Sequence_SequenceGroup"), sequence.SequenceGroup.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, Strings.Get("Sequence_Blends"), sequence.BlendCount.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, Strings.Get("Sequence_BlendParent"), sequence.BlendParent.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, Strings.Get("Sequence_NextSequence"), sequence.NextSequence.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, Strings.Get("Sequence_EntryExitNode"), $"{sequence.EntryNode} / {sequence.ExitNode}");
+        AddRowTo(_infoHost, Strings.Get("Sequence_NodeFlags"), sequence.NodeFlags.ToString(CultureInfo.InvariantCulture));
 
         if (sequence.Pivots.Count > 0)
         {
             AddRowTo(
                 _infoHost,
-                "Pivots",
+                Strings.Get("Sequence_Pivots"),
                 string.Join(
                     "\n",
-                    sequence.Pivots.Select(pivot => string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"{InspectorFormat.Vector(pivot.Origin)} · frame {pivot.Start}–{pivot.End}"))));
+                    sequence.Pivots.Select(pivot =>
+                        Strings.Format(
+                            "Sequence_PivotItem",
+                            InspectorFormat.Vector(pivot.Origin),
+                            pivot.Start,
+                            pivot.End))));
         }
     }
 
@@ -894,7 +908,7 @@ internal sealed class SequencesPage : InspectorPageBase
                 _events.Items.Clear();
                 for (int i = 0; i < events.Count; i++)
                 {
-                    _events.Items.Add($"Event {i + 1}");
+                    _events.Items.Add(Strings.Format("Sequence_EventItem", i + 1));
                 }
             }
 

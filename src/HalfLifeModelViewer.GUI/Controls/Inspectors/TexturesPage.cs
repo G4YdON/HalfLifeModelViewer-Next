@@ -2,6 +2,7 @@ using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer.Core.Textures;
 using HalfLifeModelViewer.GUI.Models;
+using HalfLifeModelViewer.GUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.Storage;
@@ -91,7 +92,7 @@ internal sealed class TexturesPage : InspectorPageBase
         if (Tab is null)
         {
             View?.Clear();
-            AddRow("Status", "No model open");
+            AddRow(Strings.Get("Common_Status"), Strings.Get("Common_NoModelOpen"));
             return;
         }
 
@@ -99,7 +100,7 @@ internal sealed class TexturesPage : InspectorPageBase
         if (textures.Count == 0)
         {
             View?.Clear();
-            AddRow("Status", "Model has no textures");
+            AddRow(Strings.Get("Common_Status"), Strings.Get("Texture_NoTextures"));
             return;
         }
 
@@ -108,7 +109,7 @@ internal sealed class TexturesPage : InspectorPageBase
 
         // 重建页面时保留当前选择，避免每次编辑后跳回第一张纹理。
         _selected = Math.Clamp(_selected, 0, textures.Count - 1);
-        _textures = AddInlineCombo("Texture", combo =>
+        _textures = AddInlineCombo(Strings.Get("Texture_Selector"), combo =>
         {
             for (int i = 0; i < textures.Count; i++)
             {
@@ -124,7 +125,7 @@ internal sealed class TexturesPage : InspectorPageBase
     /// <summary>页面顶部的显示模式控件：Model（三维模型）与 Texture（贴图覆盖层）。</summary>
     private void AddDisplayModeSelector()
     {
-        var selector = new SegmentedControl("Model", "Texture")
+        var selector = new SegmentedControl(Strings.Get("Texture_ModeModel"), Strings.Get("Texture_ModeTexture"))
         {
             Margin = new Thickness(0, 0, 0, 4),
         };
@@ -334,12 +335,12 @@ internal sealed class TexturesPage : InspectorPageBase
         AddTextureFileButtons();
 
         // 每种信息独占一行，标签列与其它信息页对齐。
-        AddRow("Dimensions", $"{texture.Width} × {texture.Height}");
-        AddRow("Source", texture.IsExternal ? "External T.mdl" : "Main File");
-        _flagsValue = AddRow("Flags", InspectorFormat.TextureFlags(texture.Flags));
-        AddRow("Pixels", texture.Pixels.Length.ToString());
-        AddRow("Palette", $"{texture.Palette.Length} B");
-        AddRow("Skins", _builtSkins);
+        AddRow(Strings.Get("Texture_Dimensions"), $"{texture.Width} × {texture.Height}");
+        AddRow(Strings.Get("Texture_Source"), texture.IsExternal ? Strings.Get("Texture_External") : Strings.Get("Texture_MainFile"));
+        _flagsValue = AddRow(Strings.Get("Common_Flags"), InspectorFormat.TextureFlags(texture.Flags));
+        AddRow(Strings.Get("Texture_Pixels"), texture.Pixels.Length.ToString());
+        AddRow(Strings.Get("Texture_Palette"), $"{texture.Palette.Length} B");
+        AddRow(Strings.Get("Texture_Skins"), _builtSkins);
 
         AddFlagChecks(texture, CreateTwoColumnGrid(3));
 
@@ -353,7 +354,7 @@ internal sealed class TexturesPage : InspectorPageBase
 
         AddColormapSliders(top, bottom);
 
-        _scaleSlider = AddSliderRow("Texture Scale", TextureView.ScaleMinimum, TextureView.ScaleMaximum, view?.ScaleFactor ?? 1, FormatScale, v =>
+        _scaleSlider = AddSliderRow(Strings.Get("Texture_Scale"), TextureView.ScaleMinimum, TextureView.ScaleMaximum, view?.ScaleFactor ?? 1, FormatScale, v =>
         {
             if (!_syncingScale)
             {
@@ -371,7 +372,7 @@ internal sealed class TexturesPage : InspectorPageBase
             .Where(family => family.TextureIndices.Contains(textureIndex))
             .Select(family => $"#{family.Index}");
         string text = string.Join(", ", indices);
-        return text.Length == 0 ? "None" : text;
+        return text.Length == 0 ? Strings.Get("Common_None") : text;
     }
 
     /// <summary>两列等宽的网格，行距、列距与页面一致。</summary>
@@ -392,12 +393,12 @@ internal sealed class TexturesPage : InspectorPageBase
     {
         (StudioTextureFlags Flag, string Label)[] checks =
         [
-            (StudioTextureFlags.Chrome, "Chrome"),
-            (StudioTextureFlags.Additive, "Additive"),
-            (StudioTextureFlags.Masked, "Transparent"),
-            (StudioTextureFlags.FlatShade, "Flat Shade"),
-            (StudioTextureFlags.FullBright, "Fullbright"),
-            (StudioTextureFlags.Mipmaps, "Mipmaps"),
+            (StudioTextureFlags.Chrome, Strings.Get("TextureFlag_Chrome")),
+            (StudioTextureFlags.Additive, Strings.Get("TextureFlag_Additive")),
+            (StudioTextureFlags.Masked, Strings.Get("TextureFlag_Transparent")),
+            (StudioTextureFlags.FlatShade, Strings.Get("TextureFlag_FlatShade")),
+            (StudioTextureFlags.FullBright, Strings.Get("TextureFlag_Fullbright")),
+            (StudioTextureFlags.Mipmaps, Strings.Get("TextureFlag_Mipmaps")),
         ];
 
         for (int i = 0; i < checks.Length; i++)
@@ -430,15 +431,15 @@ internal sealed class TexturesPage : InspectorPageBase
     {
         var grid = CreateTwoColumnGrid(2);
         AddChecks(grid,
-            ("Show UV Map", view?.ShowUv ?? false, v => SetUvOption(view, () => view!.ShowUv = v)),
-            ("Overlay UV Map", view?.OverlayUv ?? false, v => SetUvOption(view, () => view!.OverlayUv = v)),
-            ("Anti-Alias Lines", view?.AntiAlias ?? false, v => SetUvOption(view, () => view!.AntiAlias = v)));
+            (Strings.Get("Texture_ShowUv"), view?.ShowUv ?? false, v => SetUvOption(view, () => view!.ShowUv = v)),
+            (Strings.Get("Texture_OverlayUv"), view?.OverlayUv ?? false, v => SetUvOption(view, () => view!.OverlayUv = v)),
+            (Strings.Get("Texture_AntiAlias"), view?.AntiAlias ?? false, v => SetUvOption(view, () => view!.AntiAlias = v)));
 
         // 第四格放 Mesh 下拉框。
         var mesh = new StackPanel();
         mesh.Children.Add(new TextBlock
         {
-            Text = "Mesh",
+            Text = Strings.Get("Texture_Mesh"),
             FontSize = BodyFontSize,
             Opacity = 0.65,
             Margin = new Thickness(0, 6, 0, 2),
@@ -468,7 +469,7 @@ internal sealed class TexturesPage : InspectorPageBase
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.Children.Add(new TextBlock
         {
-            Text = "Name",
+            Text = Strings.Get("Common_Name"),
             FontSize = BodyFontSize,
             Opacity = 0.65,
             VerticalAlignment = VerticalAlignment.Center,
@@ -539,10 +540,10 @@ internal sealed class TexturesPage : InspectorPageBase
         var grid = CreateTwoColumnGrid(2);
         (string Label, Func<Task> Action)[] actions =
         [
-            ("Import Texture", ImportTextureAsync),
-            ("Export Texture", ExportTextureAsync),
-            ("Import All…", ImportAllTexturesAsync),
-            ("Export All…", ExportAllTexturesAsync),
+            (Strings.Get("Texture_Import"), ImportTextureAsync),
+            (Strings.Get("Texture_Export"), ExportTextureAsync),
+            (Strings.Get("Texture_ImportAll"), ImportAllTexturesAsync),
+            (Strings.Get("Texture_ExportAll"), ExportAllTexturesAsync),
         ];
 
         for (int i = 0; i < actions.Length; i++)
@@ -584,11 +585,11 @@ internal sealed class TexturesPage : InspectorPageBase
         try
         {
             ImportTextureFile(file.Path, _selected);
-            Report($"Imported texture {_selected}: {Path.GetFileName(file.Path)}");
+            Report(Strings.Format("Texture_ImportedFile", _selected, Path.GetFileName(file.Path)));
         }
         catch (Exception ex) when (IsTextureIoError(ex))
         {
-            Report($"Import failed: {ex.Message}", 8000);
+            Report(Strings.Format("Texture_ImportFailed", ex.Message), 8000);
         }
     }
 
@@ -601,7 +602,7 @@ internal sealed class TexturesPage : InspectorPageBase
 
         var texture = Tab.Document.Textures[_selected];
         var picker = new FileSavePicker { SuggestedFileName = FileNameFor(texture) };
-        picker.FileTypeChoices.Add("BMP Image", new List<string> { ".bmp" });
+        picker.FileTypeChoices.Add(Strings.Get("Texture_BmpImage"), new List<string> { ".bmp" });
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.Shell));
 
         StorageFile? file = await PickAsync(() => picker.PickSaveFileAsync().AsTask());
@@ -613,11 +614,11 @@ internal sealed class TexturesPage : InspectorPageBase
         try
         {
             BmpFile.Save(file.Path, ToBitmap(texture));
-            Report($"Exported {Path.GetFileName(file.Path)}");
+            Report(Strings.Format("Texture_ExportedFile", Path.GetFileName(file.Path)));
         }
         catch (Exception ex) when (IsTextureIoError(ex))
         {
-            Report($"Export failed: {ex.Message}", 8000);
+            Report(Strings.Format("Texture_ExportFailed", ex.Message), 8000);
         }
     }
 
@@ -663,18 +664,18 @@ internal sealed class TexturesPage : InspectorPageBase
             }
             catch (Exception ex) when (IsTextureIoError(ex))
             {
-                failures.Add($"#{i} {Path.GetFileName(path)}: {ex.Message}");
+                failures.Add(Strings.Format("Texture_ImportFailureItem", i, Path.GetFileName(path), ex.Message));
             }
         }
 
         if (failures.Count > 0)
         {
             Report(
-                $"Imported {imported} texture(s); {failures.Count} failed — {failures[0]}", 8000);
+                Strings.Format("Texture_ImportedMany", imported, failures.Count, failures[0]), 8000);
         }
         else
         {
-            Report($"Imported {imported} texture(s) from {Path.GetFileName(folder.Path)}");
+            Report(Strings.Format("Texture_ImportedFrom", imported, Path.GetFileName(folder.Path)));
         }
     }
 
@@ -708,17 +709,17 @@ internal sealed class TexturesPage : InspectorPageBase
             }
             catch (Exception ex) when (IsTextureIoError(ex))
             {
-                failures.Add($"#{texture.Index}: {ex.Message}");
+                failures.Add(Strings.Format("Texture_ExportFailureItem", texture.Index, ex.Message));
             }
         }
 
         if (failures.Count > 0)
         {
-            Report($"Exported {exported} texture(s); {failures.Count} failed — {failures[0]}", 8000);
+            Report(Strings.Format("Texture_ExportedMany", exported, failures.Count, failures[0]), 8000);
         }
         else
         {
-            Report($"Exported {exported} texture(s) to {Path.GetFileName(folder.Path)}");
+            Report(Strings.Format("Texture_ExportedTo", exported, Path.GetFileName(folder.Path)));
         }
     }
 
@@ -727,7 +728,7 @@ internal sealed class TexturesPage : InspectorPageBase
     {
         if (Tab is null)
         {
-            throw new InvalidOperationException("No model open.");
+            throw new InvalidOperationException(Strings.Get("Error_NoModelOpen"));
         }
 
         IndexedBitmap image = BmpFile.Load(path);
@@ -737,8 +738,7 @@ internal sealed class TexturesPage : InspectorPageBase
             && !ImportTextureCommand.CanResize(Tab.Document, textureIndex))
         {
             throw new InvalidOperationException(
-                $"texture \"{texture.Name}\" is used by only some skin families and must stay "
-                + $"{texture.Width}×{texture.Height}.");
+                Strings.Format("Texture_Conflict", texture.Name, texture.Width, texture.Height));
         }
 
         Tab.Undo.Execute(new ImportTextureCommand(textureIndex, image));
@@ -751,7 +751,7 @@ internal sealed class TexturesPage : InspectorPageBase
             || texture.Pixels.Length < pixelCount
             || texture.Palette.Length < IndexedBitmap.PaletteSize)
         {
-            throw new InvalidOperationException($"Texture {texture.Index} has incomplete pixel or palette data.");
+            throw new InvalidOperationException(Strings.Format("Texture_Incomplete", texture.Index));
         }
 
         return new IndexedBitmap(
@@ -782,7 +782,7 @@ internal sealed class TexturesPage : InspectorPageBase
         }
         catch (Exception ex)
         {
-            Report($"File dialog failed: {ex.Message}", 8000);
+            Report(Strings.Format("Texture_FileDialogFailed", ex.Message), 8000);
             return null;
         }
     }
@@ -818,8 +818,8 @@ internal sealed class TexturesPage : InspectorPageBase
     private void AddColormapSliders(int top, int bottom)
     {
         var grid = CreateTwoColumnGrid(2);
-        (TextBlock topLabel, Slider topSlider) = CreateSlider("Top Color", 0, 255, top, v => v.ToString("0"), OnTopColorChanged);
-        (TextBlock bottomLabel, Slider bottomSlider) = CreateSlider("Bottom Color", 0, 255, bottom, v => v.ToString("0"), OnBottomColorChanged);
+        (TextBlock topLabel, Slider topSlider) = CreateSlider(Strings.Get("Texture_TopColor"), 0, 255, top, v => v.ToString("0"), OnTopColorChanged);
+        (TextBlock bottomLabel, Slider bottomSlider) = CreateSlider(Strings.Get("Texture_BottomColor"), 0, 255, bottom, v => v.ToString("0"), OnBottomColorChanged);
         grid.Children.Add(topLabel);
         grid.Children.Add(topSlider);
         Grid.SetRow(topSlider, 1);
@@ -940,7 +940,7 @@ internal sealed class TexturesPage : InspectorPageBase
         int meshIndex = view?.MeshIndex ?? -1;
         if (_meshes.Count == 0)
         {
-            combo.Items.Add("(none)");
+            combo.Items.Add(Strings.Get("Texture_MeshNone"));
             combo.SelectedIndex = 0;
             combo.IsEnabled = false;
             return combo;
@@ -948,7 +948,7 @@ internal sealed class TexturesPage : InspectorPageBase
 
         for (int i = 0; i < _meshes.Count; i++)
         {
-            combo.Items.Add($"Mesh {i + 1}");
+            combo.Items.Add(Strings.Format("Texture_MeshItem", i + 1));
         }
 
         // 多于一个网格时提供 “All”；只有一个网格时它等同于 “All”，直接选中它。
@@ -956,7 +956,7 @@ internal sealed class TexturesPage : InspectorPageBase
         int allIndex = _meshes.Count;
         if (hasAll)
         {
-            combo.Items.Add("All");
+            combo.Items.Add(Strings.Get("Texture_All"));
         }
 
         combo.SelectedIndex = meshIndex >= 0 && meshIndex < _meshes.Count ? meshIndex : (hasAll ? allIndex : 0);

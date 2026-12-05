@@ -1,3 +1,4 @@
+using HalfLifeModelViewer.GUI.Services;
 using System.Globalization;
 using System.IO;
 using System.Numerics;
@@ -21,7 +22,9 @@ internal static class InspectorFormat
         CultureInfo.InvariantCulture, $"#{ToByte(v.X):X2}{ToByte(v.Y):X2}{ToByte(v.Z):X2}");
 
     public static string Duration(int frameCount, float fps) =>
-        fps > 0f ? $"{frameCount / fps:0.###} s" : "—";
+        fps > 0f
+            ? Strings.Format("Inspector_DurationSeconds", (frameCount / fps).ToString("0.###", CultureInfo.InvariantCulture))
+            : "—";
 
     /// <summary>GoldSrc 索引式写法：$attachment 索引 "骨骼名" x y z。</summary>
     public static string AttachmentQc(StudioAttachment a)
@@ -94,46 +97,46 @@ internal static class InspectorFormat
     public static string ModelFlags(StudioModelFlags flags)
     {
         var names = new List<string>();
-        if (flags.HasFlag(StudioModelFlags.Rocket)) names.Add("Rocket Trail");
-        if (flags.HasFlag(StudioModelFlags.Grenade)) names.Add("Grenade Smoke");
-        if (flags.HasFlag(StudioModelFlags.Gib)) names.Add("Gib Blood");
-        if (flags.HasFlag(StudioModelFlags.Rotate)) names.Add("Model Rotate");
-        if (flags.HasFlag(StudioModelFlags.Tracer)) names.Add("Green Trail");
-        if (flags.HasFlag(StudioModelFlags.ZombieGib)) names.Add("Zombie Blood");
-        if (flags.HasFlag(StudioModelFlags.Tracer2)) names.Add("Orange Trail");
-        if (flags.HasFlag(StudioModelFlags.Tracer3)) names.Add("Purple Trail");
-        if (flags.HasFlag(StudioModelFlags.NoShadeLight)) names.Add("No Shade Light");
-        if (flags.HasFlag(StudioModelFlags.HitboxCollisions)) names.Add("Hitbox Collision");
-        if (flags.HasFlag(StudioModelFlags.ForceSkyLight)) names.Add("Force Skylight");
-        return names.Count == 0 ? "None" : string.Join("、", names);
+        if (flags.HasFlag(StudioModelFlags.Rocket)) names.Add(Strings.Get("Flag_Rocket"));
+        if (flags.HasFlag(StudioModelFlags.Grenade)) names.Add(Strings.Get("Flag_Grenade"));
+        if (flags.HasFlag(StudioModelFlags.Gib)) names.Add(Strings.Get("Flag_Gib"));
+        if (flags.HasFlag(StudioModelFlags.Rotate)) names.Add(Strings.Get("Flag_Rotate"));
+        if (flags.HasFlag(StudioModelFlags.Tracer)) names.Add(Strings.Get("Flag_Tracer"));
+        if (flags.HasFlag(StudioModelFlags.ZombieGib)) names.Add(Strings.Get("Flag_ZombieGib"));
+        if (flags.HasFlag(StudioModelFlags.Tracer2)) names.Add(Strings.Get("Flag_Tracer2"));
+        if (flags.HasFlag(StudioModelFlags.Tracer3)) names.Add(Strings.Get("Flag_Tracer3"));
+        if (flags.HasFlag(StudioModelFlags.NoShadeLight)) names.Add(Strings.Get("Flag_NoShadeLight"));
+        if (flags.HasFlag(StudioModelFlags.HitboxCollisions)) names.Add(Strings.Get("Flag_HitboxCollisions"));
+        if (flags.HasFlag(StudioModelFlags.ForceSkyLight)) names.Add(Strings.Get("Flag_ForceSkylight"));
+        return names.Count == 0 ? Strings.Get("Common_None") : string.Join(Strings.Get("Common_ListSeparator"), names);
     }
 
     public static string TextureFlags(StudioTextureFlags flags)
     {
         // 名称与 Textures 页的复选框一致。
         var names = new List<string>();
-        if (flags.HasFlag(StudioTextureFlags.FlatShade)) names.Add("Flat Shade");
-        if (flags.HasFlag(StudioTextureFlags.Chrome)) names.Add("Chrome");
-        if (flags.HasFlag(StudioTextureFlags.FullBright)) names.Add("Fullbright");
-        if (flags.HasFlag(StudioTextureFlags.Mipmaps)) names.Add("Mipmaps");
-        if (flags.HasFlag(StudioTextureFlags.Alpha)) names.Add("Alpha");
-        if (flags.HasFlag(StudioTextureFlags.Additive)) names.Add("Additive");
-        if (flags.HasFlag(StudioTextureFlags.Masked)) names.Add("Transparent");
-        return names.Count == 0 ? "None" : string.Join("、", names);
+        if (flags.HasFlag(StudioTextureFlags.FlatShade)) names.Add(Strings.Get("TextureFlag_FlatShade"));
+        if (flags.HasFlag(StudioTextureFlags.Chrome)) names.Add(Strings.Get("TextureFlag_Chrome"));
+        if (flags.HasFlag(StudioTextureFlags.FullBright)) names.Add(Strings.Get("TextureFlag_Fullbright"));
+        if (flags.HasFlag(StudioTextureFlags.Mipmaps)) names.Add(Strings.Get("TextureFlag_Mipmaps"));
+        if (flags.HasFlag(StudioTextureFlags.Alpha)) names.Add(Strings.Get("TextureFlag_Alpha"));
+        if (flags.HasFlag(StudioTextureFlags.Additive)) names.Add(Strings.Get("TextureFlag_Additive"));
+        if (flags.HasFlag(StudioTextureFlags.Masked)) names.Add(Strings.Get("TextureFlag_Transparent"));
+        return names.Count == 0 ? Strings.Get("Common_None") : string.Join(Strings.Get("Common_ListSeparator"), names);
     }
 
     /// <summary>GoldSrc 的 Hitgroup 约定；0–7 有固定含义，其它值视为自定义分组。</summary>
     public static string HitgroupName(int group) => group switch
     {
-        0 => "Generic",
-        1 => "Head",
-        2 => "Chest",
-        3 => "Stomach",
-        4 => "Left Arm",
-        5 => "Right Arm",
-        6 => "Left Leg",
-        7 => "Right Leg",
-        _ => "Custom",
+        0 => Strings.Get("Hitgroup_Generic"),
+        1 => Strings.Get("Hitgroup_Head"),
+        2 => Strings.Get("Hitgroup_Chest"),
+        3 => Strings.Get("Hitgroup_Stomach"),
+        4 => Strings.Get("Hitgroup_LeftArm"),
+        5 => Strings.Get("Hitgroup_RightArm"),
+        6 => Strings.Get("Hitgroup_LeftLeg"),
+        7 => Strings.Get("Hitgroup_RightLeg"),
+        _ => Strings.Get("Hitgroup_Custom"),
     };
 
     public static string FileSize(string path)

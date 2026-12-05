@@ -47,7 +47,7 @@ internal sealed class ColorPanel : UserControl
 
         _brightness = new Slider
         {
-            Header = new TextBlock { Text = "Brightness", FontSize = 13, Opacity = 0.65 },
+            Header = new TextBlock { Text = Strings.Get("Color_Brightness"), FontSize = 13, Opacity = 0.65 },
             Minimum = 0,
             Maximum = 100,
             StepFrequency = 1,

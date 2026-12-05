@@ -9,11 +9,21 @@
 
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ScrollViewer Grid.Row="0">
+        <!-- 语言变更只在下次启动生效；选择与当前语言不同时显示。 -->
+        <InfoBar
+            x:Name="RestartInfoBar"
+            x:Uid="Settings_RestartInfoBar"
+            Grid.Row="0"
+            Margin="24,16,24,0"
+            IsOpen="False"
+            Severity="Informational" />
+
+        <ScrollViewer Grid.Row="1">
             <Grid
                 MaxWidth="1100"
                 Padding="24,20,24,16"
@@ -30,12 +40,12 @@
                 </Grid.RowDefinitions>
 
                 <TextBlock
+                    x:Uid="Settings_Title"
                     Grid.Row="0"
                     Grid.ColumnSpan="2"
                     Margin="0,0,0,12"
                     FontSize="20"
-                    FontWeight="SemiBold"
-                    Text="Settings" />
+                    FontWeight="SemiBold" />
 
                 <!-- 左列：外观与渲染 -->
                 <StackPanel
@@ -43,16 +53,16 @@
                     Grid.Column="0"
                     Spacing="4">
                     <TextBlock
+                        x:Uid="Settings_Appearance"
                         Margin="0,8,0,0"
                         FontSize="14"
-                        FontWeight="SemiBold"
-                        Text="Appearance" />
+                        FontWeight="SemiBold" />
 
                     <TextBlock
+                        x:Uid="Settings_Theme"
                         Margin="0,8,0,2"
                         FontSize="12"
                         Opacity="0.65"
-                        Text="Theme"
                         TextWrapping="Wrap" />
                     <ComboBox
                         x:Name="ThemeCombo"
@@ -60,16 +70,28 @@
                         HorizontalAlignment="Left" />
 
                     <TextBlock
-                        Margin="0,20,0,0"
-                        FontSize="14"
-                        FontWeight="SemiBold"
-                        Text="Rendering" />
+                        x:Uid="Settings_Language"
+                        Margin="0,10,0,2"
+                        FontSize="12"
+                        Opacity="0.65"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="LanguageCombo"
+                        MinWidth="260"
+                        HorizontalAlignment="Left"
+                        SelectionChanged="OnLanguageSelectionChanged" />
 
                     <TextBlock
+                        x:Uid="Settings_Rendering"
+                        Margin="0,20,0,0"
+                        FontSize="14"
+                        FontWeight="SemiBold" />
+
+                    <TextBlock
+                        x:Uid="Settings_AntiAliasing"
                         Margin="0,8,0,2"
                         FontSize="12"
                         Opacity="0.65"
-                        Text="Anti-aliasing"
                         TextWrapping="Wrap" />
                     <ComboBox
                         x:Name="SampleCountCombo"
@@ -77,10 +99,10 @@
                         HorizontalAlignment="Left" />
 
                     <TextBlock
+                        x:Uid="Settings_FrameRate"
                         Margin="0,10,0,2"
                         FontSize="12"
                         Opacity="0.65"
-                        Text="Frame rate limit"
                         TextWrapping="Wrap" />
                     <ComboBox
                         x:Name="FrameRateCombo"
@@ -94,16 +116,16 @@
                     Grid.Column="1"
                     Spacing="4">
                     <TextBlock
+                        x:Uid="Settings_Files"
                         Margin="0,8,0,0"
                         FontSize="14"
-                        FontWeight="SemiBold"
-                        Text="Files" />
+                        FontWeight="SemiBold" />
 
                     <TextBlock
+                        x:Uid="Settings_OpenMode"
                         Margin="0,8,0,2"
                         FontSize="12"
                         Opacity="0.65"
-                        Text="Opening a model from Explorer"
                         TextWrapping="Wrap" />
                     <ComboBox
                         x:Name="OpenModeCombo"
@@ -111,16 +133,16 @@
                         HorizontalAlignment="Left" />
 
                     <TextBlock
+                        x:Uid="Settings_Scene"
                         Margin="0,20,0,0"
                         FontSize="14"
-                        FontWeight="SemiBold"
-                        Text="Scene" />
+                        FontWeight="SemiBold" />
 
                     <TextBlock
+                        x:Uid="Settings_BackgroundColor"
                         Margin="0,8,0,2"
                         FontSize="12"
                         Opacity="0.65"
-                        Text="Background Color"
                         TextWrapping="Wrap" />
                     <ColorPicker
                         x:Name="BackgroundColorPicker"
@@ -138,7 +160,7 @@
 
         <!-- 操作按钮固定在设置页底部，内容滚动时保持可见。 -->
         <Border
-            Grid.Row="1"
+            Grid.Row="2"
             Padding="24,12"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
@@ -148,17 +170,17 @@
                 Orientation="Horizontal"
                 Spacing="8">
                 <Button
+                    x:Uid="Settings_Cancel"
                     MinWidth="88"
-                    Click="OnCancelClick"
-                    Content="Cancel" />
+                    Click="OnCancelClick" />
                 <Button
+                    x:Uid="Settings_Ok"
                     MinWidth="88"
-                    Click="OnOkClick"
-                    Content="OK" />
+                    Click="OnOkClick" />
                 <Button
+                    x:Uid="Settings_Apply"
                     MinWidth="88"
                     Click="OnApplyClick"
-                    Content="Apply"
                     Style="{StaticResource AccentButtonStyle}" />
             </StackPanel>
         </Border>

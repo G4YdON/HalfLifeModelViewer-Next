@@ -1,3 +1,4 @@
+using HalfLifeModelViewer.GUI.Services;
 using HalfLifeModelViewer.Rendering;
 using Microsoft.UI.Xaml.Controls;
 
@@ -6,7 +7,13 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// <summary>Render Mode、Opacity与Display开关。</summary>
 internal sealed class ModelDisplayPage : InspectorPageBase
 {
-    private static readonly string[] ModeNames = { "Textures", "Smooth", "Flat", "Wireframe" };
+    private static readonly string[] ModeNames =
+    {
+        Strings.Get("ModelDisplay_Mode_Textures"),
+        Strings.Get("ModelDisplay_Mode_Smooth"),
+        Strings.Get("ModelDisplay_Mode_Flat"),
+        Strings.Get("ModelDisplay_Mode_Wireframe"),
+    };
     private static readonly RenderMode[] Modes =
     {
         RenderMode.TextureShaded, RenderMode.SmoothShaded, RenderMode.FlatShaded, RenderMode.Wireframe,
@@ -17,15 +24,15 @@ internal sealed class ModelDisplayPage : InspectorPageBase
         ClearContent();
         if (Scene is null)
         {
-            AddRow("Status", "No model open");
+            AddRow(Strings.Get("Common_Status"), Strings.Get("Common_NoModelOpen"));
             return;
         }
 
         EnterUpdating();
         var settings = Scene.Settings;
 
-        AddSection("Rendering");
-        ComboBox modeCombo = AddCombo("Render Mode", combo =>
+        AddSection(Strings.Get("ModelDisplay_Rendering"));
+        ComboBox modeCombo = AddCombo(Strings.Get("ModelDisplay_RenderMode"), combo =>
         {
             foreach (string name in ModeNames)
             {
@@ -41,36 +48,36 @@ internal sealed class ModelDisplayPage : InspectorPageBase
             };
         });
 
-        AddSlider("Opacity", 100, settings.Opacity * 100f, v =>
+        AddSlider(Strings.Get("ModelDisplay_Opacity"), 100, settings.Opacity * 100f, v =>
             Write(s => s with { Opacity = (float)(v / 100.0) }));
 
-        AddSection("Mirror");
-        AddCheck("Mirror On X Axis", settings.MirrorX, v => Write(s => s with { MirrorX = v }));
-        AddCheck("Mirror On Y Axis", settings.MirrorY, v => Write(s => s with { MirrorY = v }));
-        AddCheck("Mirror On Z Axis", settings.MirrorZ, v => Write(s => s with { MirrorZ = v }));
+        AddSection(Strings.Get("ModelDisplay_Mirror"));
+        AddCheck(Strings.Get("ModelDisplay_MirrorX"), settings.MirrorX, v => Write(s => s with { MirrorX = v }));
+        AddCheck(Strings.Get("ModelDisplay_MirrorY"), settings.MirrorY, v => Write(s => s with { MirrorY = v }));
+        AddCheck(Strings.Get("ModelDisplay_MirrorZ"), settings.MirrorZ, v => Write(s => s with { MirrorZ = v }));
 
-        AddSection("Display");
-        AddCheck("Backface Culling", settings.CullBackfaces, v => Write(s => s with { CullBackfaces = v }));
-        AddCheck("Wireframe Overlay", settings.WireframeOverlay, v => Write(s => s with { WireframeOverlay = v }));
-        AddCheck("Bones", settings.ShowBones, v =>
+        AddSection(Strings.Get("ModelDisplay_Display"));
+        AddCheck(Strings.Get("ModelDisplay_BackfaceCulling"), settings.CullBackfaces, v => Write(s => s with { CullBackfaces = v }));
+        AddCheck(Strings.Get("ModelDisplay_WireframeOverlay"), settings.WireframeOverlay, v => Write(s => s with { WireframeOverlay = v }));
+        AddCheck(Strings.Get("ModelDisplay_Bones"), settings.ShowBones, v =>
             Write(s => s with { ShowBones = v, SelectedBone = v ? s.SelectedBone : null }));
-        AddCheck("Bone Controllers", settings.ShowBoneControllers, v =>
+        AddCheck(Strings.Get("ModelDisplay_BoneControllers"), settings.ShowBoneControllers, v =>
             Write(s => s with
             {
                 ShowBoneControllers = v,
                 SelectedBoneController = v ? s.SelectedBoneController : null,
             }));
-        AddCheck("Attachments", settings.ShowAttachments, v =>
+        AddCheck(Strings.Get("ModelDisplay_Attachments"), settings.ShowAttachments, v =>
             Write(s => s with { ShowAttachments = v, SelectedAttachment = v ? s.SelectedAttachment : null }));
-        AddCheck("Eye Position", settings.ShowEyePosition, v => Write(s => s with { ShowEyePosition = v }));
-        AddCheck("Normals", settings.ShowNormals, v => Write(s => s with { ShowNormals = v }));
+        AddCheck(Strings.Get("ModelDisplay_EyePosition"), settings.ShowEyePosition, v => Write(s => s with { ShowEyePosition = v }));
+        AddCheck(Strings.Get("ModelDisplay_Normals"), settings.ShowNormals, v => Write(s => s with { ShowNormals = v }));
 
-        AddSection("Bounds & Collision");
-        AddCheck("Hitboxes", settings.ShowHitboxes, v =>
+        AddSection(Strings.Get("ModelDisplay_Bounds"));
+        AddCheck(Strings.Get("ModelDisplay_Hitboxes"), settings.ShowHitboxes, v =>
             Write(s => s with { ShowHitboxes = v, SelectedHitbox = v ? s.SelectedHitbox : null }));
-        AddCheck("Bounding Box", settings.ShowBoundingBox, v => Write(s => s with { ShowBoundingBox = v }));
-        AddCheck("Clipping Box", settings.ShowClippingBox, v => Write(s => s with { ShowClippingBox = v }));
-        AddCheck("Player Hitbox", settings.ShowPlayerHitbox, v => Write(s => s with { ShowPlayerHitbox = v }));
+        AddCheck(Strings.Get("ModelDisplay_BoundingBox"), settings.ShowBoundingBox, v => Write(s => s with { ShowBoundingBox = v }));
+        AddCheck(Strings.Get("ModelDisplay_ClippingBox"), settings.ShowClippingBox, v => Write(s => s with { ShowClippingBox = v }));
+        AddCheck(Strings.Get("ModelDisplay_PlayerHitbox"), settings.ShowPlayerHitbox, v => Write(s => s with { ShowPlayerHitbox = v }));
 
         LeaveUpdating();
     }

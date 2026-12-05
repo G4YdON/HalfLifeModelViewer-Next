@@ -4,6 +4,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using HalfLifeModelViewer.GUI.Controls;
+using HalfLifeModelViewer.GUI.Services;
 
 namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 
@@ -138,7 +139,7 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         Action<int?> onSelected)
         => AddCombo(label, combo =>
         {
-            combo.Items.Add("None");
+            combo.Items.Add(Strings.Get("Common_None"));
             foreach (string item in items)
             {
                 combo.Items.Add(item);

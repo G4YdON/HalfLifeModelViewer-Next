@@ -2,6 +2,7 @@ using System.Globalization;
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer.Rendering;
+using HalfLifeModelViewer.GUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -32,14 +33,14 @@ internal sealed class HitboxesPage : InspectorPageBase
     {
         if (Tab is null)
         {
-            Rebuild("No model open");
+            Rebuild(Strings.Get("Common_NoModelOpen"));
             return;
         }
 
         var hitboxes = Tab.Document.Hitboxes;
         if (hitboxes.Count == 0)
         {
-            Rebuild("Model has no hitboxes");
+            Rebuild(Strings.Get("Hitboxes_NoHitboxes"));
             return;
         }
 
@@ -66,9 +67,9 @@ internal sealed class HitboxesPage : InspectorPageBase
         _maximumText = null;
         _qcText = null;
 
-        _showAll = AddCheck("Show All", settings.ShowHitboxes, v => Write(s => s with { ShowHitboxes = v }));
+        _showAll = AddCheck(Strings.Get("Common_ShowAll"), settings.ShowHitboxes, v => Write(s => s with { ShowHitboxes = v }));
 
-        _selectable = AddCheck("Selectable", Scene?.CanPickHitboxes == true, v =>
+        _selectable = AddCheck(Strings.Get("Common_Selectable"), Scene?.CanPickHitboxes == true, v =>
         {
             if (Scene is not null)
             {
@@ -82,23 +83,23 @@ internal sealed class HitboxesPage : InspectorPageBase
             names[i] = $"#{i}: {BoneName(hitboxes[i])}";
         }
 
-        _hitboxes = AddEntrySelector("Hitbox", names, settings.SelectedHitbox, index =>
+        _hitboxes = AddEntrySelector(Strings.Get("Hitboxes_Selector"), names, settings.SelectedHitbox, index =>
         {
             Write(s => s with { SelectedHitbox = index });
             SyncDetails(index);
         });
 
         // 详情区固定构建一次：没有选中条目时显示空白并禁用，而不是换成一行提示。
-        AddSection("Properties");
-        _indexText = AddRow("Index", string.Empty);
-        _boneText = AddRow("Bone", string.Empty);
+        AddSection(Strings.Get("Common_Properties"));
+        _indexText = AddRow(Strings.Get("Common_Index"), string.Empty);
+        _boneText = AddRow(Strings.Get("Common_Bone"), string.Empty);
         AddHitgroupEditor();
-        _hitgroupName = AddRow("Hitgroup Name", string.Empty);
-        _minimumText = AddRow("Minimum", string.Empty);
-        _maximumText = AddRow("Maximum", string.Empty);
+        _hitgroupName = AddRow(Strings.Get("Hitboxes_HitgroupName"), string.Empty);
+        _minimumText = AddRow(Strings.Get("Hitboxes_Minimum"), string.Empty);
+        _maximumText = AddRow(Strings.Get("Hitboxes_Maximum"), string.Empty);
 
-        AddSection("QC");
-        _qcText = AddRow("QC String", string.Empty);
+        AddSection(Strings.Get("Common_QC"));
+        _qcText = AddRow(Strings.Get("Common_QCString"), string.Empty);
 
         SyncDetails(settings.SelectedHitbox);
     }
@@ -111,7 +112,7 @@ internal sealed class HitboxesPage : InspectorPageBase
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.Children.Add(new TextBlock
         {
-            Text = "Hitgroup",
+            Text = Strings.Get("Hitboxes_Hitgroup"),
             FontSize = BodyFontSize,
             Opacity = 0.65,
             VerticalAlignment = VerticalAlignment.Center,
@@ -350,7 +351,7 @@ internal sealed class HitboxesPage : InspectorPageBase
         _minimumText = null;
         _maximumText = null;
         _qcText = null;
-        AddRow("Status", message);
+        AddRow(Strings.Get("Common_Status"), message);
     }
 
     private void Write(Func<RenderSettings, RenderSettings> update)

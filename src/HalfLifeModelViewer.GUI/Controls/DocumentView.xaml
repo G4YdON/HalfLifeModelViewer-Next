@@ -44,8 +44,7 @@
                     <TextBlock
                         x:Name="InspectorTitle"
                         FontSize="16"
-                        FontWeight="SemiBold"
-                        Text="Model Data" />
+                        FontWeight="SemiBold" />
                 </Border>
 
                 <ScrollViewer Grid.Row="1" Padding="0">
@@ -100,24 +99,18 @@
                         <ToggleButton
                             x:Name="OrbitSegment"
                             Click="OnViewModeSegmentClick"
-                            Content="Orbit"
                             Style="{StaticResource SegmentToggleStyle}"
-                            Tag="Orbit"
-                            ToolTipService.ToolTip="Orbit camera around the model" />
+                            Tag="Orbit" />
                         <ToggleButton
                             x:Name="FreeSegment"
                             Click="OnViewModeSegmentClick"
-                            Content="Free"
                             Style="{StaticResource SegmentToggleStyle}"
-                            Tag="Free"
-                            ToolTipService.ToolTip="Free fly camera" />
+                            Tag="Free" />
                         <ToggleButton
                             x:Name="FirstPersonSegment"
                             Click="OnViewModeSegmentClick"
-                            Content="First Person"
                             Style="{StaticResource SegmentToggleStyle}"
-                            Tag="FirstPerson"
-                            ToolTipService.ToolTip="Fixed at origin, facing +X (V models)" />
+                            Tag="FirstPerson" />
                     </StackPanel>
                 </Border>
 
@@ -133,14 +126,13 @@
                     Spacing="2">
                     <Button
                         x:Name="PlayButton"
-                        Click="OnPlayPauseClick"
-                        ToolTipService.ToolTip="Play/Pause (Space)">
+                        Click="OnPlayPauseClick">
                         <FontIcon FontSize="14" Glyph="&#xE768;" />
                     </Button>
-                    <Button Click="OnPreviousFrameClick" ToolTipService.ToolTip="Previous Frame">
+                    <Button x:Name="PreviousButton" Click="OnPreviousFrameClick">
                         <FontIcon FontSize="14" Glyph="&#xE892;" />
                     </Button>
-                    <Button Click="OnNextFrameClick" ToolTipService.ToolTip="Next Frame">
+                    <Button x:Name="NextButton" Click="OnNextFrameClick">
                         <FontIcon FontSize="14" Glyph="&#xE893;" />
                     </Button>
                 </StackPanel>
@@ -160,8 +152,7 @@
                     Grid.Column="4"
                     MinWidth="150"
                     VerticalAlignment="Center"
-                    FontSize="12"
-                    Text="Bone Pose" />
+                    FontSize="12" />
             </Grid>
         </Border>
     </Grid>

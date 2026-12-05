@@ -1,6 +1,7 @@
 using System.Numerics;
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Rendering;
+using HalfLifeModelViewer.GUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -19,7 +20,12 @@ internal sealed class TransformationPage : InspectorPageBase
         Move,
     }
 
-    private static readonly string[] ModeNames = { "Rotate", "Scale", "Move" };
+    private static readonly string[] ModeNames =
+    {
+        Strings.Get("Transform_Rotate"),
+        Strings.Get("Transform_Scale"),
+        Strings.Get("Transform_Move"),
+    };
 
     private TransformMode _mode = TransformMode.Rotate;
     private NumberBox[] _rotate = [];
@@ -33,14 +39,14 @@ internal sealed class TransformationPage : InspectorPageBase
 
         if (Tab is null || Scene is null)
         {
-            AddRow("Status", "No model open");
+            AddRow(Strings.Get("Common_Status"), Strings.Get("Common_NoModelOpen"));
             return;
         }
 
         EnterUpdating();
         ModelTransform transform = Tab.Document.Transform;
 
-        AddSection("Mode");
+        AddSection(Strings.Get("Transform_Mode"));
         var selector = new SegmentedControl(ModeNames) { HorizontalAlignment = HorizontalAlignment.Stretch };
         selector.StretchToWidth();
         selector.Select((int)_mode);
@@ -56,7 +62,7 @@ internal sealed class TransformationPage : InspectorPageBase
         };
         Root.Children.Add(selector);
 
-        AddRow("Basis", "Absolute, relative to the model as loaded.");
+        AddRow(Strings.Get("Transform_Basis"), Strings.Get("Transform_BasisHelp"));
 
         switch (_mode)
         {
@@ -73,41 +79,41 @@ internal sealed class TransformationPage : InspectorPageBase
                 break;
         }
 
-        AddButton("Apply", Apply);
-        AddButton("Reset Transform", ResetTransform);
+        AddButton(Strings.Get("Common_Apply"), Apply);
+        AddButton(Strings.Get("Common_ResetTransform"), ResetTransform);
         LeaveUpdating();
     }
 
     private void BuildRotate(ModelTransform transform)
     {
-        AddSection("Rotation");
-        AddRow("Center", "Average of the root bones.");
+        AddSection(Strings.Get("Transform_Rotation"));
+        AddRow(Strings.Get("Transform_Center"), Strings.Get("Transform_CenterHelp"));
         _rotate = AddNumberBoxRow(
             static () => { },
-            ("Rotate X (deg)", -36000, 36000, 15),
-            ("Rotate Y (deg)", -36000, 36000, 15),
-            ("Rotate Z (deg)", -36000, 36000, 15));
+            (Strings.Get("Transform_RotateX"), -36000, 36000, 15),
+            (Strings.Get("Transform_RotateY"), -36000, 36000, 15),
+            (Strings.Get("Transform_RotateZ"), -36000, 36000, 15));
         SetBoxes(_rotate, transform.RotationDegrees);
     }
 
     private void BuildScale(ModelTransform transform)
     {
-        AddSection("Scale");
+        AddSection(Strings.Get("Transform_Scale"));
         _scale = AddNumberBoxRow(
             static () => { },
-            ("Scale", 0.001, 1000, 0.1))[0];
+            (Strings.Get("Transform_Scale"), 0.001, 1000, 0.1))[0];
         _scale.Value = transform.Scale;
 
-        AddSection("Scale Parts");
+        AddSection(Strings.Get("Transform_ScaleParts"));
         TransformScaleFlags flags = Tab?.TransformScaleFlags ?? TransformScaleFlags.All;
         _scaleFlags = new[]
         {
-            CreateCheck("Meshes", flags.HasFlag(TransformScaleFlags.Meshes), static _ => { }),
-            CreateCheck("Hitboxes", flags.HasFlag(TransformScaleFlags.Hitboxes), static _ => { }),
-            CreateCheck("Sequence BBoxes", flags.HasFlag(TransformScaleFlags.SequenceBounds), static _ => { }),
-            CreateCheck("Bones", flags.HasFlag(TransformScaleFlags.Bones), static _ => { }),
-            CreateCheck("Eye Position", flags.HasFlag(TransformScaleFlags.EyePosition), static _ => { }),
-            CreateCheck("Attachments", flags.HasFlag(TransformScaleFlags.Attachments), static _ => { }),
+            CreateCheck(Strings.Get("Transform_Meshes"), flags.HasFlag(TransformScaleFlags.Meshes), static _ => { }),
+            CreateCheck(Strings.Get("Transform_Hitboxes"), flags.HasFlag(TransformScaleFlags.Hitboxes), static _ => { }),
+            CreateCheck(Strings.Get("Transform_SequenceBBoxes"), flags.HasFlag(TransformScaleFlags.SequenceBounds), static _ => { }),
+            CreateCheck(Strings.Get("Transform_Bones"), flags.HasFlag(TransformScaleFlags.Bones), static _ => { }),
+            CreateCheck(Strings.Get("Transform_EyePosition"), flags.HasFlag(TransformScaleFlags.EyePosition), static _ => { }),
+            CreateCheck(Strings.Get("Transform_Attachments"), flags.HasFlag(TransformScaleFlags.Attachments), static _ => { }),
         };
 
         foreach (CheckBox box in _scaleFlags)
@@ -118,13 +124,13 @@ internal sealed class TransformationPage : InspectorPageBase
 
     private void BuildMove(ModelTransform transform)
     {
-        AddSection("Move");
-        AddRow("Applies to", "Root bones and everything attached to them.");
+        AddSection(Strings.Get("Transform_MoveSection"));
+        AddRow(Strings.Get("Transform_AppliesTo"), Strings.Get("Transform_AppliesToHelp"));
         _move = AddNumberBoxRow(
             static () => { },
-            ("Move X", -20000, 20000, 1),
-            ("Move Y", -20000, 20000, 1),
-            ("Move Z", -20000, 20000, 1));
+            (Strings.Get("Transform_MoveX"), -20000, 20000, 1),
+            (Strings.Get("Transform_MoveY"), -20000, 20000, 1),
+            (Strings.Get("Transform_MoveZ"), -20000, 20000, 1));
         SetBoxes(_move, transform.Offset);
     }
 

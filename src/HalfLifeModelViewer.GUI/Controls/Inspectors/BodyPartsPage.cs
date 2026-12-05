@@ -1,3 +1,4 @@
+using HalfLifeModelViewer.GUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -21,19 +22,19 @@ internal sealed class BodyPartsPage : InspectorPageBase
         _partsHost = _subModelsHost = _skinsHost = null;
         if (Tab is null || Scene is null)
         {
-            AddRow("Status", "No model open");
+            AddRow(Strings.Get("Common_Status"), Strings.Get("Common_NoModelOpen"));
             return;
         }
 
         var parts = Tab.Document.BodyParts;
         if (parts.Count == 0)
         {
-            AddRow("Status", "Model has no body parts");
+            AddRow(Strings.Get("Common_Status"), Strings.Get("BodyPart_NoParts"));
             return;
         }
 
         // Part
-        AddSection("Part");
+        AddSection(Strings.Get("BodyPart_Part"));
         _parts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = BodyFontSize };
         for (int i = 0; i < parts.Count; i++)
         {
@@ -46,7 +47,7 @@ internal sealed class BodyPartsPage : InspectorPageBase
         Root.Children.Add(_partsHost);
 
         // Submodel
-        AddSection("Submodel");
+        AddSection(Strings.Get("BodyPart_Submodel"));
         _subParts = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = BodyFontSize };
         foreach (var part in parts)
         {
@@ -69,18 +70,18 @@ internal sealed class BodyPartsPage : InspectorPageBase
         Root.Children.Add(_subModelsHost);
 
         // Skin
-        AddSection("Skin");
+        AddSection(Strings.Get("BodyPart_Skin"));
         var families = Tab.Document.SkinFamilies;
         if (families.Count == 0)
         {
-            Root.Children.Add(new TextBlock { Text = "Model has no skin families", FontSize = BodyFontSize, Opacity = 0.65 });
+            Root.Children.Add(new TextBlock { Text = Strings.Get("BodyPart_NoSkins"), FontSize = BodyFontSize, Opacity = 0.65 });
         }
         else
         {
             _skins = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, FontSize = BodyFontSize };
             for (int i = 0; i < families.Count; i++)
             {
-                _skins.Items.Add($"Skin #{i}");
+                _skins.Items.Add(Strings.Format("BodyPart_SkinFamily", i));
             }
             _skins.SelectedIndex = 0;
             _skins.SelectionChanged += (_, _) =>
@@ -111,12 +112,12 @@ internal sealed class BodyPartsPage : InspectorPageBase
 
         _partsHost.Children.Clear();
         var part = Tab.Document.BodyParts[_parts.SelectedIndex];
-        AddRowTo(_partsHost, "Name", part.Name);
-        AddRowTo(_partsHost, "Starting Submodel", part.Base.ToString());
-        AddRowTo(_partsHost, "Submodel Count", part.SubModels.Count.ToString());
-        AddRowTo(_partsHost, "Mesh Count", part.SubModels.Sum(s => s.Meshes.Count).ToString());
-        AddRowTo(_partsHost, "Vertex Count", part.SubModels.Sum(s => s.Vertices.Count).ToString());
-        AddRowTo(_partsHost, "Normal Count", part.SubModels.Sum(s => s.Normals.Count).ToString());
+        AddRowTo(_partsHost, Strings.Get("Common_Name"), part.Name);
+        AddRowTo(_partsHost, Strings.Get("BodyPart_StartingSubmodel"), part.Base.ToString());
+        AddRowTo(_partsHost, Strings.Get("BodyPart_SubmodelCount"), part.SubModels.Count.ToString());
+        AddRowTo(_partsHost, Strings.Get("BodyPart_MeshCount"), part.SubModels.Sum(s => s.Meshes.Count).ToString());
+        AddRowTo(_partsHost, Strings.Get("BodyPart_VertexCount"), part.SubModels.Sum(s => s.Vertices.Count).ToString());
+        AddRowTo(_partsHost, Strings.Get("BodyPart_NormalCount"), part.SubModels.Sum(s => s.Normals.Count).ToString());
     }
 
     private void FillSubModelCombo()
@@ -146,16 +147,16 @@ internal sealed class BodyPartsPage : InspectorPageBase
 
         _subModelsHost.Children.Clear();
         var sub = Tab.Document.BodyParts[_subParts.SelectedIndex].SubModels[_subModels.SelectedIndex];
-        AddRowTo(_subModelsHost, "Name", sub.Name);
-        AddRowTo(_subModelsHost, "Type", sub.Type.ToString());
-        AddRowTo(_subModelsHost, "Bounding Radius", sub.BoundingRadius.ToString("0.##"));
-        AddRowTo(_subModelsHost, "Mesh Count", sub.Meshes.Count.ToString());
-        AddRowTo(_subModelsHost, "Vertex Count", sub.Vertices.Count.ToString());
-        AddRowTo(_subModelsHost, "Normal Count", sub.Normals.Count.ToString());
+        AddRowTo(_subModelsHost, Strings.Get("Common_Name"), sub.Name);
+        AddRowTo(_subModelsHost, Strings.Get("Common_Type"), sub.Type.ToString());
+        AddRowTo(_subModelsHost, Strings.Get("BodyPart_BoundingRadius"), sub.BoundingRadius.ToString("0.##"));
+        AddRowTo(_subModelsHost, Strings.Get("BodyPart_MeshCount"), sub.Meshes.Count.ToString());
+        AddRowTo(_subModelsHost, Strings.Get("BodyPart_VertexCount"), sub.Vertices.Count.ToString());
+        AddRowTo(_subModelsHost, Strings.Get("BodyPart_NormalCount"), sub.Normals.Count.ToString());
         foreach (var mesh in sub.Meshes)
         {
-            AddRowTo(_subModelsHost, $"Mesh #{mesh.Index}",
-                $"Triangles {mesh.TriangleCount} · Normals {mesh.NormalCount} · Skin {mesh.SkinRef}");
+            AddRowTo(_subModelsHost, Strings.Format("BodyPart_MeshItem", mesh.Index),
+                Strings.Format("BodyPart_MeshSummary", mesh.TriangleCount, mesh.NormalCount, mesh.SkinRef));
         }
     }
 
@@ -173,12 +174,12 @@ internal sealed class BodyPartsPage : InspectorPageBase
         }
 
         var family = Tab.Document.SkinFamilies[_skins.SelectedIndex];
-        AddRowTo(_skinsHost, "Texture Count", family.TextureIndices.Count.ToString());
+        AddRowTo(_skinsHost, Strings.Get("BodyPart_TextureCount"), family.TextureIndices.Count.ToString());
         for (int i = 0; i < family.TextureIndices.Count && i < 12; i++)
         {
             int index = family.TextureIndices[i];
-            string name = Tab.Document.Textures.ElementAtOrDefault(index)?.Name ?? "Unknown";
-            AddRowTo(_skinsHost, $"Slot #{i}", $"{index}: {name}");
+            string name = Tab.Document.Textures.ElementAtOrDefault(index)?.Name ?? Strings.Get("Common_Unknown");
+            AddRowTo(_skinsHost, Strings.Format("BodyPart_Slot", i), $"{index}: {name}");
         }
     }
 }

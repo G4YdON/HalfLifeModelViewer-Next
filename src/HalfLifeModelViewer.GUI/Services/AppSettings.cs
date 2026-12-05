@@ -15,6 +15,9 @@ public sealed record AppSettings
     /// <summary>界面主题："System"（跟随系统）、"Light" 或 "Dark"。</summary>
     public string Theme { get; init; } = AppTheme.System;
 
+    /// <summary>界面语言："System"（跟随系统）、"zh-CN" 或 "en-US"。</summary>
+    public string Language { get; init; } = AppLanguage.System;
+
     /// <summary>
     /// 从资源管理器打开模型时是否另开一个实例。默认 false：转给已运行的实例，
     /// 在它的新标签页里打开（见 <see cref="SingleInstance"/>）。
@@ -30,5 +33,6 @@ public sealed record AppSettings
         FrameRateLimit = FrameRateLimit <= 0 ? 0 : Math.Clamp(FrameRateLimit, 10, 1000),
         BackgroundColor = SceneColor.Normalize(BackgroundColor),
         Theme = AppTheme.ToSetting(AppTheme.Parse(Theme)),
+        Language = AppLanguage.Normalize(Language),
     };
 }

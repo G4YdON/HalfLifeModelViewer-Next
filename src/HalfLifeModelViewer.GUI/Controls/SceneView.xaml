@@ -28,9 +28,9 @@
             IsHitTestVisible="False">
             <TextBlock
                 x:Name="StatsText"
+                x:Uid="Scene_Preparing"
                 FontSize="12"
-                Foreground="White"
-                Text="Preparing" />
+                Foreground="White" />
         </Border>
     </Grid>
 </UserControl>

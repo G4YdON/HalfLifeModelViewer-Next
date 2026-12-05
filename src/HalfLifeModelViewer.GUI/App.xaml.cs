@@ -51,7 +51,7 @@ namespace HalfLifeModelViewer.GUI
 
             if (_window is MainWindow window)
             {
-                window.ReportError($"Error: {e.Message}");
+                window.ReportError(Strings.Format("Status_Error", e.Message));
             }
         }
 

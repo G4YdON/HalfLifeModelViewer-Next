@@ -1,3 +1,5 @@
+using HalfLifeModelViewer.GUI.Services;
+
 namespace HalfLifeModelViewer.GUI.Controls;
 
 /// <summary>侧边信息面板的页，对应参考项目的 13 个标签。</summary>
@@ -23,19 +25,19 @@ public static class InspectorPageInfo
 {
     public static string GetTitle(InspectorPage page) => page switch
     {
-        InspectorPage.Cameras => "Cameras",
-        InspectorPage.Scene => "Scene",
-        InspectorPage.ModelDisplay => "Model Display",
-        InspectorPage.Lighting => "Lighting",
-        InspectorPage.Sequences => "Sequences",
-        InspectorPage.BodyParts => "Body Parts",
-        InspectorPage.Textures => "Textures",
-        InspectorPage.ModelData => "Model Data",
-        InspectorPage.Bones => "Bones",
-        InspectorPage.BoneControllers => "Bone Controllers",
-        InspectorPage.Attachments => "Attachments",
-        InspectorPage.Hitboxes => "Hitboxes",
-        InspectorPage.Transformation => "Transformation",
+        InspectorPage.Cameras => Strings.Get("Page_Cameras"),
+        InspectorPage.Scene => Strings.Get("Page_Scene"),
+        InspectorPage.ModelDisplay => Strings.Get("Page_ModelDisplay"),
+        InspectorPage.Lighting => Strings.Get("Page_Lighting"),
+        InspectorPage.Sequences => Strings.Get("Page_Sequences"),
+        InspectorPage.BodyParts => Strings.Get("Page_BodyParts"),
+        InspectorPage.Textures => Strings.Get("Page_Textures"),
+        InspectorPage.ModelData => Strings.Get("Page_ModelData"),
+        InspectorPage.Bones => Strings.Get("Page_Bones"),
+        InspectorPage.BoneControllers => Strings.Get("Page_BoneControllers"),
+        InspectorPage.Attachments => Strings.Get("Page_Attachments"),
+        InspectorPage.Hitboxes => Strings.Get("Page_Hitboxes"),
+        InspectorPage.Transformation => Strings.Get("Page_Transformation"),
         _ => string.Empty,
     };
 

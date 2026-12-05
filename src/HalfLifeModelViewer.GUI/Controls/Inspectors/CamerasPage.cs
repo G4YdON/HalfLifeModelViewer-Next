@@ -1,3 +1,4 @@
+using HalfLifeModelViewer.GUI.Services;
 using System.Globalization;
 using HalfLifeModelViewer.Rendering;
 using Microsoft.UI.Xaml;
@@ -15,61 +16,61 @@ internal sealed class CamerasPage : InspectorPageBase
         ClearContent();
         if (Scene is null)
         {
-            AddRow("Status", "No model open");
+            AddRow(Strings.Get("Common_Status"), Strings.Get("Common_NoModelOpen"));
             return;
         }
 
         EnterUpdating();
         var camera = Scene.Camera;
 
-        AddSection("Camera");
+        AddSection(Strings.Get("Camera_Section"));
         AddTypeSelector(camera);
 
         // 轨道相机由中心与距离定位，自由/第一人称相机直接用位置；后者的“视点”就是位置。
         bool orbit = camera.Kind == CameraKind.Orbit;
-        AddRow(orbit ? "Center" : "Position", InspectorFormat.Vector(
+        AddRow(orbit ? Strings.Get("Camera_Center") : Strings.Get("Camera_Position"), InspectorFormat.Vector(
             orbit ? camera.OrbitCenter : camera.GetEyePosition()));
         if (orbit)
         {
-            AddRow("Distance", camera.Distance.ToString("0.##", CultureInfo.InvariantCulture));
+            AddRow(Strings.Get("Camera_Distance"), camera.Distance.ToString("0.##", CultureInfo.InvariantCulture));
         }
 
-        AddRow("Yaw", Degrees(camera.Yaw), DegreesValue(camera.Yaw));
-        AddRow("Pitch", Degrees(camera.Pitch), DegreesValue(camera.Pitch));
+        AddRow(Strings.Get("Camera_Yaw"), Degrees(camera.Yaw), DegreesValue(camera.Yaw));
+        AddRow(Strings.Get("Camera_Pitch"), Degrees(camera.Pitch), DegreesValue(camera.Pitch));
         if (orbit)
         {
-            AddRow("Eye Position", InspectorFormat.Vector(camera.GetEyePosition()));
+            AddRow(Strings.Get("Camera_EyePosition"), InspectorFormat.Vector(camera.GetEyePosition()));
         }
 
-        AddSection("Projection");
+        AddSection(Strings.Get("Camera_Projection"));
         AddProjectionSelector(camera);
         AddSliderInRange(
-            "Field Of View",
+            Strings.Get("Camera_FieldOfView"),
             CameraState.MinimumFieldOfViewDegrees,
             CameraState.MaximumFieldOfViewDegrees,
             camera.FieldOfView * CameraState.RadiansToDegrees,
             value => Scene!.SetFieldOfViewDegrees(value));
 
-        AddSection("Navigation");
+        AddSection(Strings.Get("Camera_Navigation"));
         if (camera.Kind == CameraKind.FirstPerson)
         {
             // 第一人称与参考项目一致：固定在世界原点、面朝 +X，鼠标与滚轮都不移动相机。
-            AddRow("View", "Fixed at origin, facing +X");
+            AddRow(Strings.Get("Camera_View"), Strings.Get("Camera_FixedAtOrigin"));
         }
         else
         {
-            AddRow("Drag", "Left: look · Right: pan");
-            AddRow("Wheel", camera.Kind == CameraKind.Orbit
-                ? "Zoom"
-                : "Move forward / back");
+            AddRow(Strings.Get("Camera_Drag"), Strings.Get("Camera_DragHelp"));
+            AddRow(Strings.Get("Camera_Wheel"), camera.Kind == CameraKind.Orbit
+                ? Strings.Get("Camera_Zoom")
+                : Strings.Get("Camera_MoveForwardBack"));
         }
 
-        AddButton("Use Eye Position", () =>
+        AddButton(Strings.Get("Camera_UseEyePosition"), () =>
         {
             Scene!.SetCameraToEyePosition();
             Refresh();
         });
-        AddButton("Reset Camera", () =>
+        AddButton(Strings.Get("Camera_Reset"), () =>
         {
             Scene!.ResetCamera();
             Refresh();
@@ -81,7 +82,7 @@ internal sealed class CamerasPage : InspectorPageBase
     /// <summary>摄像机类型：与 Textures 页显示模式同为分段控件，整行等分、与信息栏同宽。</summary>
     private void AddTypeSelector(CameraState camera)
     {
-        var selector = AddSegmentedSelector("Orbit", "Free", "First Person");
+        var selector = AddSegmentedSelector(Strings.Get("Camera_Orbit"), Strings.Get("Camera_Free"), Strings.Get("Camera_FirstPerson"));
         selector.Select((int)camera.Kind);
         selector.SelectionChanged += (_, _) =>
         {
@@ -100,7 +101,7 @@ internal sealed class CamerasPage : InspectorPageBase
     /// <summary>投影方式：透视 / 正交。切换不影响可见行，不需要重建页面。</summary>
     private void AddProjectionSelector(CameraState camera)
     {
-        var selector = AddSegmentedSelector("Perspective", "Orthographic");
+        var selector = AddSegmentedSelector(Strings.Get("Camera_Perspective"), Strings.Get("Camera_Orthographic"));
         selector.Select((int)camera.Projection);
         selector.SelectionChanged += (_, _) =>
         {

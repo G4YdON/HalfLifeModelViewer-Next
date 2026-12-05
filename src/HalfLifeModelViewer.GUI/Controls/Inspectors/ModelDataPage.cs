@@ -1,3 +1,4 @@
+using HalfLifeModelViewer.GUI.Services;
 using System.Globalization;
 using System.Numerics;
 using HalfLifeModelViewer.Core.Editing;
@@ -17,17 +18,17 @@ internal sealed class ModelDataPage : InspectorPageBase
 {
     private static readonly (StudioModelFlags Flag, string Label)[] FlagOptions =
     [
-        (StudioModelFlags.Rocket, "Rocket Trail"),
-        (StudioModelFlags.Grenade, "Grenade Smoke"),
-        (StudioModelFlags.Gib, "Gib Blood"),
-        (StudioModelFlags.Rotate, "Model Rotate"),
-        (StudioModelFlags.Tracer, "Green Trail"),
-        (StudioModelFlags.ZombieGib, "Zombie Blood"),
-        (StudioModelFlags.Tracer2, "Orange Trail"),
-        (StudioModelFlags.Tracer3, "Purple Trail"),
-        (StudioModelFlags.NoShadeLight, "No Shade Light"),
-        (StudioModelFlags.HitboxCollisions, "Hitbox Collision"),
-        (StudioModelFlags.ForceSkyLight, "Force Skylight"),
+        (StudioModelFlags.Rocket, Strings.Get("Flag_Rocket")),
+        (StudioModelFlags.Grenade, Strings.Get("Flag_Grenade")),
+        (StudioModelFlags.Gib, Strings.Get("Flag_Gib")),
+        (StudioModelFlags.Rotate, Strings.Get("Flag_Rotate")),
+        (StudioModelFlags.Tracer, Strings.Get("Flag_Tracer")),
+        (StudioModelFlags.ZombieGib, Strings.Get("Flag_ZombieGib")),
+        (StudioModelFlags.Tracer2, Strings.Get("Flag_Tracer2")),
+        (StudioModelFlags.Tracer3, Strings.Get("Flag_Tracer3")),
+        (StudioModelFlags.NoShadeLight, Strings.Get("Flag_NoShadeLight")),
+        (StudioModelFlags.HitboxCollisions, Strings.Get("Flag_HitboxCollisions")),
+        (StudioModelFlags.ForceSkyLight, Strings.Get("Flag_ForceSkylight")),
     ];
 
     private readonly Dictionary<StudioModelFlags, CheckBox> _flagChecks = [];
@@ -44,7 +45,7 @@ internal sealed class ModelDataPage : InspectorPageBase
     {
         if (Tab is null)
         {
-            ShowStatus("No model open");
+            ShowStatus(Strings.Get("Common_NoModelOpen"));
             return;
         }
 
@@ -66,7 +67,7 @@ internal sealed class ModelDataPage : InspectorPageBase
         _clipMin = [];
         _clipMax = [];
         _flagChecks.Clear();
-        AddRow("Status", message);
+        AddRow(Strings.Get("Common_Status"), message);
     }
 
     private void Build(DocumentTab tab)
@@ -83,50 +84,57 @@ internal sealed class ModelDataPage : InspectorPageBase
         var document = tab.Document;
         var header = document.Header;
 
-        AddSection("File");
-        AddRow("Name", tab.Title);
-        AddRow("Path", tab.SourcePath);
-        AddRow("Size", InspectorFormat.FileSize(tab.SourcePath), FileSizeBytes(tab.SourcePath));
+        AddSection(Strings.Get("ModelData_File"));
+        AddRow(Strings.Get("Common_Name"), tab.Title);
+        AddRow(Strings.Get("ModelData_Path"), tab.SourcePath);
+        AddRow(Strings.Get("ModelData_Size"), InspectorFormat.FileSize(tab.SourcePath), FileSizeBytes(tab.SourcePath));
 
-        AddSection("Model Header");
-        AddRow("Internal Name", header.Name);
-        AddRow("ID / Version", $"{header.Id} / {header.Version}");
-        AddRow("Declared Length", header.Length.ToString(CultureInfo.InvariantCulture));
+        AddSection(Strings.Get("ModelData_ModelHeader"));
+        AddRow(Strings.Get("ModelData_InternalName"), header.Name);
+        AddRow(Strings.Get("ModelData_IdVersion"), $"{header.Id} / {header.Version}");
+        AddRow(Strings.Get("ModelData_DeclaredLength"), header.Length.ToString(CultureInfo.InvariantCulture));
 
-        AddSection("Structure Counts");
-        AddRow("Bones", document.Bones.Count.ToString(CultureInfo.InvariantCulture));
-        AddRow("Bone Controllers", document.BoneControllers.Count.ToString(CultureInfo.InvariantCulture));
-        AddRow("Hitboxes", document.Hitboxes.Count.ToString(CultureInfo.InvariantCulture));
-        AddRow("Sequences", document.Sequences.Count.ToString(CultureInfo.InvariantCulture));
-        AddRow("Sequence Groups", document.SequenceGroups.Count.ToString(CultureInfo.InvariantCulture));
-        AddRow("Textures", document.Textures.Count.ToString(CultureInfo.InvariantCulture));
-        AddRow("Skin Families", document.SkinFamilies.Count.ToString(CultureInfo.InvariantCulture));
-        AddRow("Body Parts", document.BodyParts.Count.ToString(CultureInfo.InvariantCulture));
-        AddRow("Attachments", document.Attachments.Count.ToString(CultureInfo.InvariantCulture));
-        AddRow("Transitions", document.Transitions.Count.ToString(CultureInfo.InvariantCulture));
+        AddSection(Strings.Get("ModelData_StructureCounts"));
+        AddRow(Strings.Get("ModelData_Bones"), document.Bones.Count.ToString(CultureInfo.InvariantCulture));
+        AddRow(Strings.Get("ModelData_BoneControllers"), document.BoneControllers.Count.ToString(CultureInfo.InvariantCulture));
+        AddRow(Strings.Get("ModelData_Hitboxes"), document.Hitboxes.Count.ToString(CultureInfo.InvariantCulture));
+        AddRow(Strings.Get("ModelData_Sequences"), document.Sequences.Count.ToString(CultureInfo.InvariantCulture));
+        AddRow(Strings.Get("ModelData_SequenceGroups"), document.SequenceGroups.Count.ToString(CultureInfo.InvariantCulture));
+        AddRow(Strings.Get("ModelData_Textures"), document.Textures.Count.ToString(CultureInfo.InvariantCulture));
+        AddRow(Strings.Get("ModelData_SkinFamilies"), document.SkinFamilies.Count.ToString(CultureInfo.InvariantCulture));
+        AddRow(Strings.Get("ModelData_BodyParts"), document.BodyParts.Count.ToString(CultureInfo.InvariantCulture));
+        AddRow(Strings.Get("ModelData_Attachments"), document.Attachments.Count.ToString(CultureInfo.InvariantCulture));
+        AddRow(Strings.Get("ModelData_Transitions"), document.Transitions.Count.ToString(CultureInfo.InvariantCulture));
 
-        AddSection("Diagnostics");
+        AddSection(Strings.Get("ModelData_Diagnostics"));
         if (tab.Diagnostics.Count == 0)
         {
-            AddRow("Status", "None");
+            AddRow(Strings.Get("Common_Status"), Strings.Get("Common_None"));
         }
         else
         {
             foreach (var diagnostic in tab.Diagnostics)
             {
-                AddRow(diagnostic.Severity.ToString(), diagnostic.Message);
+                AddRow(
+                    Strings.Get(diagnostic.Severity switch
+                    {
+                        DiagnosticSeverity.Info => "Diagnostic_Info",
+                        DiagnosticSeverity.Warning => "Diagnostic_Warning",
+                        _ => "Diagnostic_Error",
+                    }),
+                    diagnostic.Message);
             }
         }
 
         // 只读的文本信息统一排在前面，可编辑的边界与 flags 留在最后。
-        AddSection("Bounds");
-        _eye = AddVectorEditor("Eye Position", header.EyePosition);
-        _boundingMin = AddVectorEditor("Bounding Box Min", header.Min);
-        _boundingMax = AddVectorEditor("Bounding Box Max", header.Max);
-        _clipMin = AddVectorEditor("Clipping Box Min", header.ClipMin);
-        _clipMax = AddVectorEditor("Clipping Box Max", header.ClipMax);
+        AddSection(Strings.Get("ModelData_Bounds"));
+        _eye = AddVectorEditor(Strings.Get("ModelData_EyePosition"), header.EyePosition);
+        _boundingMin = AddVectorEditor(Strings.Get("ModelData_BoundingBoxMin"), header.Min);
+        _boundingMax = AddVectorEditor(Strings.Get("ModelData_BoundingBoxMax"), header.Max);
+        _clipMin = AddVectorEditor(Strings.Get("ModelData_ClippingBoxMin"), header.ClipMin);
+        _clipMax = AddVectorEditor(Strings.Get("ModelData_ClippingBoxMax"), header.ClipMax);
 
-        AddSection("Flags");
+        AddSection(Strings.Get("ModelData_Flags"));
         AddFlagChecks(header.Flags);
     }
 
@@ -143,9 +151,9 @@ internal sealed class ModelDataPage : InspectorPageBase
 
         NumberBox[] boxes = AddNumberBoxRow(
             Commit,
-            ("X", -float.MaxValue, float.MaxValue, 1),
-            ("Y", -float.MaxValue, float.MaxValue, 1),
-            ("Z", -float.MaxValue, float.MaxValue, 1));
+            (Strings.Get("Common_X"), -float.MaxValue, float.MaxValue, 1),
+            (Strings.Get("Common_Y"), -float.MaxValue, float.MaxValue, 1),
+            (Strings.Get("Common_Z"), -float.MaxValue, float.MaxValue, 1));
 
         // 构建期间其它向量数组可能还没赋值，先挡住提交。
         _syncing = true;

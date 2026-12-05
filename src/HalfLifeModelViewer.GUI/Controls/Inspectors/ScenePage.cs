@@ -14,26 +14,26 @@ internal sealed class ScenePage : InspectorPageBase
         ClearContent();
         if (Scene is null)
         {
-            AddRow("Status", "No model open");
+            AddRow(Strings.Get("Common_Status"), Strings.Get("Common_NoModelOpen"));
             return;
         }
 
         EnterUpdating();
         var settings = Scene.Settings;
 
-        AddSection("Background");
+        AddSection(Strings.Get("Scene_Background"));
         AddBackgroundPicker(settings.Background);
 
-        AddSection("Ground");
-        AddCheck("Show Ground", settings.ShowGround, v => Write(s => s with { ShowGround = v }));
-        AddSlider("Tiling", 20, settings.GroundTiling, v => Write(s => s with { GroundTiling = (float)v }), 0.5);
+        AddSection(Strings.Get("Scene_Ground"));
+        AddCheck(Strings.Get("Scene_ShowGround"), settings.ShowGround, v => Write(s => s with { ShowGround = v }));
+        AddSlider(Strings.Get("Scene_Tiling"), 20, settings.GroundTiling, v => Write(s => s with { GroundTiling = (float)v }), 0.5);
 
-        AddSection("Reference Overlay");
-        AddCheck("Axes", settings.ShowAxes, v => Write(s => s with { ShowAxes = v }));
-        AddCheck("Crosshair", settings.ShowCrosshair, v => Write(s => s with { ShowCrosshair = v }));
-        AddCheck("Guidelines", settings.ShowReferenceLines, v => Write(s => s with { ShowReferenceLines = v }));
-        AddCheck("Out of Bounds Area", settings.ShowOutOfBounds, v => Write(s => s with { ShowOutOfBounds = v }));
-        AddSlider("Reference Aspect Ratio", 4, settings.ReferenceAspectRatio, v => Write(s => s with { ReferenceAspectRatio = (float)v }), 0.05);
+        AddSection(Strings.Get("Scene_ReferenceOverlay"));
+        AddCheck(Strings.Get("Scene_Axes"), settings.ShowAxes, v => Write(s => s with { ShowAxes = v }));
+        AddCheck(Strings.Get("Scene_Crosshair"), settings.ShowCrosshair, v => Write(s => s with { ShowCrosshair = v }));
+        AddCheck(Strings.Get("Scene_Guidelines"), settings.ShowReferenceLines, v => Write(s => s with { ShowReferenceLines = v }));
+        AddCheck(Strings.Get("Scene_OutOfBounds"), settings.ShowOutOfBounds, v => Write(s => s with { ShowOutOfBounds = v }));
+        AddSlider(Strings.Get("Scene_ReferenceAspectRatio"), 4, settings.ReferenceAspectRatio, v => Write(s => s with { ReferenceAspectRatio = (float)v }), 0.05);
 
         LeaveUpdating();
     }
@@ -43,7 +43,7 @@ internal sealed class ScenePage : InspectorPageBase
     {
         Root.Children.Add(new TextBlock
         {
-            Text = "Background Color",
+            Text = Strings.Get("Scene_BackgroundColor"),
             FontSize = BodyFontSize,
             Opacity = 0.65,
             Margin = new Thickness(0, 6, 0, 2),

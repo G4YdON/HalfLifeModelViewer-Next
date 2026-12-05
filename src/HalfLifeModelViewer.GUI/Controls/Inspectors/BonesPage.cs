@@ -3,6 +3,7 @@ using System.Numerics;
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer.Rendering;
+using HalfLifeModelViewer.GUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.System;
@@ -38,14 +39,14 @@ internal sealed class BonesPage : InspectorPageBase
     {
         if (Tab is null)
         {
-            ShowStatus("No model open");
+            ShowStatus(Strings.Get("Common_NoModelOpen"));
             return;
         }
 
         var bones = Tab.Document.Bones;
         if (bones.Count == 0)
         {
-            ShowStatus("Model has no bones");
+            ShowStatus(Strings.Get("Bones_NoBones"));
             return;
         }
 
@@ -74,7 +75,7 @@ internal sealed class BonesPage : InspectorPageBase
         _positionScale = [];
         _rotation = [];
         _rotationScale = [];
-        AddRow("Status", message);
+        AddRow(Strings.Get("Common_Status"), message);
     }
 
     private void Build(RenderSettings settings)
@@ -82,8 +83,8 @@ internal sealed class BonesPage : InspectorPageBase
         ClearContent();
         _builtBoneCount = Tab?.Document.Bones.Count ?? 0;
 
-        _showAll = AddCheck("Show All", settings.ShowBones, v => Write(s => s with { ShowBones = v }));
-        _selectable = AddCheck("Selectable", Scene?.CanPickBones == true, v =>
+        _showAll = AddCheck(Strings.Get("Common_ShowAll"), settings.ShowBones, v => Write(s => s with { ShowBones = v }));
+        _selectable = AddCheck(Strings.Get("Common_Selectable"), Scene?.CanPickBones == true, v =>
         {
             if (Scene is not null)
             {
@@ -98,42 +99,42 @@ internal sealed class BonesPage : InspectorPageBase
             names[i] = $"#{i}: {bones[i].Name}";
         }
 
-        _boneCombo = AddEntrySelector("Bone", names, settings.SelectedBone, index =>
+        _boneCombo = AddEntrySelector(Strings.Get("Bones_Selector"), names, settings.SelectedBone, index =>
         {
             Write(s => s with { SelectedBone = index });
             SyncDetails(index);
         });
 
         // 详情区固定构建一次：没有选中条目时显示空白并禁用，而不是换成一行提示。
-        AddSection("Properties");
+        AddSection(Strings.Get("Common_Properties"));
         _nameBox = AddNameEditor();
-        _parentNameText = AddRow("Parent Bone", string.Empty);
-        _parentIndexText = AddRow("Parent Index", string.Empty);
-        _flagsText = AddRow("Flags", string.Empty);
+        _parentNameText = AddRow(Strings.Get("Bones_ParentBone"), string.Empty);
+        _parentIndexText = AddRow(Strings.Get("Bones_ParentIndex"), string.Empty);
+        _flagsText = AddRow(Strings.Get("Common_Flags"), string.Empty);
 
-        AddSection("Transform");
+        AddSection(Strings.Get("Bones_Transform"));
         _position = AddNumberBoxRow(
             Commit,
-            ("Pos X", -float.MaxValue, float.MaxValue, 1),
-            ("Pos Y", -float.MaxValue, float.MaxValue, 1),
-            ("Pos Z", -float.MaxValue, float.MaxValue, 1));
+            (Strings.Get("Bones_PosX"), -float.MaxValue, float.MaxValue, 1),
+            (Strings.Get("Bones_PosY"), -float.MaxValue, float.MaxValue, 1),
+            (Strings.Get("Bones_PosZ"), -float.MaxValue, float.MaxValue, 1));
         _positionScale = AddNumberBoxRow(
             Commit,
-            ("Pos Scale X", -float.MaxValue, float.MaxValue, 0.1),
-            ("Pos Scale Y", -float.MaxValue, float.MaxValue, 0.1),
-            ("Pos Scale Z", -float.MaxValue, float.MaxValue, 0.1));
+            (Strings.Get("Bones_PosScaleX"), -float.MaxValue, float.MaxValue, 0.1),
+            (Strings.Get("Bones_PosScaleY"), -float.MaxValue, float.MaxValue, 0.1),
+            (Strings.Get("Bones_PosScaleZ"), -float.MaxValue, float.MaxValue, 0.1));
         _rotation = AddNumberBoxRow(
             Commit,
-            ("Rot X", -float.MaxValue, float.MaxValue, 1),
-            ("Rot Y", -float.MaxValue, float.MaxValue, 1),
-            ("Rot Z", -float.MaxValue, float.MaxValue, 1));
+            (Strings.Get("Bones_RotX"), -float.MaxValue, float.MaxValue, 1),
+            (Strings.Get("Bones_RotY"), -float.MaxValue, float.MaxValue, 1),
+            (Strings.Get("Bones_RotZ"), -float.MaxValue, float.MaxValue, 1));
         _rotationScale = AddNumberBoxRow(
             Commit,
-            ("Rot Scale X", -float.MaxValue, float.MaxValue, 0.1),
-            ("Rot Scale Y", -float.MaxValue, float.MaxValue, 0.1),
-            ("Rot Scale Z", -float.MaxValue, float.MaxValue, 0.1));
+            (Strings.Get("Bones_RotScaleX"), -float.MaxValue, float.MaxValue, 0.1),
+            (Strings.Get("Bones_RotScaleY"), -float.MaxValue, float.MaxValue, 0.1),
+            (Strings.Get("Bones_RotScaleZ"), -float.MaxValue, float.MaxValue, 0.1));
 
-        AddSection("Controllers");
+        AddSection(Strings.Get("Bones_Controllers"));
         for (int i = 0; i < StudioBone.AxisCount; i++)
         {
             _controllerTexts[i] = AddRow(Axes[i], string.Empty);
@@ -191,7 +192,7 @@ internal sealed class BonesPage : InspectorPageBase
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.Children.Add(new TextBlock
         {
-            Text = "Name",
+            Text = Strings.Get("Common_Name"),
             FontSize = BodyFontSize,
             Opacity = 0.65,
             VerticalAlignment = VerticalAlignment.Center,
@@ -259,7 +260,7 @@ internal sealed class BonesPage : InspectorPageBase
                 _nameBox.Text = bone.Name;
             }
 
-            _parentNameText!.Text = bone.Parent?.Name ?? "None";
+            _parentNameText!.Text = bone.Parent?.Name ?? Strings.Get("Common_None");
             _parentIndexText!.Text = bone.ParentIndex.ToString(CultureInfo.InvariantCulture);
             _flagsText!.Text = bone.Flags.ToString(CultureInfo.InvariantCulture);
 
@@ -272,7 +273,7 @@ internal sealed class BonesPage : InspectorPageBase
             {
                 _controllerTexts[i]!.Text = bone.Controllers[i] is { } controller
                     ? $"#{controller.Index} ({InspectorFormat.MotionAxes(controller.Type)})"
-                    : "None";
+                    : Strings.Get("Common_None");
             }
         }
         finally

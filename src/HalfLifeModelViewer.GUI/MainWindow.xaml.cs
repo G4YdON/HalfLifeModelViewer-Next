@@ -43,6 +43,14 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title = Strings.Get("App_ProductName");
+
+        // 工具栏的提示文字含快捷键，放在代码里统一从资源取；导航项则直接绑定 Content。
+        ToolTipService.SetToolTip(OpenButton, Strings.Get("Main_OpenToolTip"));
+        ToolTipService.SetToolTip(SaveButton, Strings.Get("Main_SaveToolTip"));
+        ToolTipService.SetToolTip(ScreenshotButton, Strings.Get("Main_ScreenshotToolTip"));
+        ToolTipService.SetToolTip(UndoButton, Strings.Get("Main_UndoToolTip"));
+        ToolTipService.SetToolTip(RedoButton, Strings.Get("Main_RedoToolTip"));
 
         // 标题栏、任务栏与 Alt-Tab 共用 Assets/app.ico；ApplicationIcon 只嵌入 exe，不会复制到输出目录。
         string appIconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
@@ -77,7 +85,7 @@ public sealed partial class MainWindow : Window
         UpdateFilePath();
         if (Tabs.TabItems.Count == 0)
         {
-            StatusText.Text = "Open or drop a .mdl model to start.";
+            StatusText.Text = Strings.Get("Status_OpenPrompt");
         }
 
         // 之后由资源管理器打开的模型会转发到这里：在已有窗口里加标签页。
@@ -154,7 +162,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Failed to save settings: {ex.Message}";
+            StatusText.Text = Strings.Format("Status_SaveSettingsFailed", ex.Message);
         }
 
         // 设置标签页开着时，让下拉框跟上标题栏按钮的变化。
@@ -184,17 +192,17 @@ public sealed partial class MainWindow : Window
 
         string label = _themeMode switch
         {
-            AppThemeMode.Light => "Light",
-            AppThemeMode.Dark => "Dark",
-            _ => "Follow system",
+            AppThemeMode.Light => Strings.Get("Theme_Light"),
+            AppThemeMode.Dark => Strings.Get("Theme_Dark"),
+            _ => Strings.Get("Theme_System"),
         };
         string next = _themeMode switch
         {
-            AppThemeMode.Light => "Dark",
-            AppThemeMode.Dark => "Follow system",
-            _ => "Light",
+            AppThemeMode.Light => Strings.Get("Theme_Dark"),
+            AppThemeMode.Dark => Strings.Get("Theme_System"),
+            _ => Strings.Get("Theme_Light"),
         };
-        string text = $"Theme: {label} · click for {next}";
+        string text = Strings.Format("Theme_ButtonToolTip", label, next);
         ToolTipService.SetToolTip(ThemeButton, text);
         AutomationProperties.SetName(ThemeButton, text);
 
@@ -290,7 +298,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Failed to open ({Path.GetFileName(path)}): {ex.Message}";
+            StatusText.Text = Strings.Format("Status_OpenFailed", Path.GetFileName(path), ex.Message);
             return false;
         }
     }
@@ -338,9 +346,15 @@ public sealed partial class MainWindow : Window
     private static string Describe(DocumentTab tab)
     {
         var document = tab.Document;
-        var text = $"{tab.Title} · {document.Bones.Count} bones · "
-            + $"{document.Sequences.Count} sequences · {document.Textures.Count} textures";
-        return tab.DiagnosticCount > 0 ? $"{text} · {tab.DiagnosticCount} diagnostics" : text;
+        var text = Strings.Format(
+            "Status_ModelSummary",
+            tab.Title,
+            document.Bones.Count,
+            document.Sequences.Count,
+            document.Textures.Count);
+        return tab.DiagnosticCount > 0
+            ? Strings.Format("Status_ModelSummaryDiagnostics", text, tab.DiagnosticCount)
+            : text;
     }
 
     private void OnStatisticsUpdated(object? sender, SceneStatistics statistics)
@@ -351,9 +365,14 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        StatusText.Text = $"{statistics.SequenceName} · frame {statistics.Frame:F1}/"
-            + $"{Math.Max(0, statistics.FrameCount - 1)} · {statistics.TriangleCount} triangles · "
-            + $"Distance {statistics.CameraDistance:F0} · {statistics.FramesPerSecond:F0} FPS";
+        StatusText.Text = Strings.Format(
+            "Status_Playback",
+            statistics.SequenceName,
+            statistics.Frame.ToString("F1"),
+            Math.Max(0, statistics.FrameCount - 1),
+            statistics.TriangleCount,
+            statistics.CameraDistance.ToString("F0"),
+            statistics.FramesPerSecond.ToString("F0"));
     }
 
     /// <summary>显示一条需要停留片刻的状态提示，避免被每秒两次的统计信息立刻覆盖。</summary>
@@ -413,16 +432,15 @@ public sealed partial class MainWindow : Window
             var dialog = new ContentDialog
             {
                 XamlRoot = Root.XamlRoot,
-                Title = "Unsaved changes",
+                Title = Strings.Get("Dialog_UnsavedTitle"),
                 Content = new TextBlock
                 {
-                    Text = '"' + tab.Title + '"' + " has unsaved changes."
-                        + Environment.NewLine + Environment.NewLine + "Save before closing?",
+                    Text = Strings.Format("Dialog_UnsavedTabMessage", tab.Title),
                     TextWrapping = TextWrapping.Wrap,
                 },
-                PrimaryButtonText = "Save",
-                SecondaryButtonText = "Don't Save",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = Strings.Get("Dialog_Save"),
+                SecondaryButtonText = Strings.Get("Dialog_DontSave"),
+                CloseButtonText = Strings.Get("Dialog_Cancel"),
                 DefaultButton = ContentDialogButton.Primary,
             };
 
@@ -503,7 +521,7 @@ public sealed partial class MainWindow : Window
 
         if (Tabs.TabItems.Count == 0)
         {
-            StatusText.Text = "All tabs closed.";
+            StatusText.Text = Strings.Get("Status_AllTabsClosed");
         }
     }
 
@@ -540,7 +558,7 @@ public sealed partial class MainWindow : Window
         }
         else if (Tabs.SelectedItem is TabViewItem { Tag: string tag } && tag == SettingsTabTag)
         {
-            StatusText.Text = "Settings";
+            StatusText.Text = Strings.Get("Main_Settings");
         }
 
         UpdateUndoRedoButtons();
@@ -597,13 +615,13 @@ public sealed partial class MainWindow : Window
     {
         if (ActiveView?.Tab is not { } tab)
         {
-            ShowStatus("No model to save.");
+            ShowStatus(Strings.Get("Status_NoModelToSave"));
             return;
         }
 
         if (!tab.IsModified)
         {
-            ShowStatus("No changes to save.");
+            ShowStatus(Strings.Get("Status_NoChangesToSave"));
             return;
         }
 
@@ -622,15 +640,15 @@ public sealed partial class MainWindow : Window
         {
             IReadOnlyList<string> written = StudioModelWriter.Save(tab.Document);
             message = written.Count == 0
-                ? "Nothing to write: the model has no editable fields."
-                : $"Saved {string.Join(", ", written.Select(Path.GetFileName))}";
+                ? Strings.Get("Status_NothingToWrite")
+                : Strings.Format("Status_SavedFiles", string.Join(", ", written.Select(Path.GetFileName)));
             UpdateTabHeader(tab);
             return true;
         }
         catch (Exception ex)
         {
             ErrorLog.Write("SaveModel", ex);
-            message = $"Failed to save {Path.GetFileName(tab.SourcePath)}: {ex.Message}";
+            message = Strings.Format("Status_SaveFailed", Path.GetFileName(tab.SourcePath), ex.Message);
             return false;
         }
     }
@@ -680,11 +698,11 @@ public sealed partial class MainWindow : Window
             var dialog = new ContentDialog
             {
                 XamlRoot = Root.XamlRoot,
-                Title = "Unsaved changes",
+                Title = Strings.Get("Dialog_UnsavedTitle"),
                 Content = content,
-                PrimaryButtonText = "Save All",
-                SecondaryButtonText = "Don't Save",
-                CloseButtonText = "Cancel",
+                PrimaryButtonText = Strings.Get("Dialog_SaveAll"),
+                SecondaryButtonText = Strings.Get("Dialog_DontSave"),
+                CloseButtonText = Strings.Get("Dialog_Cancel"),
                 DefaultButton = ContentDialogButton.Primary,
             };
 
@@ -736,10 +754,10 @@ public sealed partial class MainWindow : Window
     private static string BuildClosePrompt(IReadOnlyList<DocumentTab> modified)
     {
         string header = modified.Count == 1
-            ? "1 model has unsaved changes:"
-            : $"{modified.Count} models have unsaved changes:";
+            ? Strings.Get("Dialog_UnsavedModelsHeader_One")
+            : Strings.Format("Dialog_UnsavedModelsHeader_Many", modified.Count);
         string list = string.Join("\n", modified.Select(tab => $"• {tab.Title}"));
-        return header + "\n" + list + "\n\nSave before closing?";
+        return header + "\n" + list + "\n\n" + Strings.Get("Dialog_SaveBeforeClosing");
     }
 
     private void CloseConfirmed()
@@ -773,17 +791,17 @@ public sealed partial class MainWindow : Window
         var view = ActiveView;
         if (view is null)
         {
-            StatusText.Text = "No model open, cannot take screenshot.";
+            StatusText.Text = Strings.Get("Status_NoModelScreenshot");
             return;
         }
 
         try
         {
-            StatusText.Text = $"Screenshot saved: {view.TakeScreenshot()}";
+            StatusText.Text = Strings.Format("Status_ScreenshotSaved", view.TakeScreenshot());
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Screenshot failed: {ex.Message}";
+            StatusText.Text = Strings.Format("Status_ScreenshotFailed", ex.Message);
         }
     }
 
@@ -804,7 +822,7 @@ public sealed partial class MainWindow : Window
 
         var item = new TabViewItem
         {
-            Header = "Settings",
+            Header = Strings.Get("Main_Settings"),
             Content = view,
             Tag = SettingsTabTag,
             IsClosable = true,
@@ -818,7 +836,7 @@ public sealed partial class MainWindow : Window
 
         UpdateContentVisibility();
         UpdateFilePath();
-        StatusText.Text = "Settings";
+        StatusText.Text = Strings.Get("Main_Settings");
     }
 
     private void CloseSettingsTab()
@@ -836,7 +854,7 @@ public sealed partial class MainWindow : Window
         UpdateFilePath();
         if (Tabs.TabItems.Count == 0)
         {
-            StatusText.Text = "All tabs closed.";
+            StatusText.Text = Strings.Get("Status_AllTabsClosed");
         }
     }
 
@@ -861,7 +879,7 @@ public sealed partial class MainWindow : Window
         catch (Exception ex)
         {
             saved = false;
-            StatusText.Text = $"Failed to save settings: {ex.Message}";
+            StatusText.Text = Strings.Format("Status_SaveSettingsFailed", ex.Message);
         }
 
         foreach (var item in Tabs.TabItems.OfType<TabViewItem>())
@@ -874,7 +892,7 @@ public sealed partial class MainWindow : Window
 
         if (saved)
         {
-            StatusText.Text = $"Settings saved to {SettingsService.FilePath}";
+            StatusText.Text = Strings.Format("Status_SettingsSaved", SettingsService.FilePath);
         }
 
         return saved;
@@ -888,10 +906,9 @@ public sealed partial class MainWindow : Window
         var dialog = new ContentDialog
         {
             XamlRoot = Root.XamlRoot,
-            Title = "HalfLifeModelViewer-Next",
-            Content = "GoldSrc StudioModel (IDST v10) viewer and editor.\n"
-                + "Texture names/flags and sequence events can be edited; Save (Ctrl+S) writes them back to the .mdl file.",
-            CloseButtonText = "Close",
+            Title = Strings.Get("App_ProductName"),
+            Content = Strings.Get("About_Description"),
+            CloseButtonText = Strings.Get("Common_Close"),
         };
 
         await dialog.ShowAsync();

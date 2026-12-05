@@ -43,13 +43,13 @@ internal static class CopySupport
 
         if (showToolTip && ToolTipService.GetToolTip(block) is null)
         {
-            ToolTipService.SetToolTip(block, "Click to copy");
+            ToolTipService.SetToolTip(block, Strings.Get("Copy_ClickToCopy"));
         }
 
         block.Tapped += OnTapped;
 
         var menu = new MenuFlyout();
-        var copy = new MenuFlyoutItem { Text = "Copy" };
+        var copy = new MenuFlyoutItem { Text = Strings.Get("Copy_MenuItem") };
         copy.Click += (_, _) => Copy(block);
         menu.Items.Add(copy);
         block.ContextFlyout = menu;
@@ -75,7 +75,7 @@ internal static class CopySupport
         string? text = Normalize(block.GetValue(CopyValueProperty) as string ?? block.Text);
         if (text is null)
         {
-            ShowFeedback(block, "Nothing to copy");
+            ShowFeedback(block, Strings.Get("Copy_NothingToCopy"));
             return;
         }
 
@@ -87,13 +87,13 @@ internal static class CopySupport
 
             // 让内容在程序退出后仍留在剪贴板里。
             Clipboard.Flush();
-            ShowFeedback(block, "Copied");
+            ShowFeedback(block, Strings.Get("Copy_Copied"));
         }
         catch (Exception ex)
         {
             // 剪贴板被其它程序占用（COMException）等情况：给出可见反馈，不抛出到 UI 线程。
             ErrorLog.Write("CopyText", ex);
-            ShowFeedback(block, "Copy failed");
+            ShowFeedback(block, Strings.Get("Copy_Failed"));
         }
     }
 
@@ -106,6 +106,7 @@ internal static class CopySupport
         }
 
         return Placeholders.Any(placeholder => string.Equals(text, placeholder, StringComparison.Ordinal))
+            || string.Equals(text, Strings.Get("Common_None"), StringComparison.Ordinal)
             ? null
             : text;
     }

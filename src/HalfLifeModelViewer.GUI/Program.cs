@@ -25,6 +25,8 @@ public static class Program
             ErrorLog.Write("Program.Main", ex);
         }
 
+        // 在任何 XAML/资源查找之前定下本次进程的语言；设置页切换后需要重启才能生效。
+        AppLanguage.Apply(SettingsService.Load().Language);
         XamlGeneratedProgram.XamlGeneratedMain();
     }
 

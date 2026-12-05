@@ -1,6 +1,7 @@
 ﻿using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer.Rendering;
+using HalfLifeModelViewer.GUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -18,14 +19,14 @@ internal sealed class BoneControllersPage : InspectorPageBase
 
     private static readonly string[] UserIndexNames =
     [
-        "Controller 0",
-        "Controller 1",
-        "Controller 2",
-        "Controller 3",
-        "Mouth 0",
-        "Mouth 1",
-        "Mouth 2",
-        "Mouth 3",
+        Strings.Get("BoneControllers_Index0"),
+        Strings.Get("BoneControllers_Index1"),
+        Strings.Get("BoneControllers_Index2"),
+        Strings.Get("BoneControllers_Index3"),
+        Strings.Get("BoneControllers_Mouth0"),
+        Strings.Get("BoneControllers_Mouth1"),
+        Strings.Get("BoneControllers_Mouth2"),
+        Strings.Get("BoneControllers_Mouth3"),
     ];
 
     private CheckBox? _showAll;
@@ -47,14 +48,14 @@ internal sealed class BoneControllersPage : InspectorPageBase
     {
         if (Tab is null)
         {
-            ShowStatus("No model open");
+            ShowStatus(Strings.Get("Common_NoModelOpen"));
             return;
         }
 
         var controllers = Tab.Document.BoneControllers;
         if (controllers.Count == 0)
         {
-            ShowStatus("Model has no bone controllers");
+            ShowStatus(Strings.Get("BoneControllers_NoControllers"));
             return;
         }
 
@@ -83,7 +84,7 @@ internal sealed class BoneControllersPage : InspectorPageBase
         _axisCombo = null;
         _qcText = null;
         _builtControllerCount = -1;
-        AddRow("Status", message);
+        AddRow(Strings.Get("Common_Status"), message);
     }
 
     private void Build(IReadOnlyList<StudioBoneController> controllers, RenderSettings settings)
@@ -91,9 +92,9 @@ internal sealed class BoneControllersPage : InspectorPageBase
         ClearContent();
         _builtControllerCount = controllers.Count;
 
-        _showAll = AddCheck("Show All", settings.ShowBoneControllers,
+        _showAll = AddCheck(Strings.Get("Common_ShowAll"), settings.ShowBoneControllers,
             v => Write(s => s with { ShowBoneControllers = v }));
-        _selectable = AddCheck("Selectable", Scene?.CanPickBoneControllers == true, v =>
+        _selectable = AddCheck(Strings.Get("Common_Selectable"), Scene?.CanPickBoneControllers == true, v =>
         {
             if (Scene is not null)
             {
@@ -104,28 +105,28 @@ internal sealed class BoneControllersPage : InspectorPageBase
         var names = new string[controllers.Count];
         for (int i = 0; i < controllers.Count; i++)
         {
-            names[i] = $"Controller {i}";
+            names[i] = Strings.Format("BoneControllers_Item", i);
         }
 
-        _controllerCombo = AddEntrySelector("Controller", names, settings.SelectedBoneController, index =>
+        _controllerCombo = AddEntrySelector(Strings.Get("BoneControllers_Selector"), names, settings.SelectedBoneController, index =>
         {
             Write(s => s with { SelectedBoneController = index });
             SyncEditors(index);
         });
 
         AddValueEditor();
-        AddSection("Properties");
+        AddSection(Strings.Get("Common_Properties"));
 
         NumberBox[] boxes = AddNumberBoxRow(
             Commit,
-            ("Start", -float.MaxValue, float.MaxValue, 0.1),
-            ("End", -float.MaxValue, float.MaxValue, 0.1),
-            ("Rest", int.MinValue, int.MaxValue, 1));
+            (Strings.Get("BoneControllers_Start"), -float.MaxValue, float.MaxValue, 0.1),
+            (Strings.Get("BoneControllers_End"), -float.MaxValue, float.MaxValue, 0.1),
+            (Strings.Get("BoneControllers_Rest"), int.MinValue, int.MaxValue, 1));
         _startBox = boxes[0];
         _endBox = boxes[1];
         _restBox = boxes[2];
 
-        _userIndexCombo = AddCombo("Index", combo =>
+        _userIndexCombo = AddCombo(Strings.Get("Common_Index"), combo =>
         {
             foreach (string name in UserIndexNames)
             {
@@ -135,9 +136,9 @@ internal sealed class BoneControllersPage : InspectorPageBase
             combo.SelectionChanged += (_, _) => Commit();
         });
 
-        _boneCombo = AddCombo("Bone", combo =>
+        _boneCombo = AddCombo(Strings.Get("Common_Bone"), combo =>
         {
-            combo.Items.Add("None");
+            combo.Items.Add(Strings.Get("Common_None"));
             if (Tab is not null)
             {
                 foreach (StudioBone bone in Tab.Document.Bones)
@@ -157,7 +158,7 @@ internal sealed class BoneControllersPage : InspectorPageBase
             };
         });
 
-        _axisCombo = AddCombo("Axis", combo =>
+        _axisCombo = AddCombo(Strings.Get("BoneControllers_Axis"), combo =>
         {
             foreach (string name in AxisNames)
             {
@@ -167,8 +168,8 @@ internal sealed class BoneControllersPage : InspectorPageBase
             combo.SelectionChanged += (_, _) => Commit();
         });
 
-        AddSection("QC");
-        _qcText = AddRow("QC String", string.Empty);
+        AddSection(Strings.Get("Common_QC"));
+        _qcText = AddRow(Strings.Get("Common_QCString"), string.Empty);
     }
 
     /// <summary>把设置与文档里的值回填到已有控件；值没变就不赋值，避免控件重播动画。</summary>
@@ -358,7 +359,7 @@ internal sealed class BoneControllersPage : InspectorPageBase
     {
         Root.Children.Add(new TextBlock
         {
-            Text = "Value",
+            Text = Strings.Get("BoneControllers_Value"),
             FontSize = BodyFontSize,
             Opacity = 0.65,
             Margin = new Thickness(0, 6, 0, 2),
