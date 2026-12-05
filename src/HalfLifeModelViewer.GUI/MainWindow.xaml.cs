@@ -43,6 +43,14 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // 标题栏、任务栏与 Alt-Tab 共用 Assets/app.ico；ApplicationIcon 只嵌入 exe，不会复制到输出目录。
+        string appIconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
+        if (File.Exists(appIconPath))
+        {
+            AppWindow.SetIcon(appIconPath);
+        }
+
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
 
         // 状态栏的统计信息与文件路径是只读文本：支持点击/右键复制。

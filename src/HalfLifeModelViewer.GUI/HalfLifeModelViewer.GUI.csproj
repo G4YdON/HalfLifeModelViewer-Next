@@ -42,4 +42,11 @@
     <ProjectReference Include="..\HalfLifeModelViewer.Rendering\HalfLifeModelViewer.Rendering.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- ApplicationIcon 只嵌入 exe；窗口图标由 AppWindow.SetIcon 在运行时读取这个文件。 -->
+    <Content Update="Assets\app.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- 标题栏和空状态通过 ms-appx 读取这张 PNG，发布时必须一起带走。 -->
+    <Content Update="Assets\AppIcon.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

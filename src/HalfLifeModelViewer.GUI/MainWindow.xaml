@@ -115,11 +115,13 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <FontIcon
+            <Image
                 Grid.Column="0"
+                Width="20"
+                Height="20"
                 VerticalAlignment="Center"
-                FontSize="15"
-                Glyph="&#xE7B3;" />
+                AutomationProperties.AccessibilityView="Raw"
+                Source="ms-appx:///Assets/AppIcon.png" />
             <TextBlock
                 Grid.Column="1"
                 Margin="8,0,0,0"
@@ -285,12 +287,23 @@
                             DragOver="OnPlaceholderDragOver"
                             Drop="OnPlaceholderDrop"
                             Background="Transparent">
-                            <TextBlock
+                            <StackPanel
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
-                                FontSize="16"
-                                Opacity="0.5"
-                                Text="Drop .mdl file to open" />
+                                IsHitTestVisible="False"
+                                Spacing="12">
+                                <Image
+                                    Width="88"
+                                    Height="88"
+                                    HorizontalAlignment="Center"
+                                    Opacity="0.9"
+                                    Source="ms-appx:///Assets/AppIcon.png" />
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    FontSize="16"
+                                    Opacity="0.5"
+                                    Text="Drop .mdl file to open" />
+                            </StackPanel>
                         </Grid>
 
                         <TabView

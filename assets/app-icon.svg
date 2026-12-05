@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="iconTitle iconDesc">
+  <title id="iconTitle">HalfLifeModelViewer-Next</title>
+  <desc id="iconDesc">A flat magnifying glass examining an orange Half-Life lambda symbol, on a transparent background.</desc>
+
+  <!-- 放大镜：纯色镜框与手柄，无渐变、无描边、无投影 -->
+  <g fill="#D9480F">
+    <line x1="322" y1="320" x2="430" y2="430" stroke="#D9480F" stroke-width="62" stroke-linecap="butt" />
+    <circle cx="430" cy="430" r="31" />
+    <circle cx="218" cy="216" r="147" fill="none" stroke="#D9480F" stroke-width="42" />
+  </g>
+
+  <!-- Half-Life lambda -->
+  <polygon fill="#FFB020" points="134.19 293.98 170.05 293.98 215.74 221.51 218.61 217.2 249.9 299.75 301.81 283.83 293.2 257.8 269.62 266.07 217 132.25 173.85 132.25 173.85 156.91 195.38 156.91 204.25 177.87 134.19 293.98" />
+</svg>
