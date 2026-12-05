@@ -113,10 +113,13 @@ internal sealed class BoneControllersPage : InspectorPageBase
         AddValueEditor();
         AddSection("Properties");
 
-        (_startBox, _endBox) = AddNumberBoxRow(
+        NumberBox[] boxes = AddNumberBoxRow(
             ("Start", -float.MaxValue, float.MaxValue, 0.1),
-            ("End", -float.MaxValue, float.MaxValue, 0.1));
-        _restBox = AddNumberBox("Rest", int.MinValue, int.MaxValue, 1, 0);
+            ("End", -float.MaxValue, float.MaxValue, 0.1),
+            ("Rest", int.MinValue, int.MaxValue, 1));
+        _startBox = boxes[0];
+        _endBox = boxes[1];
+        _restBox = boxes[2];
 
         _userIndexCombo = AddCombo("Index", combo =>
         {
@@ -459,40 +462,21 @@ internal sealed class BoneControllersPage : InspectorPageBase
         Scene?.SetControllerValue(controller.UserIndex, (float)value);
     }
 
-    /// <summary>带标签的数值框；数值改变就提交，回填时由 <see cref="_syncing"/> 挡掉。</summary>
-    private NumberBox AddNumberBox(string label, double minimum, double maximum, double step, double value)
-    {
-        Root.Children.Add(new TextBlock
-        {
-            Text = label,
-            FontSize = BodyFontSize,
-            Opacity = 0.65,
-            Margin = new Thickness(0, 6, 0, 2),
-        });
-
-        NumberBox box = CreateNumberBox(minimum, maximum, step, value);
-        Root.Children.Add(box);
-        return box;
-    }
-
-    /// <summary>两个数值框并排一行（各自带上方标签），用于 Start / End 这类成对参数。</summary>
-    private (NumberBox Left, NumberBox Right) AddNumberBoxRow(
-        (string Label, double Minimum, double Maximum, double Step) left,
-        (string Label, double Minimum, double Maximum, double Step) right)
+    /// <summary>多个数值框并排一行（各自带上方标签、等宽平分），用于 Start / End / Rest 这类同组参数。</summary>
+    private NumberBox[] AddNumberBoxRow(
+        params (string Label, double Minimum, double Maximum, double Step)[] fields)
     {
         var grid = new Grid { ColumnSpacing = 12 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var boxes = new NumberBox[fields.Length];
 
-        NumberBox leftBox = CreateNumberBox(left.Minimum, left.Maximum, left.Step, 0);
-        NumberBox rightBox = CreateNumberBox(right.Minimum, right.Maximum, right.Step, 0);
-        AddColumn(0, left.Label, leftBox);
-        AddColumn(1, right.Label, rightBox);
-        Root.Children.Add(grid);
-        return (leftBox, rightBox);
-
-        void AddColumn(int column, string label, NumberBox box)
+        for (int i = 0; i < fields.Length; i++)
         {
+            (string label, double minimum, double maximum, double step) = fields[i];
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            NumberBox box = CreateNumberBox(minimum, maximum, step, 0);
+            boxes[i] = box;
+
             var panel = new StackPanel();
             panel.Children.Add(new TextBlock
             {
@@ -502,9 +486,12 @@ internal sealed class BoneControllersPage : InspectorPageBase
                 Margin = new Thickness(0, 6, 0, 2),
             });
             panel.Children.Add(box);
-            Grid.SetColumn(panel, column);
+            Grid.SetColumn(panel, i);
             grid.Children.Add(panel);
         }
+
+        Root.Children.Add(grid);
+        return boxes;
     }
 
     /// <summary>构造一个不显示加减按钮、数值改变即提交的数值框；回填时由 <see cref="_syncing"/> 挡掉。</summary>
