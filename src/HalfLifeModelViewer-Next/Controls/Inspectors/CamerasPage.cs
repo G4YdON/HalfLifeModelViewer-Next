@@ -50,10 +50,18 @@ internal sealed class CamerasPage : InspectorPageBase
             value => Scene!.SetFieldOfViewDegrees(value));
 
         AddSection("Navigation");
-        AddRow("Drag", "Left: look · Right: pan");
-        AddRow("Wheel", camera.Kind == CameraKind.Orbit
-            ? "Zoom"
-            : "Move forward / back");
+        if (camera.Kind == CameraKind.FirstPerson)
+        {
+            // 第一人称与参考项目一致：固定在世界原点、面朝 +X，鼠标与滚轮都不移动相机。
+            AddRow("View", "Fixed at origin, facing +X");
+        }
+        else
+        {
+            AddRow("Drag", "Left: look · Right: pan");
+            AddRow("Wheel", camera.Kind == CameraKind.Orbit
+                ? "Zoom"
+                : "Move forward / back");
+        }
 
         AddButton("Use Eye Position", () =>
         {

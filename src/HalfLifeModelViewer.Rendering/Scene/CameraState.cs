@@ -11,7 +11,7 @@ public enum CameraKind
     /// <summary>自由飞行，位置直接给定。</summary>
     Free,
 
-    /// <summary>第一人称，位置直接给定，视线随偏航/俯仰。</summary>
+    /// <summary>第一人称：固定在原点、面朝 +X，用于查看第一人称的 V 模型。</summary>
     FirstPerson,
 }
 
@@ -26,8 +26,8 @@ public enum ProjectionKind
 /// 相机状态。全程使用 GoldSrc 坐标系：X 向前、Y 向左、Z 向上，右手系；
 /// 视图与投影矩阵为右手系，深度范围仍是 D3D 的 0–1。
 /// 偏航角 0 对应 +X，按 GoldSrc 约定向 +Y 增大；俯仰角为正表示相机在轨道中心上方。
-/// 轨道相机由中心、距离与角度决定位置；自由与第一人称相机直接使用 <see cref="Position"/>，
-/// 角度只决定视线方向。
+/// 轨道相机由中心、距离与角度决定位置；自由相机直接使用 <see cref="Position"/>，角度决定视线方向；
+/// 第一人称相机固定在世界原点、面朝 +X，不能平移或旋转。
 /// </summary>
 public readonly record struct CameraState
 {
@@ -186,16 +186,27 @@ public readonly record struct CameraState
     }
 
     /// <summary>
-    /// 切换相机类型，保持当前画面：位置与视线方向不变。
-    /// 轨道相机与另外两种的偏航含义相反（轨道相机站在 <see cref="OrbitCenter"/> 加上角度向量的位置，
-    /// 视线朝中心），所以跨越轨道相机时偏航加 180 度、俯仰取反。
-    /// 切到轨道相机时把轨道中心放在前方 <see cref="Distance"/> 处。
+    /// 切换相机类型。轨道 ↔ 自由保持当前画面：位置与视线方向不变。
+    /// 切到第一人称时固定到世界原点并面朝 +X（GoldSrc 的第一人称视角），用于查看 V 模型；
+    /// 其余情况跨越轨道相机时偏航加 180 度、俯仰取反，切到轨道相机时把轨道中心放在前方
+    /// <see cref="Distance"/> 处。
     /// </summary>
     public CameraState SetKind(CameraKind kind)
     {
         if (kind == Kind)
         {
             return this;
+        }
+
+        if (kind == CameraKind.FirstPerson)
+        {
+            return this with
+            {
+                Kind = kind,
+                Position = Vector3.Zero,
+                Yaw = 0f,
+                Pitch = 0f,
+            };
         }
 
         bool crossesOrbit = Kind == CameraKind.Orbit || kind == CameraKind.Orbit;
@@ -228,21 +239,25 @@ public readonly record struct CameraState
         };
     }
 
-    /// <summary>旋转视角，俯仰限制在 ±89 度以内。</summary>
+    /// <summary>旋转视角，俯仰限制在 ±89 度以内；第一人称固定视角，不做任何改变。</summary>
     public CameraState Look(float deltaYaw, float deltaPitch)
-        => this with
-        {
-            Yaw = NormalizeAngle(Yaw + deltaYaw),
-            Pitch = Math.Clamp(Pitch + deltaPitch, MinPitch, MaxPitch),
-        };
+        => Kind == CameraKind.FirstPerson
+            ? this
+            : this with
+            {
+                Yaw = NormalizeAngle(Yaw + deltaYaw),
+                Pitch = Math.Clamp(Pitch + deltaPitch, MinPitch, MaxPitch),
+            };
 
-    /// <summary>直接设定偏航与俯仰（弧度），用于对齐模型朝向。</summary>
+    /// <summary>直接设定偏航与俯仰（弧度），用于对齐模型朝向；第一人称固定视角，不做任何改变。</summary>
     public CameraState LookTo(float yaw, float pitch)
-        => this with
-        {
-            Yaw = NormalizeAngle(float.IsFinite(yaw) ? yaw : 0f),
-            Pitch = Math.Clamp(float.IsFinite(pitch) ? pitch : 0f, MinPitch, MaxPitch),
-        };
+        => Kind == CameraKind.FirstPerson
+            ? this
+            : this with
+            {
+                Yaw = NormalizeAngle(float.IsFinite(yaw) ? yaw : 0f),
+                Pitch = Math.Clamp(float.IsFinite(pitch) ? pitch : 0f, MinPitch, MaxPitch),
+            };
 
     /// <summary>
     /// 滚轮缩放。轨道相机与正交投影按倍率改变距离；透视下的自由相机沿视线前后移动，
@@ -250,7 +265,7 @@ public readonly record struct CameraState
     /// </summary>
     public CameraState Zoom(float factor)
     {
-        if (!float.IsFinite(factor) || factor <= 0f)
+        if (!float.IsFinite(factor) || factor <= 0f || Kind == CameraKind.FirstPerson)
         {
             return this;
         }
@@ -272,9 +287,14 @@ public readonly record struct CameraState
     public CameraState Pan(float deltaRight, float deltaUp)
         => Move((GetRight() * deltaRight) + (GetUp() * deltaUp));
 
-    /// <summary>按世界坐标偏移移动相机；轨道相机移动中心，自由相机移动位置。</summary>
+    /// <summary>按世界坐标偏移移动相机；轨道相机移动中心，自由相机移动位置，第一人称固定不动。</summary>
     public CameraState Move(Vector3 delta)
     {
+        if (Kind == CameraKind.FirstPerson)
+        {
+            return this;
+        }
+
         if (!float.IsFinite(delta.X) || !float.IsFinite(delta.Y) || !float.IsFinite(delta.Z))
         {
             return this;
@@ -285,7 +305,7 @@ public readonly record struct CameraState
             : this with { Position = Position + delta };
     }
 
-    /// <summary>把相机放到指定世界坐标，保持当前朝向。</summary>
+    /// <summary>把相机放到指定世界坐标，保持当前朝向；第一人称固定不动。</summary>
     public CameraState MoveTo(Vector3 position)
         => float.IsFinite(position.X) && float.IsFinite(position.Y) && float.IsFinite(position.Z)
             ? Move(position - GetEyePosition())

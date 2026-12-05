@@ -64,14 +64,42 @@ public sealed class CameraStateTests
     }
 
     [Fact]
-    public void SetKind_OrbitToFirstPerson_CopiesEyePosition()
+    public void SetKind_FirstPerson_FixesCameraAtOriginFacingX()
     {
-        var orbit = CameraState.CreateDefault();
+        var orbit = CameraState.CreateDefault().Look(0.4f, 0.2f);
 
         var person = orbit.SetKind(CameraKind.FirstPerson);
 
-        AssertNear(orbit.GetEyePosition(), person.Position, 4);
-        AssertNear(orbit.GetForward(), person.GetForward(), 4);
+        Assert.Equal(CameraKind.FirstPerson, person.Kind);
+        AssertNear(Vector3.Zero, person.GetEyePosition(), 4);
+        AssertNear(Vector3.UnitX, person.GetForward(), 4);
+        Assert.Equal(0f, person.Yaw);
+        Assert.Equal(0f, person.Pitch);
+    }
+
+    [Fact]
+    public void FirstPerson_IgnoresLookPanMoveAndZoom()
+    {
+        var person = CameraState.CreateDefault().SetKind(CameraKind.FirstPerson);
+
+        Assert.Equal(person, person.Look(0.5f, 0.2f));
+        Assert.Equal(person, person.LookTo(1f, 0.3f));
+        Assert.Equal(person, person.Pan(10f, -5f));
+        Assert.Equal(person, person.Move(new Vector3(10f, 4f, -2f)));
+        Assert.Equal(person, person.MoveTo(new Vector3(100f, 0f, 0f)));
+        Assert.Equal(person, person.Zoom(0.5f));
+    }
+
+    [Fact]
+    public void SetKind_FirstPersonToOrbit_KeepsEyeAndForward()
+    {
+        var person = CameraState.CreateDefault().SetKind(CameraKind.FirstPerson);
+
+        var orbit = person.SetKind(CameraKind.Orbit);
+
+        AssertNear(person.GetEyePosition(), orbit.GetEyePosition(), 3);
+        AssertNear(person.GetForward(), orbit.GetForward(), 4);
+        Assert.Equal(CameraKind.Orbit, orbit.Kind);
     }
 
     [Fact]
@@ -115,19 +143,6 @@ public sealed class CameraStateTests
 
         Assert.Equal(free.Distance * 0.5f, ortho.Distance, 3);
         Assert.Equal(free.Position, ortho.Position);
-    }
-
-    [Fact]
-    public void FirstPersonForward_FollowsYawAndPitch()
-    {
-        var camera = CameraState.CreateDefault()
-            .SetKind(CameraKind.FirstPerson)
-            .LookTo(0f, 0f);
-
-        AssertNear(Vector3.UnitX, camera.GetForward(), 4);
-
-        var turned = camera.LookTo(90f * CameraState.DegreesToRadians, 0f);
-        AssertNear(Vector3.UnitY, turned.GetForward(), 4);
     }
 
     [Fact]

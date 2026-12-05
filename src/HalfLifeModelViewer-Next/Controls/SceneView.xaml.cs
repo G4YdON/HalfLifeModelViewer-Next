@@ -412,8 +412,16 @@ public sealed partial class SceneView : UserControl
     /// <summary>直接写入相机状态；供信息页回填预设或测试使用。</summary>
     public void SetCamera(CameraState camera) => _camera = camera;
 
-    /// <summary>切换相机类型：轨道 / 自由 / 第一人称。切换时保持当前位置与视线方向。</summary>
-    public void SetCameraKind(CameraKind kind) => _camera = _camera.SetKind(kind);
+    /// <summary>
+    /// 切换相机类型：轨道 / 自由 / 第一人称。轨道与自由之间保持当前位置与视线方向；
+    /// 第一人称固定到原点、面朝 +X。切换后重算一次模型偏移：第一人称不按序列包围盒
+    /// 把脚底抬回地面，V 模型才能按自身原点显示在视点前方。
+    /// </summary>
+    public void SetCameraKind(CameraKind kind)
+    {
+        _camera = _camera.SetKind(kind);
+        ApplyPose(force: true);
+    }
 
     /// <summary>切换透视 / 正交投影。</summary>
     public void SetProjection(ProjectionKind projection)
@@ -427,8 +435,9 @@ public sealed partial class SceneView : UserControl
         };
 
     /// <summary>
-    /// 把相机切到第一人称并放到模型的视点，朝向模型正前方（+X）。位置随序列包围盒的
-    /// 离地偏移一起移动，与渲染出的模型保持一致。
+    /// 把相机切到自由视角并放到模型的视点，朝向模型正前方（+X）。位置随序列包围盒的
+    /// 离地偏移一起移动，与渲染出的模型保持一致。第一人称固定在世界原点，
+    /// 因此这个“移到视点”的功能使用可移动的自由相机。
     /// </summary>
     public void SetCameraToEyePosition()
     {
@@ -437,18 +446,18 @@ public sealed partial class SceneView : UserControl
             return;
         }
 
-        _camera = _camera
-            .SetKind(CameraKind.FirstPerson)
-            .MoveTo(GetFirstPersonEye())
-            .LookTo(0f, 0f);
+        // 先切类型并重算模型偏移：视点按自由相机的“脚底回地面”偏移计算，
+        // 避免从第一人称（偏移为零）切过来时用到旧的偏移。
+        SetCameraKind(CameraKind.Free);
+        _camera = _camera.MoveTo(GetModelEyePosition()).LookTo(0f, 0f);
     }
 
     /// <summary>
-    /// 第一人称的观察点。位置优先用文件头视点，但多数 GoldSrc 模型把它写成 (0,0,0)，
+    /// 模型的视点。位置优先用文件头视点，但多数 GoldSrc 模型把它写成 (0,0,0)，
     /// 此时退回头部骨骼的位置，再退回静止姿态包围盒顶部。朝向固定为模型正前方（+X）：
     /// GoldSrc 骨骼的局部轴不一定是“前方”（玩家模型的 Head 骨骼 X 轴朝上），不能拿来当视线。
     /// </summary>
-    private Vector3 GetFirstPersonEye()
+    private Vector3 GetModelEyePosition()
     {
         var document = _document!;
         var offset = GetModelOffset();
@@ -483,9 +492,11 @@ public sealed partial class SceneView : UserControl
     /// <summary>
     /// 模型当前的世界偏移：序列动画把模型原点放在身体中心，
     /// 按序列包围盒把脚底抬回地面（与 <see cref="ApplyPose"/> 一致）。
+    /// 第一人称是 V 模型视角，模型按自身原点绘制，不能做这个抬升。
     /// </summary>
     private Vector3 GetModelOffset()
         => _document is not null
+            && _camera.Kind != CameraKind.FirstPerson
             && _sequenceIndex >= 0
             && _sequenceIndex < _document.Sequences.Count
             ? new Vector3(0f, 0f, -_document.Sequences[_sequenceIndex].BoundsMin.Z)
