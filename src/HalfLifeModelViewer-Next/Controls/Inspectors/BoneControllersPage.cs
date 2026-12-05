@@ -8,7 +8,8 @@ namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
 /// <summary>
 /// BoneController 列表：与参考项目的 Bone Controllers 页一致，可编辑控制器的
-/// Start / End / Rest / Index / Bone / Axis；Show All 与 Selectable 控制三维显示与鼠标点选。
+/// Start / End / Rest / Index / Bone / Axis，并显示对应的 QC 命令；
+/// Show All 与 Selectable 控制三维显示与鼠标点选。
 /// 控件只构建一次，切换条目时只回填数值，避免重播控件动画。
 /// </summary>
 internal sealed class BoneControllersPage : InspectorPageBase
@@ -38,6 +39,7 @@ internal sealed class BoneControllersPage : InspectorPageBase
     private ComboBox? _userIndexCombo;
     private ComboBox? _boneCombo;
     private ComboBox? _axisCombo;
+    private TextBlock? _qcText;
     private int _builtControllerCount = -1;
     private bool _syncing;
 
@@ -79,6 +81,7 @@ internal sealed class BoneControllersPage : InspectorPageBase
         _userIndexCombo = null;
         _boneCombo = null;
         _axisCombo = null;
+        _qcText = null;
         _builtControllerCount = -1;
         AddRow("Status", message);
     }
@@ -163,6 +166,9 @@ internal sealed class BoneControllersPage : InspectorPageBase
 
             combo.SelectionChanged += (_, _) => Commit();
         });
+
+        AddSection("QC");
+        _qcText = AddRow("QC String", string.Empty);
     }
 
     /// <summary>把设置与文档里的值回填到已有控件；值没变就不赋值，避免控件重播动画。</summary>
@@ -216,6 +222,11 @@ internal sealed class BoneControllersPage : InspectorPageBase
         SetEditorsEnabled(enabled);
         if (!enabled || Tab is null || controllerIndex is not int selected)
         {
+            if (_qcText is not null)
+            {
+                _qcText.Text = string.Empty;
+            }
+
             return;
         }
 
@@ -231,6 +242,9 @@ internal sealed class BoneControllersPage : InspectorPageBase
             _userIndexCombo!.SelectedIndex = Math.Clamp(controller.UserIndex, 0, UserIndexNames.Length - 1);
             _boneCombo!.SelectedIndex = attachment.Bone >= 0 ? attachment.Bone + 1 : 0;
             _axisCombo!.SelectedIndex = attachment.Axis >= 0 ? attachment.Axis : 0;
+
+            StudioBone? bone = attachment.Bone >= 0 ? Tab.Document.Bones[attachment.Bone] : null;
+            _qcText!.Text = InspectorFormat.BoneControllerQc(controller, bone);
         }
         finally
         {

@@ -32,6 +32,41 @@ internal static class InspectorFormat
             $"$attachment {a.Index} \"{bone}\" {a.Origin.X:0.000000} {a.Origin.Y:0.000000} {a.Origin.Z:0.000000}");
     }
 
+    /// <summary>
+    /// GoldSrc 写法：<c>$controller 序号 "骨骼名" 轴 起点 终点</c>。序号 4 及以上写作 <c>mouth</c>；
+    /// 控制器没有连接到骨骼时只写 <c>$controller 序号</c>，与参考项目的 QC 数据页一致。
+    /// </summary>
+    public static string BoneControllerQc(StudioBoneController controller, StudioBone? bone)
+    {
+        ArgumentNullException.ThrowIfNull(controller);
+
+        string id = controller.UserIndex >= 4
+            ? "mouth"
+            : controller.UserIndex.ToString(CultureInfo.InvariantCulture);
+
+        string command = $"$controller {id}";
+        if (bone is null)
+        {
+            return command;
+        }
+
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{command} \"{bone.Name}\" {AxisCode(controller.Type)} {controller.Start:0.######} {controller.End:0.######}");
+    }
+
+    /// <summary>控制器的单轴标志转成 QC 轴名；多轴组合等异常值原样输出数字。</summary>
+    private static string AxisCode(int type) => type switch
+    {
+        (int)StudioMotionFlags.X => "X",
+        (int)StudioMotionFlags.Y => "Y",
+        (int)StudioMotionFlags.Z => "Z",
+        (int)StudioMotionFlags.XRotation => "XR",
+        (int)StudioMotionFlags.YRotation => "YR",
+        (int)StudioMotionFlags.ZRotation => "ZR",
+        _ => type.ToString(CultureInfo.InvariantCulture),
+    };
+
     /// <summary>GoldSrc 写法：$hitbox 组号 "骨骼名" 最小点 最大点。</summary>
     public static string HitboxQc(StudioHitbox h)
     {
