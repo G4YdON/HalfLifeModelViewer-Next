@@ -257,6 +257,9 @@ public sealed partial class SceneView : UserControl
     /// <summary>统计信息刷新时触发，约每秒两次。</summary>
     public event EventHandler<SceneStatistics>? StatisticsUpdated;
 
+    /// <summary>相机类型（轨道 / 自由 / 第一人称）变化时触发，供控制条同步视角按钮的显示。</summary>
+    public event EventHandler? CameraKindChanged;
+
     /// <summary>当前序列序号；-1 表示骨骼静止姿态。</summary>
     public int SequenceIndex
     {
@@ -407,10 +410,10 @@ public sealed partial class SceneView : UserControl
     public (int TopColor, int BottomColor) Colormap => (_topColor, _bottomColor);
 
     /// <summary>把相机恢复到默认轨道视角。</summary>
-    public void ResetCamera() => _camera = _defaultCamera;
+    public void ResetCamera() => ApplyCamera(_defaultCamera);
 
     /// <summary>直接写入相机状态；供信息页回填预设或测试使用。</summary>
-    public void SetCamera(CameraState camera) => _camera = camera;
+    public void SetCamera(CameraState camera) => ApplyCamera(camera);
 
     /// <summary>
     /// 切换相机类型：轨道 / 自由 / 第一人称。轨道与自由之间保持当前位置与视线方向；
@@ -419,8 +422,24 @@ public sealed partial class SceneView : UserControl
     /// </summary>
     public void SetCameraKind(CameraKind kind)
     {
+        CameraKind previous = _camera.Kind;
         _camera = _camera.SetKind(kind);
         ApplyPose(force: true);
+        if (_camera.Kind != previous)
+        {
+            CameraKindChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>写入相机状态，类型真的变了才通知控制条，避免重复刷新视角按钮。</summary>
+    private void ApplyCamera(CameraState camera)
+    {
+        CameraKind previous = _camera.Kind;
+        _camera = camera;
+        if (_camera.Kind != previous)
+        {
+            CameraKindChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>切换透视 / 正交投影。</summary>

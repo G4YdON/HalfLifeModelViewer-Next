@@ -59,6 +59,7 @@ public sealed partial class DocumentView : UserControl
         Scene.SequenceChanged += OnSceneSequenceChanged;
         Scene.StatisticsUpdated += OnSceneStatistics;
         Scene.PickChanged += OnScenePickChanged;
+        Scene.CameraKindChanged += OnSceneCameraKindChanged;
         tab.Document.Changed += OnDocumentChanged;
         tab.Undo.Changed += OnUndoChanged;
 
@@ -72,6 +73,7 @@ public sealed partial class DocumentView : UserControl
         FrameSlider.IsEnabled = false;
         ShowInspector(_page);
         UpdateFrameDisplay();
+        UpdateViewModeButton();
     }
 
     /// <summary>应用全局显示选项（抗锯齿、帧率上限）到本标签的三维视图。</summary>
@@ -186,6 +188,7 @@ public sealed partial class DocumentView : UserControl
         Scene.SequenceChanged -= OnSceneSequenceChanged;
         Scene.StatisticsUpdated -= OnSceneStatistics;
         Scene.PickChanged -= OnScenePickChanged;
+        Scene.CameraKindChanged -= OnSceneCameraKindChanged;
         Scene.ReleaseResources();
         _pages.Clear();
         InspectorHost.Content = null;
@@ -317,6 +320,49 @@ public sealed partial class DocumentView : UserControl
     }
 
     private void OnPlayPauseClick(object sender, RoutedEventArgs e) => PlayPause();
+
+    /// <summary>
+    /// 控制条最左侧的视角按钮：在第一人称与轨道之间切换。
+    /// 当前不是第一人称（轨道或自由）时进入第一人称；已在第一人称则回到轨道。
+    /// </summary>
+    private void OnViewModeClick(object sender, RoutedEventArgs e)
+    {
+        if (_tab is null)
+        {
+            return;
+        }
+
+        Scene.SetCameraKind(Scene.Camera.Kind == CameraKind.FirstPerson
+            ? CameraKind.Orbit
+            : CameraKind.FirstPerson);
+        UpdateViewModeButton();
+
+        // Cameras 页按类型显示不同的行（Center / Position、Navigation 提示），需要重建。
+        RefreshActivePage();
+    }
+
+    private void OnSceneCameraKindChanged(object? sender, EventArgs e) => UpdateViewModeButton();
+
+    /// <summary>按钮上显示当前视角模式；图标区分第一人称与可移动视角。</summary>
+    private void UpdateViewModeButton()
+    {
+        if (_tab is null)
+        {
+            return;
+        }
+
+        CameraKind kind = Scene.Camera.Kind;
+        ViewModeText.Text = kind switch
+        {
+            CameraKind.FirstPerson => "First Person",
+            CameraKind.Free => "Free",
+            _ => "Orbit",
+        };
+        ViewModeIcon.Glyph = kind == CameraKind.FirstPerson ? "\uE77B" : "\uE890";
+        ToolTipService.SetToolTip(ViewModeButton, kind == CameraKind.FirstPerson
+            ? "View: First Person (click for Orbit)"
+            : "View: Orbit (click for First Person)");
+    }
 
     private void OnPreviousFrameClick(object sender, RoutedEventArgs e) => StepFrames(-1);
 

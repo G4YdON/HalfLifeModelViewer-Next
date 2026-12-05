@@ -89,17 +89,34 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
+                <!-- 最左侧切换视角显示：第一人称 ⇄ 轨道。 -->
+                <Button
+                    x:Name="ViewModeButton"
+                    Click="OnViewModeClick"
+                    ToolTipService.ToolTip="Switch view: First Person / Orbit">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon x:Name="ViewModeIcon" FontSize="14" Glyph="&#xE890;" />
+                        <TextBlock
+                            x:Name="ViewModeText"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Text="Orbit" />
+                    </StackPanel>
+                </Button>
+
                 <ComboBox
                     x:Name="SequenceCombo"
+                    Grid.Column="1"
                     MinWidth="170"
                     SelectionChanged="OnSequenceChanged" />
 
                 <StackPanel
-                    Grid.Column="1"
+                    Grid.Column="2"
                     Orientation="Horizontal"
                     Spacing="2">
                     <Button
@@ -118,7 +135,7 @@
 
                 <Slider
                     x:Name="FrameSlider"
-                    Grid.Column="2"
+                    Grid.Column="3"
                     Margin="4,0"
                     Minimum="0"
                     Maximum="0"
@@ -128,7 +145,7 @@
 
                 <TextBlock
                     x:Name="FrameText"
-                    Grid.Column="3"
+                    Grid.Column="4"
                     MinWidth="150"
                     VerticalAlignment="Center"
                     FontSize="12"
