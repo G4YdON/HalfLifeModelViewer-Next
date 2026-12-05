@@ -48,10 +48,9 @@
     <Feature Id="ProductFeature" Title="HalfLifeModelViewer-Next" Level="1">
       <ComponentGroupRef Id="AppFiles" />
       <ComponentRef Id="ApplicationShortcut" />
-      <ComponentRef Id="LicenseFile" />
     </Feature>
 
-    <!-- 发布目录里的全部文件（exe、WinUI/Windows App SDK 运行库、Assets 等）。 -->
+    <!-- 发布目录里的全部文件（exe、WinUI/Windows App SDK 运行库、Assets、LICENSE.txt 等）。 -->
     <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
       <Files Include="$(var.PublishDir)\**" />
     </ComponentGroup>
@@ -78,11 +77,6 @@
           Type="integer"
           Value="1"
           KeyPath="yes" />
-    </Component>
-
-    <!-- 许可文件随程序一起安装。 -->
-    <Component Id="LicenseFile" Directory="INSTALLFOLDER" Guid="*">
-      <File Id="LicenseTxt" Source="$(var.RepoRoot)\LICENSE" Name="LICENSE.txt" KeyPath="yes" />
     </Component>
 
   </Package>
