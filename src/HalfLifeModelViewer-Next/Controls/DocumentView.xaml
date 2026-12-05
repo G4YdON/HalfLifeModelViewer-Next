@@ -8,6 +8,95 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
+    <UserControl.Resources>
+        <!--
+            底部控制条的分段模式按钮：仿分段控件的样式。
+            外层是圆角胶囊，段本身不画边框；选中段用系统强调色填充、文字反白，
+            未选中与悬停段只做透明/微亮处理，和系统 ToggleButton 的方块描边区分开。
+            选中态与 WinUI 默认模板一样放在 CommonStates 组里（Checked* 系列），
+            每个状态都显式写回背景与前景，避免状态切换后残留上一状态的颜色。
+        -->
+        <Style x:Key="SegmentToggleStyle" TargetType="ToggleButton">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid>
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal">
+                                        <VisualState.Setters>
+                                            <Setter Target="SegmentRoot.Background" Value="Transparent" />
+                                            <Setter Target="SegmentText.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="SegmentRoot.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                                            <Setter Target="SegmentText.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="SegmentRoot.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                                            <Setter Target="SegmentText.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="SegmentRoot.Opacity" Value="0.4" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Checked">
+                                        <VisualState.Setters>
+                                            <Setter Target="SegmentRoot.Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                                            <Setter Target="SegmentText.Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedPointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="SegmentRoot.Background" Value="{ThemeResource AccentFillColorSecondaryBrush}" />
+                                            <Setter Target="SegmentText.Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedPressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="SegmentRoot.Background" Value="{ThemeResource AccentFillColorTertiaryBrush}" />
+                                            <Setter Target="SegmentText.Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CheckedDisabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="SegmentRoot.Background" Value="{ThemeResource AccentFillColorDisabledBrush}" />
+                                            <Setter Target="SegmentText.Foreground" Value="{ThemeResource TextOnAccentFillColorDisabledBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+
+                            <Border
+                                x:Name="SegmentRoot"
+                                Padding="{TemplateBinding Padding}"
+                                Background="Transparent"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                                <TextBlock
+                                    x:Name="SegmentText"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontSize="{TemplateBinding FontSize}"
+                                    Text="{TemplateBinding Content}" />
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <Grid
         AllowDrop="True"
         DragOver="OnViewDragOver"
@@ -94,20 +183,38 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <!-- 最左侧切换视角显示：第一人称 ⇄ 轨道。 -->
-                <Button
-                    x:Name="ViewModeButton"
-                    Click="OnViewModeClick"
-                    ToolTipService.ToolTip="Switch view: First Person / Orbit">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon x:Name="ViewModeIcon" FontSize="14" Glyph="&#xE890;" />
-                        <TextBlock
-                            x:Name="ViewModeText"
-                            VerticalAlignment="Center"
-                            FontSize="12"
-                            Text="Orbit" />
+                <!-- 最左侧的分段视角控件：轨道 / 自由 / 第一人称，选中项即当前相机类型。 -->
+                <Border
+                    Padding="2"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource ControlFillColorSecondaryBrush}"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <ToggleButton
+                            x:Name="OrbitSegment"
+                            Click="OnViewModeSegmentClick"
+                            Content="Orbit"
+                            Style="{StaticResource SegmentToggleStyle}"
+                            Tag="Orbit"
+                            ToolTipService.ToolTip="Orbit camera around the model" />
+                        <ToggleButton
+                            x:Name="FreeSegment"
+                            Click="OnViewModeSegmentClick"
+                            Content="Free"
+                            Style="{StaticResource SegmentToggleStyle}"
+                            Tag="Free"
+                            ToolTipService.ToolTip="Free fly camera" />
+                        <ToggleButton
+                            x:Name="FirstPersonSegment"
+                            Click="OnViewModeSegmentClick"
+                            Content="First Person"
+                            Style="{StaticResource SegmentToggleStyle}"
+                            Tag="FirstPerson"
+                            ToolTipService.ToolTip="Fixed at origin, facing +X (V models)" />
                     </StackPanel>
-                </Button>
+                </Border>
 
                 <ComboBox
                     x:Name="SequenceCombo"

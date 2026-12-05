@@ -7,6 +7,7 @@ using HalfLifeModelViewer_Next.Models;
 using HalfLifeModelViewer_Next.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
@@ -26,6 +27,7 @@ public sealed partial class DocumentView : UserControl
     private DocumentTab? _tab;
     private InspectorPage _page = InspectorPage.ModelData;
     private bool _updatingTimeline;
+    private bool _viewModeSyncing;
     private bool _disposed;
 
     private double _splitterStartX;
@@ -322,28 +324,44 @@ public sealed partial class DocumentView : UserControl
     private void OnPlayPauseClick(object sender, RoutedEventArgs e) => PlayPause();
 
     /// <summary>
-    /// 控制条最左侧的视角按钮：在第一人称与轨道之间切换。
-    /// 当前不是第一人称（轨道或自由）时进入第一人称；已在第一人称则回到轨道。
+    /// 分段视角控件的点击：直接把相机切到该段对应的类型（轨道 / 自由 / 第一人称）。
+    /// ToggleButton 互斥由 <see cref="UpdateViewModeButton"/> 统一回填，因此这里只处理选中段，
+    /// 再次点击已选中的段不会关闭该模式。
     /// </summary>
-    private void OnViewModeClick(object sender, RoutedEventArgs e)
+    private void OnViewModeSegmentClick(object sender, RoutedEventArgs e)
     {
-        if (_tab is null)
+        if (_viewModeSyncing || _tab is null || sender is not ToggleButton segment)
         {
             return;
         }
 
-        Scene.SetCameraKind(Scene.Camera.Kind == CameraKind.FirstPerson
-            ? CameraKind.Orbit
-            : CameraKind.FirstPerson);
-        UpdateViewModeButton();
+        if (segment.Tag is not string tag || !Enum.TryParse(tag, out CameraKind kind))
+        {
+            UpdateViewModeButton();
+            return;
+        }
 
-        // Cameras 页按类型显示不同的行（Center / Position、Navigation 提示），需要重建。
-        RefreshActivePage();
+        if (Scene.Camera.Kind != kind)
+        {
+            Scene.SetCameraKind(kind);
+
+            // 从第一人称（固定在原点）回到轨道时位置仍在模型内部，画面会是空的；
+            // 这里回到本模型的默认取景，切回轨道就能直接看到模型。
+            if (kind == CameraKind.Orbit)
+            {
+                Scene.ResetCamera();
+            }
+
+            // Cameras 页按类型显示不同的行（Center / Position、Navigation 提示），需要重建。
+            RefreshActivePage();
+        }
+
+        UpdateViewModeButton();
     }
 
     private void OnSceneCameraKindChanged(object? sender, EventArgs e) => UpdateViewModeButton();
 
-    /// <summary>按钮上显示当前视角模式；图标区分第一人称与可移动视角。</summary>
+    /// <summary>让分段控件只高亮当前相机类型；切换过程中屏蔽重入。</summary>
     private void UpdateViewModeButton()
     {
         if (_tab is null)
@@ -352,16 +370,17 @@ public sealed partial class DocumentView : UserControl
         }
 
         CameraKind kind = Scene.Camera.Kind;
-        ViewModeText.Text = kind switch
+        _viewModeSyncing = true;
+        try
         {
-            CameraKind.FirstPerson => "First Person",
-            CameraKind.Free => "Free",
-            _ => "Orbit",
-        };
-        ViewModeIcon.Glyph = kind == CameraKind.FirstPerson ? "\uE77B" : "\uE890";
-        ToolTipService.SetToolTip(ViewModeButton, kind == CameraKind.FirstPerson
-            ? "View: First Person (click for Orbit)"
-            : "View: Orbit (click for First Person)");
+            OrbitSegment.IsChecked = kind == CameraKind.Orbit;
+            FreeSegment.IsChecked = kind == CameraKind.Free;
+            FirstPersonSegment.IsChecked = kind == CameraKind.FirstPerson;
+        }
+        finally
+        {
+            _viewModeSyncing = false;
+        }
     }
 
     private void OnPreviousFrameClick(object sender, RoutedEventArgs e) => StepFrames(-1);
