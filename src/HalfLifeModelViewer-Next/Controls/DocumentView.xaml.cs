@@ -114,8 +114,12 @@ public sealed partial class DocumentView : UserControl
         // 结构条目各自保留单独选中：切换信息页不清空，三维视图里的高亮与各页的
         // 下拉框选择、Show All 状态都保持不变。关掉某一类的显示时才由 Model Display 页清除。
 
-        // 与参考项目一致：打开 Textures 页时，三维视图切换为贴图视图。
-        Scene.TextureViewActive = page == InspectorPage.Textures;
+        // 离开 Textures 页时关掉贴图覆盖层；进入时由该页顶部的 Model / Texture 模式控件决定。
+        if (page != InspectorPage.Textures)
+        {
+            Scene.TextureViewActive = false;
+        }
+
         inspector.Refresh();
     }
 

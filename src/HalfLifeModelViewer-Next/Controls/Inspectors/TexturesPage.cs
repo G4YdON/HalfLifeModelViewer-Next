@@ -12,9 +12,10 @@ using WinRT.Interop;
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
 /// <summary>
-/// Texture 页：列表、名称、属性摘要、标志编辑、玩家颜色、BMP 导入/导出，
-/// 以及贴图视图的倍率与 UV 选项。贴图画在三维视图上的 <see cref="TextureView"/> 里
-/// （与参考项目一致），倍率与 UV 开关由它保存；标志、名称与导入通过撤销栈进入文档。
+/// Texture 页：顶部的 Model / Texture 显示模式切换、列表、名称、属性摘要、标志编辑、
+/// 玩家颜色、BMP 导入/导出，以及贴图视图的倍率与 UV 选项。贴图画在三维视图上的
+/// <see cref="TextureView"/> 里（与参考项目一致），倍率与 UV 开关由它保存；
+/// 标志、名称与导入通过撤销栈进入文档。
 /// </summary>
 internal sealed class TexturesPage : InspectorPageBase
 {
@@ -23,9 +24,14 @@ internal sealed class TexturesPage : InspectorPageBase
     // 控件默认高度 44，会占掉不少纵向空间；滑块本体只有 20 高。
     private const double SliderHeight = 32;
 
+    // 显示模式：Model 看三维模型本体，Texture 看贴图覆盖层（默认，与之前一致）。
+    private const int ModelDisplayMode = 0;
+    private const int TextureDisplayMode = 1;
+
     private ComboBox? _textures;
     private int _detailStart;
     private int _selected;
+    private int _displayMode = TextureDisplayMode;
     private IReadOnlyList<(StudioSubModel SubModel, StudioMesh Mesh)> _meshes = [];
     private Slider? _scaleSlider;
     private bool _syncingScale;
@@ -53,6 +59,9 @@ internal sealed class TexturesPage : InspectorPageBase
 
     public override void Refresh()
     {
+        // 三维视图显示模型还是贴图由本页的模式控件决定；离开本页时由 DocumentView 关闭。
+        ApplyDisplayMode();
+
         // 尽量就地回填：整页重建会重新加载每个复选框，勾选一个标志时其余标志的
         // 勾选动画也会跟着重播一遍，贴图视图还会被重置回居中位置。
         if (SyncInPlace())
@@ -94,6 +103,9 @@ internal sealed class TexturesPage : InspectorPageBase
             return;
         }
 
+        // 顶部：切换三维视图显示模型还是贴图。
+        AddDisplayModeSelector();
+
         // 重建页面时保留当前选择，避免每次编辑后跳回第一张纹理。
         _selected = Math.Clamp(_selected, 0, textures.Count - 1);
         _textures = AddInlineCombo("Texture", combo =>
@@ -107,6 +119,73 @@ internal sealed class TexturesPage : InspectorPageBase
         });
         _detailStart = Root.Children.Count;
         ShowTexture();
+    }
+
+    /// <summary>页面顶部的显示模式控件：Model（三维模型）与 Texture（贴图覆盖层）。</summary>
+    private void AddDisplayModeSelector()
+    {
+        var selector = new SegmentedControl("Model", "Texture")
+        {
+            Margin = new Thickness(0, 0, 0, 4),
+        };
+        selector.Select(_displayMode);
+        selector.SelectionChanged += (_, _) =>
+        {
+            if (Updating || selector.SelectedIndex < 0)
+            {
+                return;
+            }
+
+            _displayMode = selector.SelectedIndex;
+            ApplyDisplayMode();
+        };
+
+        Root.Children.Add(selector);
+    }
+
+    /// <summary>
+    /// 按当前显示模式切换三维视图：Model 显示模型本体，Texture 显示贴图覆盖层。
+    /// 贴图覆盖层被清空后（切到 Model、离开本页）再由这里重新填上当前纹理。
+    /// </summary>
+    private void ApplyDisplayMode()
+    {
+        bool textureMode = _displayMode != ModelDisplayMode;
+        if (Scene is not null)
+        {
+            Scene.TextureViewActive = textureMode;
+        }
+
+        if (textureMode)
+        {
+            ShowSelectedTexture();
+        }
+    }
+
+    /// <summary>在贴图视图里显示当前选中的纹理；已经显示同一张时不重复居中。</summary>
+    private void ShowSelectedTexture()
+    {
+        if (Tab is null || View is null)
+        {
+            return;
+        }
+
+        var textures = Tab.Document.Textures;
+        if (_selected < 0 || _selected >= textures.Count)
+        {
+            return;
+        }
+
+        var texture = textures[_selected];
+        if (ReferenceEquals(View.Texture, texture))
+        {
+            return;
+        }
+
+        _meshes = FindMeshes(texture.Index);
+        (int top, int bottom) = Scene?.Colormap ?? (View.TopColor, View.BottomColor);
+        View.TopColor = top;
+        View.BottomColor = bottom;
+        View.Show(texture, _meshes);
     }
 
     private void OnTextureSelected(ComboBox combo)
@@ -157,14 +236,8 @@ internal sealed class TexturesPage : InspectorPageBase
         SyncName(texture);
         SyncFlags(texture);
 
-        // 离开 Textures 页时贴图视图会被清空，重新进入时要重新显示同一张纹理。
-        if (!ReferenceEquals(View.Texture, texture))
-        {
-            (int top, int bottom) = Scene?.Colormap ?? (View.TopColor, View.BottomColor);
-            View.TopColor = top;
-            View.BottomColor = bottom;
-            View.Show(texture, _meshes);
-        }
+        // 离开 Textures 页或切到 Model 模式时贴图视图会被清空，回到贴图模式时要重新显示。
+        ShowSelectedTexture();
 
         return true;
     }
