@@ -1,5 +1,6 @@
 ﻿using System.Buffers.Binary;
 using System.IO;
+using System.Numerics;
 
 namespace HalfLifeModelViewer.Core.Mdl;
 
@@ -7,7 +8,8 @@ namespace HalfLifeModelViewer.Core.Mdl;
 /// 把文档里可编辑的字段写回 <c>.mdl</c>。做法是「就地补丁」：按原文件布局把固定长度的
 /// 字段覆盖掉，其余字节原样保留——不重新序列化整个文件，因此不会丢未知数据、不会打乱偏移，
 /// 也不需要处理序列组等外部文件。
-/// 目前可编辑字段是纹理名称、纹理标志、序列事件（帧号、事件编号、选项）、碰撞盒的 Hitgroup、
+/// 目前可编辑字段是纹理名称、纹理标志、序列属性（名称、FPS、循环标志、Activity、ActivityWeight、
+/// 线性移动、混合范围）、序列事件（帧号、事件编号、选项）、碰撞盒的 Hitgroup，
 /// 骨骼控制器（Start/End/Rest/Index 以及与骨骼轴的连接），以及附件（名称、所挂骨骼、Origin）。
 /// 纹理在外部 <c>&lt;name&gt;T.mdl</c> 里时改的是那个文件；事件总在主文件里。
 /// 事件数量没变时原地改写那 76 字节的表项；增删事件会改变表的大小，此时把该序列的事件表
@@ -23,8 +25,19 @@ public static class StudioModelWriter
     private const int NumSequencesOffset = 164;
     private const int SequenceIndexOffset = 168;
     private const int SequenceSize = 176;
+    private const int SequenceLabelOffset = 0;
+    private const int SequenceLabelBytes = 32;
+    private const int SequenceFpsOffset = 32;
+    private const int SequenceFlagsOffset = 36;
+    private const int SequenceActivityOffset = 40;
+    private const int SequenceActivityWeightOffset = 44;
     private const int SequenceEventCountOffset = 48;
     private const int SequenceEventIndexOffset = 52;
+    private const int SequenceLinearMovementOffset = 76;
+    private const int SequenceBlendCountOffset = 120;
+    private const int SequenceBlendTypeOffset = 128;
+    private const int SequenceBlendStartOffset = 136;
+    private const int SequenceBlendEndOffset = 144;
 
     private const int HitboxCountOffset = 156;
     private const int HitboxIndexOffset = 160;
@@ -104,6 +117,11 @@ public static class StudioModelWriter
             }
         }
 
+        if (PatchSequenceProperties(mainBytes, document, mainPath))
+        {
+            mainDirty = true;
+        }
+
         if (PatchSequenceEvents(ref mainBytes, document, mainPath))
         {
             mainDirty = true;
@@ -180,7 +198,98 @@ public static class StudioModelWriter
     }
 
     /// <summary>
-    /// 写回每条序列的事件表。数量与磁盘一致时原地改写（只在内容不同时动字节）；
+    /// 把每条序列的属性就地写回序列表：名称、FPS、标志、Activity、ActivityWeight、线性移动与
+    /// 两条混合轴（类型/起点/终点）。表项 176 字节，字段偏移与加载器一致；只改值不同的字节，
+    /// 文件长度不变。混合轴按文件里的 <c>numblends</c> 决定写几条，不碰未使用的槽位。
+    /// </summary>
+    private static bool PatchSequenceProperties(byte[] bytes, StudioModelDocument document, string path)
+    {
+        var buffer = new MdlBuffer(bytes, path);
+
+        int count = buffer.ReadInt32(NumSequencesOffset, "Sequence count");
+        int table = buffer.ReadInt32(SequenceIndexOffset, "Sequence table offset");
+
+        if (count != document.Sequences.Count)
+        {
+            throw new MdlSaveException(
+                $"Cannot save {Path.GetFileName(path)}: the file now contains {count} sequences, "
+                + $"but the loaded model has {document.Sequences.Count}. The file changed on disk; reopen it and edit again.");
+        }
+
+        buffer.EnsureArray(table, count, SequenceSize, "Sequence table");
+
+        // 先把所有名称编码好：编码失败时文件一个字节都还没动。
+        var names = new byte[count][];
+        for (int i = 0; i < count; i++)
+        {
+            StudioSequence sequence = document.Sequences[i];
+
+            if (!NameCodec.TryEncode(sequence.Name ?? string.Empty, SequenceLabelBytes - 1, out names[i]))
+            {
+                throw new MdlSaveException(
+                    $"Sequence {i} name \"{sequence.Name}\" cannot be written to a .mdl name field "
+                    + $"(Windows-1252 only, at most {SequenceLabelBytes - 1} bytes) ({Path.GetFileName(path)}).");
+            }
+
+            if (!float.IsFinite(sequence.Fps))
+            {
+                throw new MdlSaveException($"Sequence {i} has a non-finite frame rate ({Path.GetFileName(path)}).");
+            }
+
+            if (!IsFinite(sequence.LinearMovement)
+                || !IsFinite(sequence.BoundsMin)
+                || !IsFinite(sequence.BoundsMax))
+            {
+                throw new MdlSaveException($"Sequence {i} has non-finite movement or bounds ({Path.GetFileName(path)}).");
+            }
+        }
+
+        bool changed = false;
+
+        for (int i = 0; i < count; i++)
+        {
+            StudioSequence sequence = document.Sequences[i];
+            int offset = table + i * SequenceSize;
+
+            changed |= PatchName(
+                buffer, bytes, offset + SequenceLabelOffset, SequenceLabelBytes, names[i], "Sequence name");
+            changed |= PatchSingle(buffer, bytes, offset + SequenceFpsOffset, sequence.Fps, "Sequence FPS");
+            changed |= PatchInt32(buffer, bytes, offset + SequenceFlagsOffset, (int)sequence.Flags, "Sequence flags");
+            changed |= PatchInt32(buffer, bytes, offset + SequenceActivityOffset, sequence.Activity, "Sequence activity");
+            changed |= PatchInt32(
+                buffer, bytes, offset + SequenceActivityWeightOffset, sequence.ActivityWeight, "Sequence activity weight");
+            changed |= PatchSingle(
+                buffer, bytes, offset + SequenceLinearMovementOffset, sequence.LinearMovement.X, "Sequence linear movement");
+            changed |= PatchSingle(
+                buffer, bytes, offset + SequenceLinearMovementOffset + 4, sequence.LinearMovement.Y, "Sequence linear movement");
+            changed |= PatchSingle(
+                buffer, bytes, offset + SequenceLinearMovementOffset + 8, sequence.LinearMovement.Z, "Sequence linear movement");
+
+            int blendCount = Math.Clamp(buffer.ReadInt32(offset + SequenceBlendCountOffset, "Blend count"), 0, 2);
+            for (int blend = 0; blend < blendCount; blend++)
+            {
+                StudioSequenceBlend value = sequence.Blends.ElementAtOrDefault(blend);
+
+                if (!IsFinite(value.Start) || !IsFinite(value.End))
+                {
+                    throw new MdlSaveException(
+                        $"Sequence {i} blend {blend} has a non-finite range ({Path.GetFileName(path)}).");
+                }
+
+                changed |= PatchInt32(
+                    buffer, bytes, offset + SequenceBlendTypeOffset + blend * sizeof(int), value.Type, "Blend axis type");
+                changed |= PatchSingle(
+                    buffer, bytes, offset + SequenceBlendStartOffset + blend * sizeof(float), value.Start, "Blend start");
+                changed |= PatchSingle(
+                    buffer, bytes, offset + SequenceBlendEndOffset + blend * sizeof(float), value.End, "Blend end");
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// 把每条序列的事件表写回。数量与磁盘一致时原地改写（只在内容不同时动字节）；
     /// 数量不一致时把新表追加到文件末尾，再把序列头的事件偏移与数量指过去。
     /// 返回是否改动了文件；文件可能因此变长（<paramref name="bytes"/> 被替换）。
     /// </summary>
@@ -549,6 +658,11 @@ public static class StudioModelWriter
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset, sizeof(int)), wanted);
         return true;
     }
+
+    private static bool IsFinite(float value) => float.IsFinite(value);
+
+    private static bool IsFinite(Vector3 value)
+        => IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
 
     /// <summary>把一条序列的事件列表编码成表：帧号、事件编号、类型、64 字节选项。</summary>
     private static byte[] EncodeEvents(StudioSequence sequence, int sequenceIndex, string path)

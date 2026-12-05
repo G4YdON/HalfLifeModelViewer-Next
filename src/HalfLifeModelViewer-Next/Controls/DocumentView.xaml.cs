@@ -263,7 +263,35 @@ public sealed partial class DocumentView : UserControl
     private void OnDocumentChanged(object? sender, ModelChangedEventArgs e)
     {
         Scene.RefreshDocument(e.Kind);
+
+        // 序列改名或改帧率后，时间轴的序列列表与 FPS 显示要跟着变。
+        if ((e.Kind & ModelChangeKind.Sequences) != 0)
+        {
+            RefreshSequenceNames();
+            UpdateFrameDisplay();
+        }
+
         RefreshActivePage();
+    }
+
+    /// <summary>按文档里的序列名重建时间轴下拉框，并保留当前选中项。</summary>
+    private void RefreshSequenceNames()
+    {
+        if (_tab is null)
+        {
+            return;
+        }
+
+        _updatingTimeline = true;
+        try
+        {
+            BuildSequenceList();
+            SequenceCombo.SelectedIndex = Math.Clamp(Scene.SequenceIndex + 1, 0, Math.Max(0, SequenceCombo.Items.Count - 1));
+        }
+        finally
+        {
+            _updatingTimeline = false;
+        }
     }
 
     private void OnUndoChanged(object? sender, EventArgs e)
