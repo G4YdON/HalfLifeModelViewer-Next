@@ -2,7 +2,7 @@
 
 GoldSrc StudioModel（IDST v10）模型的查看与编辑工具：WinUI 3 桌面应用，D3D11 渲染，
 可打开 Half-Life、Counter-Strike 1.6、Sven Co-op 等游戏的 `.mdl`，播放序列、查看 13 个信息页，
-在三维视图里勾选 Structure 页对应条目的 `Selectable` 后左键点选骨骼、控制器、附件与碰撞盒，并就地修改纹理名称/标志、序列事件、骨骼控制器与 Hitgroup 后写回原文件。
+在三维视图里勾选 Structure 页对应条目的 `Selectable` 后左键点选骨骼、控制器、附件与碰撞盒，并就地修改纹理名称/标志、序列事件、骨骼控制器、附件与 Hitgroup 后写回原文件。
 
 ## 环境要求
 
@@ -87,8 +87,10 @@ powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1          # 先发
 - 纹理名称（Windows-1252，最多 63 字节）与纹理标志
 - 序列事件：帧号、事件编号、选项（最多 63 字节）
 - 骨骼控制器：Start、End、Rest、Index（Controller 0–3 / Mouth 0–3）以及驱动的骨骼与轴（Bone / Axis）
+- 附件：名称（Windows-1252，最多 31 字节且不与其他附件重名）、所挂骨骼与 Origin；Type 与 Vectors 只读
 
 Bone Controllers 页的 `Value` 滑条用于实时预览控制器姿态（普通控制器取 Start–End，嘴部取 0–64），只改变当前视图，不写入 `.mdl`。
+Attachments 页的名称在回车或失焦时提交，非法名称会回退；Bone 与 Origin 改动即提交。
 
 `Save` / Ctrl+S 就地写回 `.mdl`：固定长度字段原地改写；事件增删时把该序列的事件表追加到
 文件末尾并更新序列头与文件头长度。不做整文件重写，也不提供「另存为」。详见执行文档 §5.9。
