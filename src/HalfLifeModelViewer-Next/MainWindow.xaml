@@ -15,6 +15,65 @@
     <Grid
         x:Name="Root"
         KeyboardAcceleratorPlacementMode="Hidden">
+
+        <Grid.Resources>
+            <!--
+                左上角工具栏按钮的统一风格：未激活时完全透明，悬停/按下用主题的浮起色，
+                禁用时只淡化文字、不画灰色按钮底，避免 Save/Undo/Redo 与 Open/Screenshot 外观不一致。
+            -->
+            <Style
+                x:Key="ToolbarButtonStyle"
+                BasedOn="{StaticResource DefaultButtonStyle}"
+                TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="10,5" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid Background="Transparent">
+                                <Border
+                                    x:Name="Background"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="{TemplateBinding CornerRadius}" />
+                                <ContentPresenter
+                                    x:Name="ContentPresenter"
+                                    Padding="{TemplateBinding Padding}"
+                                    HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    ContentTransitions="{TemplateBinding ContentTransitions}"
+                                    Foreground="{TemplateBinding Foreground}" />
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Background.Background" Value="{ThemeResource ButtonBackgroundPointerOver}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Background.Background" Value="{ThemeResource ButtonBackgroundPressed}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ButtonForegroundDisabled}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </Grid.Resources>
         <Grid.KeyboardAccelerators>
             <KeyboardAccelerator
                 Key="O"
@@ -91,9 +150,7 @@
                 Spacing="2"
                 VerticalAlignment="Center">
                 <Button
-                    Padding="10,5"
-                    Background="Transparent"
-                    BorderThickness="0"
+                    Style="{StaticResource ToolbarButtonStyle}"
                     Click="OnOpenClick"
                     ToolTipService.ToolTip="Open Model">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -103,9 +160,7 @@
                 </Button>
                 <Button
                     x:Name="SaveButton"
-                    Padding="10,5"
-                    Background="Transparent"
-                    BorderThickness="0"
+                    Style="{StaticResource ToolbarButtonStyle}"
                     IsEnabled="False"
                     Click="OnSaveClick"
                     ToolTipService.ToolTip="Save Model (Ctrl+S)">
@@ -115,9 +170,7 @@
                     </StackPanel>
                 </Button>
                 <Button
-                    Padding="10,5"
-                    Background="Transparent"
-                    BorderThickness="0"
+                    Style="{StaticResource ToolbarButtonStyle}"
                     Click="OnScreenshotClick"
                     ToolTipService.ToolTip="Save Screenshot (F10)">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -127,9 +180,7 @@
                 </Button>
                 <Button
                     x:Name="UndoButton"
-                    Padding="10,5"
-                    Background="Transparent"
-                    BorderThickness="0"
+                    Style="{StaticResource ToolbarButtonStyle}"
                     IsEnabled="False"
                     Click="OnUndoClick"
                     ToolTipService.ToolTip="Undo (Ctrl+Z)">
@@ -140,9 +191,7 @@
                 </Button>
                 <Button
                     x:Name="RedoButton"
-                    Padding="10,5"
-                    Background="Transparent"
-                    BorderThickness="0"
+                    Style="{StaticResource ToolbarButtonStyle}"
                     IsEnabled="False"
                     Click="OnRedoClick"
                     ToolTipService.ToolTip="Redo (Ctrl+Y)">
