@@ -44,6 +44,11 @@ internal sealed class ModelDisplayPage : InspectorPageBase
         AddSlider("Opacity", 100, settings.Opacity * 100f, v =>
             Write(s => s with { Opacity = (float)(v / 100.0) }));
 
+        AddSection("Mirror");
+        AddCheck("Mirror On X Axis", settings.MirrorX, v => Write(s => s with { MirrorX = v }));
+        AddCheck("Mirror On Y Axis", settings.MirrorY, v => Write(s => s with { MirrorY = v }));
+        AddCheck("Mirror On Z Axis", settings.MirrorZ, v => Write(s => s with { MirrorZ = v }));
+
         AddSection("Display");
         AddCheck("Backface Culling", settings.CullBackfaces, v => Write(s => s with { CullBackfaces = v }));
         AddCheck("Wireframe Overlay", settings.WireframeOverlay, v => Write(s => s with { WireframeOverlay = v }));

@@ -1,3 +1,5 @@
+using System.Numerics;
+using HalfLifeModelViewer.Core.Animation;
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using Xunit;
@@ -211,6 +213,69 @@ public sealed class StudioModelWriterTests
         Assert.False(RenameTextureCommand.IsValidName(document, 0, "\u4E2D\u6587.bmp"));
         Assert.True(RenameTextureCommand.IsValidName(document, 0, "caf\u00E9.bmp"));
     }
+
+    [Fact]
+    public void Save_WritesTransform_ThatReloadsFromDisk()
+    {
+        string path = CopyModel("transform.mdl");
+        StudioModelDocument document = StudioModelLoader.Load(path).Document;
+        var stack = new UndoStack(document);
+
+        var target = new ModelTransform(new Vector3(0f, 0f, 45f), 1.5f, new Vector3(4f, -3f, 2f));
+        stack.Execute(new TransformModelCommand(document, target, TransformScaleFlags.All));
+
+        Vector3 vertex = document.BodyParts[0].SubModels[0].Vertices[0].Position;
+        Vector3 bone = new(
+            document.Bones[0].Values[0], document.Bones[0].Values[1], document.Bones[0].Values[2]);
+        Matrix4x4 rotation = BoneRotation(document, 0);
+        Vector3 hitboxMin = document.Hitboxes[0].Min;
+        Vector3 sequenceMin = document.Sequences[0].BoundsMin;
+        Vector3 eye = document.Header.EyePosition;
+        Vector3 attachment = document.Attachments.Count > 0
+            ? document.Attachments[0].Origin
+            : Vector3.Zero;
+
+        StudioModelWriter.Save(document);
+        StudioModelDocument reloaded = StudioModelLoader.Load(path).Document;
+
+        AssertClose(vertex, reloaded.BodyParts[0].SubModels[0].Vertices[0].Position);
+        AssertClose(bone, new Vector3(
+            reloaded.Bones[0].Values[0], reloaded.Bones[0].Values[1], reloaded.Bones[0].Values[2]));
+        AssertClose(rotation, BoneRotation(reloaded, 0));
+        AssertClose(hitboxMin, reloaded.Hitboxes[0].Min);
+        AssertClose(sequenceMin, reloaded.Sequences[0].BoundsMin);
+        AssertClose(eye, reloaded.Header.EyePosition);
+
+        if (reloaded.Attachments.Count > 0)
+        {
+            AssertClose(attachment, reloaded.Attachments[0].Origin);
+        }
+    }
+
+    private static void AssertClose(Vector3 expected, Vector3 actual)
+        => Assert.True(
+            Vector3.Distance(expected, actual) <= 1e-4f,
+            $"expected {expected}, actual {actual}");
+
+    private static Matrix4x4 BoneRotation(StudioModelDocument document, int index)
+    {
+        StudioBone bone = document.Bones[index];
+        return StudioEuler.ToMatrix(
+            StudioEuler.ToQuaternion(new Vector3(bone.Values[3], bone.Values[4], bone.Values[5])));
+    }
+
+    private static void AssertClose(Matrix4x4 expected, Matrix4x4 actual)
+        => Assert.True(
+            MathF.Abs(expected.M11 - actual.M11) <= 1e-4f
+            && MathF.Abs(expected.M12 - actual.M12) <= 1e-4f
+            && MathF.Abs(expected.M13 - actual.M13) <= 1e-4f
+            && MathF.Abs(expected.M21 - actual.M21) <= 1e-4f
+            && MathF.Abs(expected.M22 - actual.M22) <= 1e-4f
+            && MathF.Abs(expected.M23 - actual.M23) <= 1e-4f
+            && MathF.Abs(expected.M31 - actual.M31) <= 1e-4f
+            && MathF.Abs(expected.M32 - actual.M32) <= 1e-4f
+            && MathF.Abs(expected.M33 - actual.M33) <= 1e-4f,
+            $"expected {expected}, actual {actual}");
 
     private static StudioTexture NewTexture(StudioModelDocument document)
         => new()

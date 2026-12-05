@@ -40,6 +40,8 @@ public static class StudioModelWriter
     private const int SequenceEventCountOffset = 48;
     private const int SequenceEventIndexOffset = 52;
     private const int SequenceLinearMovementOffset = 76;
+    private const int SequenceBoundsMinOffset = 96;
+    private const int SequenceBoundsMaxOffset = 108;
     private const int SequenceBlendCountOffset = 120;
     private const int SequenceBlendTypeOffset = 128;
     private const int SequenceBlendStartOffset = 136;
@@ -49,6 +51,8 @@ public static class StudioModelWriter
     private const int HitboxIndexOffset = 160;
     private const int HitboxSize = 32;
     private const int HitboxGroupOffset = 4;
+    private const int HitboxMinOffset = 8;
+    private const int HitboxMaxOffset = 20;
 
     private const int SequenceEventSize = 76;
     private const int EventOptionsOffset = 12;
@@ -88,6 +92,8 @@ public static class StudioModelWriter
     private const int BodyPartTableOffset = 208;
     private const int BodyPartSize = 76;
     private const int SubModelSize = 112;
+    private const int SubModelVertexCountOffset = 80;
+    private const int SubModelVertexOffset = 88;
     private const int MeshSize = 20;
 
     private const int AttachmentCountOffset = 212;
@@ -149,6 +155,11 @@ public static class StudioModelWriter
             mainDirty = true;
         }
 
+        if (PatchVertices(mainBytes, document, mainPath))
+        {
+            mainDirty = true;
+        }
+
         if (PatchSequenceProperties(mainBytes, document, mainPath))
         {
             mainDirty = true;
@@ -159,7 +170,7 @@ public static class StudioModelWriter
             mainDirty = true;
         }
 
-        if (PatchHitboxGroups(mainBytes, document, mainPath))
+        if (PatchHitboxes(mainBytes, document, mainPath))
         {
             mainDirty = true;
         }
@@ -623,6 +634,10 @@ public static class StudioModelWriter
                 buffer, bytes, offset + SequenceLinearMovementOffset + 4, sequence.LinearMovement.Y, "Sequence linear movement");
             changed |= PatchSingle(
                 buffer, bytes, offset + SequenceLinearMovementOffset + 8, sequence.LinearMovement.Z, "Sequence linear movement");
+            changed |= PatchVector(
+                buffer, bytes, offset + SequenceBoundsMinOffset, sequence.BoundsMin, "Sequence bounding box min");
+            changed |= PatchVector(
+                buffer, bytes, offset + SequenceBoundsMaxOffset, sequence.BoundsMax, "Sequence bounding box max");
 
             int blendCount = Math.Clamp(buffer.ReadInt32(offset + SequenceBlendCountOffset, "Blend count"), 0, 2);
             for (int blend = 0; blend < blendCount; blend++)
@@ -788,10 +803,10 @@ public static class StudioModelWriter
     }
 
     /// <summary>
-    /// 把每个碰撞盒的 Hitgroup 就地写回碰撞盒表（表项 32 字节，Hitgroup 在 +4）。
-    /// 只在值不同时改字节；数量与磁盘不一致说明文件被改过，拒绝保存。
+    /// 把每个碰撞盒的 Hitgroup 与最小/最大就地写回碰撞盒表（表项 32 字节，Hitgroup 在 +4，
+    /// Min 在 +8，Max 在 +20）。只在值不同时改字节；数量与磁盘不一致说明文件被改过，拒绝保存。
     /// </summary>
-    private static bool PatchHitboxGroups(byte[] bytes, StudioModelDocument document, string path)
+    private static bool PatchHitboxes(byte[] bytes, StudioModelDocument document, string path)
     {
         var buffer = new MdlBuffer(bytes, path);
 
@@ -817,11 +832,86 @@ public static class StudioModelWriter
                     $"Hitbox index {hitbox.Index} is out of range 0–{count - 1} ({Path.GetFileName(path)}).");
             }
 
-            int offset = index + hitbox.Index * HitboxSize + HitboxGroupOffset;
-            if (buffer.ReadInt32(offset, "Hitbox group") != hitbox.Group)
+            int offset = index + hitbox.Index * HitboxSize;
+            changed |= PatchInt32(
+                buffer, bytes, offset + HitboxGroupOffset, hitbox.Group, "Hitbox group");
+            changed |= PatchVector(
+                buffer, bytes, offset + HitboxMinOffset, hitbox.Min, "Hitbox min");
+            changed |= PatchVector(
+                buffer, bytes, offset + HitboxMaxOffset, hitbox.Max, "Hitbox max");
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// 把每个子模型的顶点坐标就地写回顶点表。整体缩放会直接修改这些坐标；法线方向在均匀缩放下
+    /// 不变，因此不参与写入。数量与磁盘不一致说明文件被改过，拒绝保存。
+    /// </summary>
+    private static bool PatchVertices(byte[] bytes, StudioModelDocument document, string path)
+    {
+        var buffer = new MdlBuffer(bytes, path);
+
+        int partCount = buffer.ReadInt32(BodyPartCountOffset, "Body part count");
+        int partTable = buffer.ReadInt32(BodyPartTableOffset, "Body part table offset");
+
+        if (partCount != document.BodyParts.Count)
+        {
+            throw new MdlSaveException(
+                $"Cannot save {Path.GetFileName(path)}: the file now contains {partCount} body parts, "
+                + $"but the loaded model has {document.BodyParts.Count}. The file changed on disk; reopen it and edit again.");
+        }
+
+        buffer.EnsureArray(partTable, partCount, BodyPartSize, "Body part table");
+
+        bool changed = false;
+
+        for (int part = 0; part < partCount; part++)
+        {
+            StudioBodyPart bodyPart = document.BodyParts[part];
+            int partOffset = partTable + (part * BodyPartSize);
+            int modelCount = buffer.ReadInt32(partOffset + 68, "Submodel count");
+            int modelTable = buffer.ReadInt32(partOffset + 72, "Submodel table offset");
+
+            if (modelCount != bodyPart.SubModels.Count)
             {
-                BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset, sizeof(int)), hitbox.Group);
-                changed = true;
+                throw new MdlSaveException(
+                    $"Cannot save {Path.GetFileName(path)}: body part {part} now contains {modelCount} submodels, "
+                    + $"but the loaded model has {bodyPart.SubModels.Count}. The file changed on disk; reopen it and edit again.");
+            }
+
+            buffer.EnsureArray(modelTable, modelCount, SubModelSize, $"Body part {part} submodels");
+
+            for (int model = 0; model < modelCount; model++)
+            {
+                StudioSubModel subModel = bodyPart.SubModels[model];
+                int modelOffset = modelTable + (model * SubModelSize);
+                int fileCount = buffer.ReadInt32(modelOffset + SubModelVertexCountOffset, "Vertex count");
+                int vertexTable = buffer.ReadInt32(modelOffset + SubModelVertexOffset, "Vertex table offset");
+
+                if (fileCount != subModel.Vertices.Count)
+                {
+                    throw new MdlSaveException(
+                        $"Cannot save {Path.GetFileName(path)}: submodel {subModel.Index} now contains {fileCount} vertices, "
+                        + $"but the loaded model has {subModel.Vertices.Count}. The file changed on disk; reopen it and edit again.");
+                }
+
+                if (fileCount == 0)
+                {
+                    continue;
+                }
+
+                buffer.EnsureRange(vertexTable, (long)fileCount * 12, "Vertex table");
+
+                for (int vertex = 0; vertex < fileCount; vertex++)
+                {
+                    changed |= PatchVector(
+                        buffer,
+                        bytes,
+                        vertexTable + (vertex * 12),
+                        subModel.Vertices[vertex].Position,
+                        "Vertex position");
+                }
             }
         }
 

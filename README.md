@@ -88,6 +88,9 @@ powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1          # 先发
 - 序列事件：帧号、事件编号、选项（最多 63 字节）
 - 骨骼控制器：Start、End、Rest、Index（Controller 0–3 / Mouth 0–3）以及驱动的骨骼与轴（Bone / Axis）
 - 附件：名称（Windows-1252，最多 31 字节且不与其他附件重名）、所挂骨骼与 Origin；Type 与 Vectors 只读
+- 整体变换（Transformation 页）：绝对旋转、绝对缩放（可选择网格、骨骼、碰撞盒、序列包围盒、视点与附件）与绝对位移。
+  数值始终相对加载时的模型计算，重复应用同一个值不会累积；每次 Apply 是一条可撤销命令。
+  Mirror X/Y/Z 属于显示开关，在 Model Display 页。
 
 Bone Controllers 页的 `Value` 滑条用于实时预览控制器姿态（普通控制器取 Start–End，嘴部取 0–64），只改变当前视图，不写入 `.mdl`。
 Attachments 页的名称在回车或失焦时提交，非法名称会回退；Bone 与 Origin 改动即提交。

@@ -31,6 +31,9 @@ public sealed class DocumentTab
     /// <summary>本标签的撤销栈；所有编辑都通过 <see cref="UndoStack.Execute"/> 进入文档。</summary>
     public UndoStack Undo { get; }
 
+    /// <summary>Transformation 页缩放时勾选的部件；属于界面状态，不进撤销栈。</summary>
+    public TransformScaleFlags TransformScaleFlags { get; set; } = TransformScaleFlags.All;
+
     public string Title => Path.GetFileName(SourcePath);
 
     /// <summary>是否存在警告或错误诊断。</summary>
