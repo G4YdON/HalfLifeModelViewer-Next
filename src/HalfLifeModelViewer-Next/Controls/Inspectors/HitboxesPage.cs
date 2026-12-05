@@ -9,20 +9,24 @@ namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
 /// <summary>
 /// Hitbox 列表：显示全部或单独选中一个，查看 Bone、最小/最大与 QC 串，并编辑 Hitgroup。
-/// 页面结构只构建一次，文档变化时只回填数值，避免输入框失焦或滚动位置跳动。
+/// 详情区只构建一次：没有选中条目时控件仍然显示，只是空白并禁用，
+/// 与 Attachments / Bone Controllers 页的布局一致。文档变化时只回填数值。
 /// </summary>
 internal sealed class HitboxesPage : InspectorPageBase
 {
     private CheckBox? _showAll;
     private CheckBox? _selectable;
     private ComboBox? _hitboxes;
-    private int _detailStart;
     private int _builtSelection = -1;
+    private bool _syncing;
 
+    private TextBlock? _indexText;
+    private TextBlock? _boneText;
     private NumberBox? _hitgroup;
     private TextBlock? _hitgroupName;
+    private TextBlock? _minimumText;
+    private TextBlock? _maximumText;
     private TextBlock? _qcText;
-    private bool _syncing;
 
     public override void Refresh()
     {
@@ -53,10 +57,13 @@ internal sealed class HitboxesPage : InspectorPageBase
     private void Build(IReadOnlyList<StudioHitbox> hitboxes, RenderSettings settings)
     {
         ClearContent();
-        _detailStart = 0;
         _builtSelection = -1;
+        _indexText = null;
+        _boneText = null;
         _hitgroup = null;
         _hitgroupName = null;
+        _minimumText = null;
+        _maximumText = null;
         _qcText = null;
 
         _showAll = AddCheck("Show All", settings.ShowHitboxes, v => Write(s => s with { ShowHitboxes = v }));
@@ -78,55 +85,26 @@ internal sealed class HitboxesPage : InspectorPageBase
         _hitboxes = AddEntrySelector("Hitbox", names, settings.SelectedHitbox, index =>
         {
             Write(s => s with { SelectedHitbox = index });
-            ShowHitbox(index);
+            SyncDetails(index);
         });
 
-        _detailStart = Root.Children.Count;
-        ShowHitbox(settings.SelectedHitbox);
-    }
-
-    /// <summary>重建详情区；只在切换选中项或页面重建时调用。</summary>
-    private void ShowHitbox(int? index)
-    {
-        while (Root.Children.Count > _detailStart)
-        {
-            Root.Children.RemoveAt(Root.Children.Count - 1);
-        }
-
-        _hitgroup = null;
-        _hitgroupName = null;
-        _qcText = null;
-        _builtSelection = -1;
-
-        if (Tab is null)
-        {
-            return;
-        }
-
-        var hitboxes = Tab.Document.Hitboxes;
-        if (index is not int value || (uint)value >= (uint)hitboxes.Count)
-        {
-            AddRow("Status", "Select a hitbox to inspect");
-            return;
-        }
-
-        _builtSelection = value;
-        var hitbox = hitboxes[value];
-
+        // 详情区固定构建一次：没有选中条目时显示空白并禁用，而不是换成一行提示。
         AddSection("Properties");
-        AddRow("Index", hitbox.Index.ToString(CultureInfo.InvariantCulture));
-        AddRow("Bone", BoneName(hitbox));
-        AddHitgroupEditor(hitbox);
-        _hitgroupName = AddRow("Hitgroup Name", InspectorFormat.HitgroupName(hitbox.Group));
-        AddRow("Minimum", InspectorFormat.Vector(hitbox.Min));
-        AddRow("Maximum", InspectorFormat.Vector(hitbox.Max));
+        _indexText = AddRow("Index", string.Empty);
+        _boneText = AddRow("Bone", string.Empty);
+        AddHitgroupEditor();
+        _hitgroupName = AddRow("Hitgroup Name", string.Empty);
+        _minimumText = AddRow("Minimum", string.Empty);
+        _maximumText = AddRow("Maximum", string.Empty);
 
         AddSection("QC");
-        _qcText = AddRow("QC String", InspectorFormat.HitboxQc(hitbox));
+        _qcText = AddRow("QC String", string.Empty);
+
+        SyncDetails(settings.SelectedHitbox);
     }
 
     /// <summary>Hitgroup 编辑行：标签列 + 数值框，写法与 Sequences 页的事件字段一致。</summary>
-    private void AddHitgroupEditor(StudioHitbox hitbox)
+    private void AddHitgroupEditor()
     {
         var grid = new Grid { ColumnSpacing = 8 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(LabelColumnWidth) });
@@ -148,7 +126,7 @@ internal sealed class HitboxesPage : InspectorPageBase
             LargeChange = 10,
             SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Hidden,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Value = hitbox.Group,
+            Value = 0,
         };
         _hitgroup.ValueChanged += (_, _) => CommitHitgroup();
         Grid.SetColumn(_hitgroup, 1);
@@ -157,7 +135,68 @@ internal sealed class HitboxesPage : InspectorPageBase
         Root.Children.Add(grid);
     }
 
-    /// <summary>回填 Show All、选中项与详情里的可编辑/联动字段。</summary>
+    /// <summary>回填选中项与详情；没有选中条目时清空并禁用详情控件。</summary>
+    private void SyncDetails(int? index)
+    {
+        var hitboxes = Tab?.Document.Hitboxes;
+        bool enabled = hitboxes is not null
+            && index is int value
+            && (uint)value < (uint)hitboxes.Count;
+
+        _builtSelection = enabled ? index!.Value : -1;
+
+        SetDetailsEnabled(enabled);
+
+        _syncing = true;
+        try
+        {
+            if (!enabled)
+            {
+                _indexText!.Text = string.Empty;
+                _boneText!.Text = string.Empty;
+                _hitgroup!.Value = 0;
+                _hitgroupName!.Text = string.Empty;
+                _minimumText!.Text = string.Empty;
+                _maximumText!.Text = string.Empty;
+                _qcText!.Text = string.Empty;
+                return;
+            }
+
+            StudioHitbox hitbox = hitboxes![_builtSelection];
+            _indexText!.Text = hitbox.Index.ToString(CultureInfo.InvariantCulture);
+            _boneText!.Text = BoneName(hitbox);
+            _hitgroup!.Value = hitbox.Group;
+            _hitgroupName!.Text = InspectorFormat.HitgroupName(hitbox.Group);
+            _minimumText!.Text = InspectorFormat.Vector(hitbox.Min);
+            _maximumText!.Text = InspectorFormat.Vector(hitbox.Max);
+            _qcText!.Text = InspectorFormat.HitboxQc(hitbox);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+
+    private void SetDetailsEnabled(bool enabled)
+    {
+        if (_indexText is null || _boneText is null || _hitgroup is null || _hitgroupName is null
+            || _minimumText is null || _maximumText is null || _qcText is null)
+        {
+            return;
+        }
+
+        // TextBlock 没有 IsEnabled，用透明度表现禁用状态；数值框保持真正的禁用。
+        double opacity = enabled ? 1 : 0.4;
+        _indexText.Opacity = opacity;
+        _boneText.Opacity = opacity;
+        _hitgroupName.Opacity = opacity;
+        _minimumText.Opacity = opacity;
+        _maximumText.Opacity = opacity;
+        _qcText.Opacity = opacity;
+        _hitgroup.IsEnabled = enabled;
+    }
+
+    /// <summary>回填 Show All、选中项；选中项变化时重建详情内容。</summary>
     private void SyncSettings(RenderSettings settings)
     {
         if (_showAll is not null && _showAll.IsChecked != settings.ShowHitboxes)
@@ -182,7 +221,7 @@ internal sealed class HitboxesPage : InspectorPageBase
 
         if (_hitboxes.SelectedIndex != wanted)
         {
-            // 程序改动下拉框时基类回调会再写一次设置；用 Updating 挡掉，之后手动重建详情区。
+            // 程序改动下拉框时基类回调会再写一次设置；用 Updating 挡掉，之后手动回填详情。
             EnterUpdating();
             _syncing = true;
             try
@@ -195,10 +234,11 @@ internal sealed class HitboxesPage : InspectorPageBase
                 LeaveUpdating();
             }
 
-            ShowHitbox(settings.SelectedHitbox);
+            SyncDetails(settings.SelectedHitbox);
         }
     }
 
+    /// <summary>文档变化后回填当前详情，避免编辑 Hitgroup 后文本与 QC 串过期。</summary>
     private void SyncValues()
     {
         if (Tab is null || _builtSelection < 0)
@@ -212,7 +252,7 @@ internal sealed class HitboxesPage : InspectorPageBase
             return;
         }
 
-        var hitbox = hitboxes[_builtSelection];
+        StudioHitbox hitbox = hitboxes[_builtSelection];
 
         if (_hitgroupName is not null)
         {
@@ -300,11 +340,15 @@ internal sealed class HitboxesPage : InspectorPageBase
     {
         ClearContent();
         _showAll = null;
+        _selectable = null;
         _hitboxes = null;
-        _detailStart = 0;
         _builtSelection = -1;
+        _indexText = null;
+        _boneText = null;
         _hitgroup = null;
         _hitgroupName = null;
+        _minimumText = null;
+        _maximumText = null;
         _qcText = null;
         AddRow("Status", message);
     }

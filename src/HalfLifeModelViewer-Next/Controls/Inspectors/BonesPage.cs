@@ -6,8 +6,9 @@ using Microsoft.UI.Xaml.Controls;
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
 /// <summary>
-/// Bone列表：显示全部或单独选中一根，并显示 6 轴静止值、缩放、控制器。
-/// 控件只构建一次，之后刷新只回填状态，避免切换页面或点选时重播控件动画。
+/// Bone 列表：显示全部或单独选中一根，并显示 6 轴静止值、缩放、控制器。
+/// 详情区只构建一次：没有选中条目时控件仍然显示，只是空白并禁用，
+/// 与 Attachments / Bone Controllers 页的布局一致。之后刷新只回填状态。
 /// </summary>
 internal sealed class BonesPage : InspectorPageBase
 {
@@ -16,8 +17,13 @@ internal sealed class BonesPage : InspectorPageBase
     private CheckBox? _showAll;
     private CheckBox? _selectable;
     private ComboBox? _boneCombo;
-    private int _detailStart;
     private int _builtBoneCount = -1;
+
+    private TextBlock? _nameText;
+    private TextBlock? _parentNameText;
+    private TextBlock? _parentIndexText;
+    private TextBlock? _flagsText;
+    private readonly TextBlock?[] _axisTexts = new TextBlock?[StudioBone.AxisCount];
 
     public override void Refresh()
     {
@@ -50,14 +56,17 @@ internal sealed class BonesPage : InspectorPageBase
         _selectable = null;
         _boneCombo = null;
         _builtBoneCount = -1;
-        _detailStart = 0;
+        _nameText = null;
+        _parentNameText = null;
+        _parentIndexText = null;
+        _flagsText = null;
+        Array.Clear(_axisTexts);
         AddRow("Status", message);
     }
 
     private void Build(IReadOnlyList<StudioBone> bones, RenderSettings settings)
     {
         ClearContent();
-        _detailStart = 0;
         _builtBoneCount = bones.Count;
 
         _showAll = AddCheck("Show All", settings.ShowBones, v => Write(s => s with { ShowBones = v }));
@@ -78,14 +87,26 @@ internal sealed class BonesPage : InspectorPageBase
         _boneCombo = AddEntrySelector("Bone", names, settings.SelectedBone, index =>
         {
             Write(s => s with { SelectedBone = index });
-            ShowBone(index);
+            SyncDetails(index);
         });
 
-        _detailStart = Root.Children.Count;
-        ShowBone(settings.SelectedBone);
+        // 详情区固定构建一次：没有选中条目时显示空白并禁用，而不是换成一行提示。
+        AddSection("Properties");
+        _nameText = AddRow("Name", string.Empty);
+        _parentNameText = AddRow("Parent Bone", string.Empty);
+        _parentIndexText = AddRow("Parent Index", string.Empty);
+        _flagsText = AddRow("Flags", string.Empty);
+
+        AddSection("Axis Data");
+        for (int i = 0; i < StudioBone.AxisCount; i++)
+        {
+            _axisTexts[i] = AddRow(Axes[i], string.Empty);
+        }
+
+        SyncDetails(settings.SelectedBone);
     }
 
-    /// <summary>把设置里的值回填到已有控件；值没变就不赋值，避免触发控件自身的选中动画。</summary>
+    /// <summary>把设置里的值回填到已有控件，并按选中项刷新详情。</summary>
     private void Sync(RenderSettings settings)
     {
         if (_showAll is not null && _showAll.IsChecked != settings.ShowBones)
@@ -111,7 +132,7 @@ internal sealed class BonesPage : InspectorPageBase
 
         if (_boneCombo.SelectedIndex != wanted)
         {
-            // 程序改动下拉框时基类回调会再写一次设置；用 Updating 挡掉，之后手动重建详情区。
+            // 程序改动下拉框时基类回调会再写一次设置；用 Updating 挡掉，之后手动回填详情。
             EnterUpdating();
             try
             {
@@ -121,45 +142,73 @@ internal sealed class BonesPage : InspectorPageBase
             {
                 LeaveUpdating();
             }
-
-            ShowBone(settings.SelectedBone);
         }
+
+        SyncDetails(settings.SelectedBone);
     }
 
-    private void ShowBone(int? index)
+    /// <summary>回填选中骨骼的属性；没有选中条目时清空并禁用详情控件。</summary>
+    private void SyncDetails(int? index)
     {
-        while (Root.Children.Count > _detailStart)
-        {
-            Root.Children.RemoveAt(Root.Children.Count - 1);
-        }
+        var bones = Tab?.Document.Bones;
+        bool enabled = bones is not null
+            && index is int value
+            && (uint)value < (uint)bones.Count;
 
-        if (Tab is null)
+        SetDetailsEnabled(enabled);
+
+        if (!enabled)
         {
+            _nameText!.Text = string.Empty;
+            _parentNameText!.Text = string.Empty;
+            _parentIndexText!.Text = string.Empty;
+            _flagsText!.Text = string.Empty;
+            foreach (TextBlock? text in _axisTexts)
+            {
+                if (text is not null)
+                {
+                    text.Text = string.Empty;
+                }
+            }
+
             return;
         }
 
-        var bones = Tab.Document.Bones;
-        if (index is not int value || (uint)value >= (uint)bones.Count)
-        {
-            AddRow("Status", "Select a bone to inspect");
-            return;
-        }
+        StudioBone bone = bones![index!.Value];
+        _nameText!.Text = bone.Name;
+        _parentNameText!.Text = bone.Parent?.Name ?? "None";
+        _parentIndexText!.Text = bone.ParentIndex.ToString(CultureInfo.InvariantCulture);
+        _flagsText!.Text = bone.Flags.ToString(CultureInfo.InvariantCulture);
 
-        var bone = bones[value];
-
-        AddSection("Properties");
-        AddRow("Name", bone.Name);
-        AddRow("Parent Bone", bone.Parent?.Name ?? "None");
-        AddRow("Parent Index", bone.ParentIndex.ToString(CultureInfo.InvariantCulture));
-        AddRow("Flags", bone.Flags.ToString(CultureInfo.InvariantCulture));
-
-        AddSection("Axis Data");
         for (int i = 0; i < StudioBone.AxisCount; i++)
         {
             string controller = bone.Controllers[i] is { } c
                 ? $"#{c.Index} ({InspectorFormat.MotionAxes(c.Type)})"
                 : "None";
-            AddRow(Axes[i], $"Value {bone.Values[i]:0.###} · Scale {bone.Scales[i]:0.###} · Controller {controller}");
+            _axisTexts[i]!.Text =
+                $"Value {bone.Values[i]:0.###} · Scale {bone.Scales[i]:0.###} · Controller {controller}";
+        }
+    }
+
+    private void SetDetailsEnabled(bool enabled)
+    {
+        if (_nameText is null || _parentNameText is null || _parentIndexText is null || _flagsText is null)
+        {
+            return;
+        }
+
+        // TextBlock 没有 IsEnabled，用透明度表现禁用状态（与其它页减弱文字的做法一致）。
+        double opacity = enabled ? 1 : 0.4;
+        _nameText.Opacity = opacity;
+        _parentNameText.Opacity = opacity;
+        _parentIndexText.Opacity = opacity;
+        _flagsText.Opacity = opacity;
+        foreach (TextBlock? text in _axisTexts)
+        {
+            if (text is not null)
+            {
+                text.Opacity = opacity;
+            }
         }
     }
 
