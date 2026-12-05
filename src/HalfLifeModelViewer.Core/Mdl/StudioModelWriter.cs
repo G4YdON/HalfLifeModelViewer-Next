@@ -69,6 +69,16 @@ public static class StudioModelWriter
     private const int TextureNameOffset = 0;
     private const int TextureNameBytes = 64;
     private const int TextureFlagsOffset = 64;
+    private const int TextureWidthOffset = 68;
+    private const int TextureHeightOffset = 72;
+    private const int TextureDataOffset = 76;
+    private const int TexturePaletteBytes = 768;
+
+    private const int BodyPartCountOffset = 204;
+    private const int BodyPartTableOffset = 208;
+    private const int BodyPartSize = 76;
+    private const int SubModelSize = 112;
+    private const int MeshSize = 20;
 
     private const int AttachmentCountOffset = 212;
     private const int AttachmentTableOffset = 216;
@@ -108,13 +118,20 @@ public static class StudioModelWriter
                         $"Cannot save {Path.GetFileName(mainPath)}: external texture file {fileName} is missing.");
 
                 externalBytes = File.ReadAllBytes(externalPath);
-                PatchTextures(externalBytes, ReadLayout(externalBytes, externalPath), document, externalPath);
+                PatchTextures(ref externalBytes, ReadLayout(externalBytes, externalPath), document, externalPath);
             }
             else
             {
-                PatchTextures(mainBytes, layout, document, mainPath);
-                mainDirty = true;
+                if (PatchTextures(ref mainBytes, layout, document, mainPath))
+                {
+                    mainDirty = true;
+                }
             }
+        }
+
+        if (PatchMeshCommands(mainBytes, document, mainPath))
+        {
+            mainDirty = true;
         }
 
         if (PatchSequenceProperties(mainBytes, document, mainPath))
@@ -158,19 +175,32 @@ public static class StudioModelWriter
         return written;
     }
 
-    /// <summary>把每张纹理的名称与标志写进纹理表。数量对不上说明磁盘上的文件已经被改过。</summary>
-    private static void PatchTextures(
-        byte[] bytes,
+    /// <summary>
+    /// 把每张纹理写回：名称、标志、宽高、像素与调色板。尺寸不变的纹理原地覆盖数据；
+    /// 尺寸变化的纹理把新像素与调色板追加到文件末尾，并更新表项里的宽高与数据偏移。
+    /// 数量对不上说明磁盘上的文件已经被改过，拒绝保存。返回是否改动了文件。
+    /// </summary>
+    private static bool PatchTextures(
+        ref byte[] bytes,
         TextureLayout layout,
         StudioModelDocument document,
         string path)
     {
+        var buffer = new MdlBuffer(bytes, path);
+
         if (layout.Count != document.Textures.Count)
         {
             throw new MdlSaveException(
                 $"Cannot save {Path.GetFileName(path)}: the file now contains {layout.Count} textures, "
                 + $"but the loaded model has {document.Textures.Count}. The file changed on disk; reopen it and edit again.");
         }
+
+        buffer.EnsureArray(layout.Index, layout.Count, TextureSize, "Texture table");
+
+        // 先校验并编码全部纹理：失败时文件一个字节都还没动。
+        var patches = new List<TexturePatch>(layout.Count);
+        var appends = new List<(TexturePatch Patch, byte[] Block)>();
+        long appendBytes = 0;
 
         foreach (StudioTexture texture in document.Textures)
         {
@@ -187,13 +217,297 @@ public static class StudioModelWriter
                     + $"(Windows-1252 only, at most {TextureNameBytes - 1} bytes).");
             }
 
-            int offset = layout.Index + texture.Index * TextureSize;
+            if (texture.Width <= 0 || texture.Height <= 0)
+            {
+                throw new MdlSaveException(
+                    $"Texture {texture.Index} has invalid size {texture.Width}×{texture.Height} ({Path.GetFileName(path)}).");
+            }
+
+            long pixelCount = (long)texture.Width * texture.Height;
+            if (pixelCount > int.MaxValue)
+            {
+                throw new MdlSaveException(
+                    $"Texture {texture.Index} is too large: {texture.Width}×{texture.Height} ({Path.GetFileName(path)}).");
+            }
+
+            if (texture.Pixels.Length < pixelCount)
+            {
+                throw new MdlSaveException(
+                    $"Texture {texture.Index} has {texture.Pixels.Length} pixels, expected {pixelCount} ({Path.GetFileName(path)}).");
+            }
+
+            if (texture.Palette.Length < TexturePaletteBytes)
+            {
+                throw new MdlSaveException(
+                    $"Texture {texture.Index} palette has {texture.Palette.Length} bytes, expected {TexturePaletteBytes} ({Path.GetFileName(path)}).");
+            }
+
+            int entryOffset = layout.Index + texture.Index * TextureSize;
+            int fileWidth = buffer.ReadInt32(entryOffset + TextureWidthOffset, "Texture width");
+            int fileHeight = buffer.ReadInt32(entryOffset + TextureHeightOffset, "Texture height");
+            bool sizeChanged = fileWidth != texture.Width || fileHeight != texture.Height;
+
+            var patch = new TexturePatch
+            {
+                Texture = texture,
+                Name = name,
+                EntryOffset = entryOffset,
+                SizeChanged = sizeChanged,
+                DataOffset = sizeChanged ? 0 : buffer.ReadInt32(entryOffset + TextureDataOffset, "Texture data offset"),
+            };
+
+            if (sizeChanged)
+            {
+                var block = new byte[pixelCount + TexturePaletteBytes];
+                texture.Pixels.Span[..(int)pixelCount].CopyTo(block);
+                texture.Palette.Span[..TexturePaletteBytes].CopyTo(block.AsSpan((int)pixelCount));
+                appendBytes += block.Length;
+                appends.Add((patch, block));
+            }
+            else
+            {
+                buffer.EnsureRange(patch.DataOffset, pixelCount + TexturePaletteBytes, $"Texture {texture.Index} data");
+            }
+
+            patches.Add(patch);
+        }
+
+        bool changed = false;
+
+        foreach (TexturePatch patch in patches)
+        {
+            StudioTexture texture = patch.Texture;
+            int offset = patch.EntryOffset;
 
             // 先清零再写：旧名字更长时不会留下尾巴。
-            bytes.AsSpan(offset + TextureNameOffset, TextureNameBytes).Clear();
-            name.CopyTo(bytes.AsSpan(offset + TextureNameOffset));
+            changed |= PatchName(buffer, bytes, offset + TextureNameOffset, TextureNameBytes, patch.Name, "Texture name");
+            changed |= PatchInt32(
+                buffer, bytes, offset + TextureFlagsOffset, (int)texture.Flags, "Texture flags");
+
+            if (patch.SizeChanged)
+            {
+                continue;
+            }
+
+            string what = $"Texture {texture.Index}";
+            int pixels = texture.Width * texture.Height;
+            changed |= PatchBytes(
+                buffer, bytes, patch.DataOffset, texture.Pixels.Span[..pixels], what + " pixels");
+            changed |= PatchBytes(
+                buffer, bytes, patch.DataOffset + pixels,
+                texture.Palette.Span[..TexturePaletteBytes], what + " palette");
+        }
+
+        if (appends.Count == 0)
+        {
+            return changed;
+        }
+
+        long end = (((long)bytes.Length + 3) & ~3L) + appendBytes;
+        if (end > int.MaxValue)
+        {
+            throw new MdlSaveException($"{Path.GetFileName(path)} would become too large to write.");
+        }
+
+        int appendOffset = Align4(bytes.Length);
+        Array.Resize(ref bytes, (int)end);
+        Array.Clear(bytes, appendOffset, (int)end - appendOffset);
+
+        int cursor = appendOffset;
+        foreach ((TexturePatch patch, byte[] block) in appends)
+        {
+            block.CopyTo(bytes.AsSpan(cursor, block.Length));
+
+            int entryOffset = patch.EntryOffset;
             BinaryPrimitives.WriteInt32LittleEndian(
-                bytes.AsSpan(offset + TextureFlagsOffset, sizeof(int)), (int)texture.Flags);
+                bytes.AsSpan(entryOffset + TextureWidthOffset, sizeof(int)), patch.Texture.Width);
+            BinaryPrimitives.WriteInt32LittleEndian(
+                bytes.AsSpan(entryOffset + TextureHeightOffset, sizeof(int)), patch.Texture.Height);
+            BinaryPrimitives.WriteInt32LittleEndian(
+                bytes.AsSpan(entryOffset + TextureDataOffset, sizeof(int)), cursor);
+
+            cursor += block.Length;
+            changed = true;
+        }
+
+        // 文件头声明的长度要一起改，否则加载器会认为文件被截断。
+        BinaryPrimitives.WriteInt32LittleEndian(
+            bytes.AsSpan(FileLengthOffset, sizeof(int)), bytes.Length);
+
+        if (string.Equals(path, document.FilePath, StringComparison.OrdinalIgnoreCase))
+        {
+            document.Header.Length = bytes.Length;
+        }
+
+        return true;
+    }
+
+    /// <summary>只在内容不同时覆盖一段字节，返回是否改动。</summary>
+    private static bool PatchBytes(
+        MdlBuffer buffer,
+        byte[] bytes,
+        int offset,
+        ReadOnlySpan<byte> data,
+        string what)
+    {
+        buffer.EnsureRange(offset, data.Length, what);
+
+        if (bytes.AsSpan(offset, data.Length).SequenceEqual(data))
+        {
+            return false;
+        }
+
+        data.CopyTo(bytes.AsSpan(offset, data.Length));
+        return true;
+    }
+
+    private sealed class TexturePatch
+    {
+        public required StudioTexture Texture { get; init; }
+
+        public required byte[] Name { get; init; }
+
+        public int EntryOffset { get; init; }
+
+        public bool SizeChanged { get; init; }
+
+        public int DataOffset { get; init; }
+    }
+
+    /// <summary>
+    /// 把每个网格的三角形命令流写回。导入不同尺寸的纹理会按比例修改命令里的 S/T，
+    /// 命令数量不变，因此逐个 short 原地覆盖即可；先校验磁盘上的流结构一致，避免写到错误位置。
+    /// </summary>
+    private static bool PatchMeshCommands(byte[] bytes, StudioModelDocument document, string path)
+    {
+        var buffer = new MdlBuffer(bytes, path);
+
+        int partCount = buffer.ReadInt32(BodyPartCountOffset, "Body part count");
+        int partTable = buffer.ReadInt32(BodyPartTableOffset, "Body part table offset");
+
+        if (partCount != document.BodyParts.Count)
+        {
+            throw new MdlSaveException(
+                $"Cannot save {Path.GetFileName(path)}: the file now contains {partCount} body parts, "
+                + $"but the loaded model has {document.BodyParts.Count}. The file changed on disk; reopen it and edit again.");
+        }
+
+        buffer.EnsureArray(partTable, partCount, BodyPartSize, "Body part table");
+
+        // 第一遍只校验：确认磁盘上的命令流与内存里的长度一致，失败时文件一个字节都没动。
+        var targets = new List<(int Offset, StudioMesh Mesh)>();
+
+        for (int part = 0; part < partCount; part++)
+        {
+            StudioBodyPart bodyPart = document.BodyParts[part];
+            int partOffset = partTable + (part * BodyPartSize);
+            int modelCount = buffer.ReadInt32(partOffset + 68, "Submodel count");
+            int modelTable = buffer.ReadInt32(partOffset + 72, "Submodel table offset");
+
+            if (modelCount != bodyPart.SubModels.Count)
+            {
+                throw new MdlSaveException(
+                    $"Cannot save {Path.GetFileName(path)}: body part {part} now contains {modelCount} submodels, "
+                    + $"but the loaded model has {bodyPart.SubModels.Count}. The file changed on disk; reopen it and edit again.");
+            }
+
+            buffer.EnsureArray(modelTable, modelCount, SubModelSize, $"Body part {part} submodels");
+
+            for (int model = 0; model < modelCount; model++)
+            {
+                StudioSubModel subModel = bodyPart.SubModels[model];
+                int modelOffset = modelTable + (model * SubModelSize);
+                int meshCount = buffer.ReadInt32(modelOffset + 72, "Mesh count");
+                int meshTable = buffer.ReadInt32(modelOffset + 76, "Mesh table offset");
+
+                if (meshCount != subModel.Meshes.Count)
+                {
+                    throw new MdlSaveException(
+                        $"Cannot save {Path.GetFileName(path)}: submodel {subModel.Index} now contains {meshCount} meshes, "
+                        + $"but the loaded model has {subModel.Meshes.Count}. The file changed on disk; reopen it and edit again.");
+                }
+
+                buffer.EnsureArray(meshTable, meshCount, MeshSize, $"Submodel {subModel.Index} meshes");
+
+                for (int mesh = 0; mesh < meshCount; mesh++)
+                {
+                    StudioMesh value = subModel.Meshes[mesh];
+                    int commandOffset = buffer.ReadInt32(meshTable + (mesh * MeshSize) + 4, "Triangle command offset");
+                    string what = $"Submodel {subModel.Index} mesh {mesh} triangle commands";
+                    int fileShorts = MeasureCommandStream(buffer, commandOffset, what);
+
+                    if (fileShorts != value.TriangleCommands.Length)
+                    {
+                        throw new MdlSaveException(
+                            $"Cannot save {Path.GetFileName(path)}: {what} has {fileShorts} values on disk, "
+                            + $"but the loaded model has {value.TriangleCommands.Length}. The file changed on disk; reopen it and edit again.");
+                    }
+
+                    targets.Add((commandOffset, value));
+                }
+            }
+        }
+
+        bool changed = false;
+
+        foreach ((int offset, StudioMesh mesh) in targets)
+        {
+            ReadOnlySpan<short> commands = mesh.TriangleCommands.Span;
+            bool differs = false;
+
+            for (int i = 0; i < commands.Length; i++)
+            {
+                if (buffer.ReadInt16(offset + (i * sizeof(short)), "Triangle command") != commands[i])
+                {
+                    differs = true;
+                    break;
+                }
+            }
+
+            if (!differs)
+            {
+                continue;
+            }
+
+            for (int i = 0; i < commands.Length; i++)
+            {
+                BinaryPrimitives.WriteInt16LittleEndian(
+                    bytes.AsSpan(offset + (i * sizeof(short)), sizeof(short)), commands[i]);
+            }
+
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    /// <summary>沿命令流统计 short 数量并校验结构；用于确认磁盘上的流与内存一致。</summary>
+    private static int MeasureCommandStream(MdlBuffer buffer, int offset, string what)
+    {
+        int cursor = offset;
+        int count = 0;
+
+        while (true)
+        {
+            short command = buffer.ReadInt16(cursor, what);
+            cursor += sizeof(short);
+            count++;
+
+            if (command == 0)
+            {
+                return count;
+            }
+
+            int corners = Math.Abs((int)command);
+            if (corners < 3)
+            {
+                throw new MdlSaveException($"{what} has an invalid triangle count {command}.");
+            }
+
+            long block = (long)corners * 4 * sizeof(short);
+            buffer.EnsureRange(cursor, block, what);
+            cursor += (int)block;
+            count += corners * 4;
         }
     }
 

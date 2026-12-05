@@ -1,16 +1,20 @@
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
+using HalfLifeModelViewer.Core.Textures;
 using HalfLifeModelViewer_Next.Models;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.Storage;
+using Windows.Storage.Pickers;
 using Windows.System;
+using WinRT.Interop;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
 /// <summary>
-/// Texture 页：列表、名称、属性摘要、标志编辑、玩家颜色，以及贴图视图的倍率与 UV 选项。
-/// 贴图画在三维视图上的 <see cref="TextureView"/> 里（与参考项目一致），倍率与 UV 开关由它保存；
-/// 标志与名称修改通过撤销栈进入文档。
+/// Texture 页：列表、名称、属性摘要、标志编辑、玩家颜色、BMP 导入/导出，
+/// 以及贴图视图的倍率与 UV 选项。贴图画在三维视图上的 <see cref="TextureView"/> 里
+/// （与参考项目一致），倍率与 UV 开关由它保存；标志、名称与导入通过撤销栈进入文档。
 /// </summary>
 internal sealed class TexturesPage : InspectorPageBase
 {
@@ -33,6 +37,10 @@ internal sealed class TexturesPage : InspectorPageBase
     private bool _syncingCombo;
     private int _builtCount = -1;
     private string _builtName = string.Empty;
+    private int _builtWidth;
+    private int _builtHeight;
+    private ReadOnlyMemory<byte> _builtPixels;
+    private ReadOnlyMemory<byte> _builtPalette;
     private string _builtSkins = string.Empty;
 
     private TextureView? View => Scene?.TextureView;
@@ -66,6 +74,10 @@ internal sealed class TexturesPage : InspectorPageBase
         _nameBox = null;
         _builtCount = -1;
         _builtName = string.Empty;
+        _builtWidth = 0;
+        _builtHeight = 0;
+        _builtPixels = default;
+        _builtPalette = default;
         _builtSkins = string.Empty;
         if (Tab is null)
         {
@@ -127,6 +139,14 @@ internal sealed class TexturesPage : InspectorPageBase
         }
 
         var texture = textures[_selected];
+
+        // 导入纹理可能改尺寸或替换像素/调色板：就地回填会留下旧预览与旧尺寸，必须重建。
+        if (texture.Width != _builtWidth || texture.Height != _builtHeight
+            || !texture.Pixels.Equals(_builtPixels) || !texture.Palette.Equals(_builtPalette))
+        {
+            return false;
+        }
+
         string skins = FormatSkinFamilies(texture.Index);
         if (skins != _builtSkins)
         {
@@ -228,9 +248,14 @@ internal sealed class TexturesPage : InspectorPageBase
         _flagChecks.Clear();
         _builtCount = Tab.Document.Textures.Count;
         _builtName = texture.Name;
+        _builtWidth = texture.Width;
+        _builtHeight = texture.Height;
+        _builtPixels = texture.Pixels;
+        _builtPalette = texture.Palette;
         _builtSkins = FormatSkinFamilies(texture.Index);
 
         _nameBox = AddNameEditor(texture);
+        AddTextureFileButtons();
 
         // 每种信息独占一行，标签列与其它信息页对齐。
         AddRow("Dimensions", $"{texture.Width} × {texture.Height}");
@@ -431,6 +456,250 @@ internal sealed class TexturesPage : InspectorPageBase
 
         Tab.Undo.Execute(new SetTextureFlagsCommand(_selected, flags));
     }
+
+    /// <summary>导入/导出按钮：单张与批量。文件选择器需要主窗口的 HWND。</summary>
+    private void AddTextureFileButtons()
+    {
+        var grid = CreateTwoColumnGrid(2);
+        (string Label, Func<Task> Action)[] actions =
+        [
+            ("Import Texture", ImportTextureAsync),
+            ("Export Texture", ExportTextureAsync),
+            ("Import All…", ImportAllTexturesAsync),
+            ("Export All…", ExportAllTexturesAsync),
+        ];
+
+        for (int i = 0; i < actions.Length; i++)
+        {
+            var button = new Button
+            {
+                Content = actions[i].Label,
+                FontSize = BodyFontSize,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+            };
+            button.Click += async (_, _) => await actions[i].Action();
+            Grid.SetColumn(button, i % 2);
+            Grid.SetRow(button, i / 2);
+            grid.Children.Add(button);
+        }
+
+        Root.Children.Add(grid);
+    }
+
+    private async Task ImportTextureAsync()
+    {
+        if (Tab is null || App.Shell is null)
+        {
+            return;
+        }
+
+        var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
+        picker.FileTypeFilter.Add(".bmp");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.Shell));
+
+        StorageFile? file = await picker.PickSingleFileAsync();
+        if (file is null)
+        {
+            return;
+        }
+
+        try
+        {
+            ImportTextureFile(file.Path, _selected);
+            Report($"Imported texture {_selected}: {Path.GetFileName(file.Path)}");
+        }
+        catch (Exception ex) when (IsTextureIoError(ex))
+        {
+            Report($"Import failed: {ex.Message}", 8000);
+        }
+    }
+
+    private async Task ExportTextureAsync()
+    {
+        if (Tab is null || App.Shell is null)
+        {
+            return;
+        }
+
+        var texture = Tab.Document.Textures[_selected];
+        var picker = new FileSavePicker { SuggestedFileName = FileNameFor(texture) };
+        picker.FileTypeChoices.Add("BMP Image", new List<string> { ".bmp" });
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.Shell));
+
+        StorageFile? file = await picker.PickSaveFileAsync();
+        if (file is null)
+        {
+            return;
+        }
+
+        try
+        {
+            BmpFile.Save(file.Path, ToBitmap(texture));
+            Report($"Exported {Path.GetFileName(file.Path)}");
+        }
+        catch (Exception ex) when (IsTextureIoError(ex))
+        {
+            Report($"Export failed: {ex.Message}", 8000);
+        }
+    }
+
+    private async Task ImportAllTexturesAsync()
+    {
+        if (Tab is null || App.Shell is null)
+        {
+            return;
+        }
+
+        var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
+        picker.FileTypeFilter.Add("*");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.Shell));
+
+        StorageFolder? folder = await picker.PickSingleFolderAsync();
+        if (folder is null || string.IsNullOrEmpty(folder.Path))
+        {
+            return;
+        }
+
+        // 按“纹理名”查找同名 BMP；扩展名大小写不敏感。只导入找到的文件，其余保持原样。
+        var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string path in Directory.EnumerateFiles(folder.Path, "*.bmp"))
+        {
+            files[Path.GetFileNameWithoutExtension(path)] = path;
+        }
+
+        int imported = 0;
+        var failures = new List<string>();
+
+        for (int i = 0; i < Tab.Document.Textures.Count; i++)
+        {
+            string name = Tab.Document.Textures[i].Name;
+            if (!files.TryGetValue(name, out string? path))
+            {
+                continue;
+            }
+
+            try
+            {
+                ImportTextureFile(path, i);
+                imported++;
+            }
+            catch (Exception ex) when (IsTextureIoError(ex))
+            {
+                failures.Add($"#{i} {Path.GetFileName(path)}: {ex.Message}");
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            Report(
+                $"Imported {imported} texture(s); {failures.Count} failed — {failures[0]}", 8000);
+        }
+        else
+        {
+            Report($"Imported {imported} texture(s) from {Path.GetFileName(folder.Path)}");
+        }
+    }
+
+    private async Task ExportAllTexturesAsync()
+    {
+        if (Tab is null || App.Shell is null)
+        {
+            return;
+        }
+
+        var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.ComputerFolder };
+        picker.FileTypeFilter.Add("*");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.Shell));
+
+        StorageFolder? folder = await picker.PickSingleFolderAsync();
+        if (folder is null || string.IsNullOrEmpty(folder.Path))
+        {
+            return;
+        }
+
+        int exported = 0;
+        var failures = new List<string>();
+
+        foreach (StudioTexture texture in Tab.Document.Textures)
+        {
+            try
+            {
+                string path = Path.Combine(folder.Path, FileNameFor(texture) + ".bmp");
+                BmpFile.Save(path, ToBitmap(texture));
+                exported++;
+            }
+            catch (Exception ex) when (IsTextureIoError(ex))
+            {
+                failures.Add($"#{texture.Index}: {ex.Message}");
+            }
+        }
+
+        if (failures.Count > 0)
+        {
+            Report($"Exported {exported} texture(s); {failures.Count} failed — {failures[0]}", 8000);
+        }
+        else
+        {
+            Report($"Exported {exported} texture(s) to {Path.GetFileName(folder.Path)}");
+        }
+    }
+
+    /// <summary>读取一张 BMP 并作为纹理导入；尺寸变化与多皮肤族冲突时抛出说明性异常。</summary>
+    private void ImportTextureFile(string path, int textureIndex)
+    {
+        if (Tab is null)
+        {
+            throw new InvalidOperationException("No model open.");
+        }
+
+        IndexedBitmap image = BmpFile.Load(path);
+        StudioTexture texture = Tab.Document.Textures[textureIndex];
+
+        if ((image.Width != texture.Width || image.Height != texture.Height)
+            && !ImportTextureCommand.CanResize(Tab.Document, textureIndex))
+        {
+            throw new InvalidOperationException(
+                $"texture \"{texture.Name}\" is used by only some skin families and must stay "
+                + $"{texture.Width}×{texture.Height}.");
+        }
+
+        Tab.Undo.Execute(new ImportTextureCommand(textureIndex, image));
+    }
+
+    private static IndexedBitmap ToBitmap(StudioTexture texture)
+    {
+        int pixelCount = texture.Width * texture.Height;
+        if (texture.Width <= 0 || texture.Height <= 0
+            || texture.Pixels.Length < pixelCount
+            || texture.Palette.Length < IndexedBitmap.PaletteSize)
+        {
+            throw new InvalidOperationException($"Texture {texture.Index} has incomplete pixel or palette data.");
+        }
+
+        return new IndexedBitmap(
+            texture.Width,
+            texture.Height,
+            texture.Pixels.Span[..pixelCount].ToArray(),
+            texture.Palette.Span[..IndexedBitmap.PaletteSize].ToArray());
+    }
+
+    private static string FileNameFor(StudioTexture texture)
+    {
+        string name = string.IsNullOrWhiteSpace(texture.Name) ? $"texture_{texture.Index}" : texture.Name;
+        foreach (char invalid in Path.GetInvalidFileNameChars())
+        {
+            name = name.Replace(invalid, '_');
+        }
+
+        return name;
+    }
+
+    private static bool IsTextureIoError(Exception ex)
+        => ex is IOException or InvalidDataException or InvalidOperationException
+            or ArgumentException or UnauthorizedAccessException;
+
+    private static void Report(string message, int holdMilliseconds = 5000)
+        => App.Shell?.ReportStatus(message, holdMilliseconds);
 
     private static string FormatScale(double scale) => $"{scale:0.##} ×";
 

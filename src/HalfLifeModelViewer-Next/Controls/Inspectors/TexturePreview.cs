@@ -65,7 +65,8 @@ internal static class TexturePreview
 
         if (triangles is not null)
         {
-            bool black = overlay;
+            // UV 线统一画白色：叠在贴图上时深色/浅色都清晰，只显示线框时也保持高对比。
+            bool black = false;
             for (int i = 0; i + 2 < triangles.Count; i += 3)
             {
                 DrawLine(target, targetWidth, targetHeight, triangles[i], triangles[i + 1], raster, black, antiAlias);

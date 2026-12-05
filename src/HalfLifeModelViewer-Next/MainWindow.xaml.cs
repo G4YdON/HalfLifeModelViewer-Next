@@ -228,6 +228,10 @@ public sealed partial class MainWindow : Window
     /// <summary>在状态栏显示错误信息；供未处理异常的全局处理使用。</summary>
     public void ReportError(string message) => StatusText.Text = message;
 
+    /// <summary>在状态栏显示一条需要停留片刻的提示，供信息页（例如纹理导入导出）使用。</summary>
+    public void ReportStatus(string message, int holdMilliseconds = 4000)
+        => ShowStatus(message, holdMilliseconds);
+
     /// <summary>
     /// 加载模型并在新标签中打开；失败时在状态栏提示，不抛出。
     /// <paramref name="activate"/> 为 false 时只在后台建立标签，用于一次打开多个文件，

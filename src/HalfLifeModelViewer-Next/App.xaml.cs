@@ -61,6 +61,9 @@ namespace HalfLifeModelViewer_Next
         /// <summary>当前生效的全局选项；由设置页写入并通过 SettingsService 持久化。</summary>
         public static AppSettings Settings { get; internal set; } = AppSettings.Default;
 
+        /// <summary>当前主窗口；供信息页打开文件选择器与显示状态提示。</summary>
+        public static MainWindow? Shell { get; private set; }
+
         /// <summary>
         /// Invoked when the application is launched.
         /// </summary>
@@ -68,6 +71,7 @@ namespace HalfLifeModelViewer_Next
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
             _window = new MainWindow();
+            Shell = (MainWindow)_window;
             _window.Activate();
         }
     }
