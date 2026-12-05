@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="HalfLifeModelViewer.GUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Title="HalfLifeModelViewer-Next">
+
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid
+        x:Name="Root"
+        KeyboardAcceleratorPlacementMode="Hidden">
+
+        <Grid.Resources>
+            <!--
+                左上角工具栏按钮的统一风格：未激活时完全透明，悬停/按下用主题的浮起色，
+                禁用时只淡化文字、不画灰色按钮底，避免 Save/Undo/Redo 与 Open/Screenshot 外观不一致。
+            -->
+            <Style
+                x:Key="ToolbarButtonStyle"
+                BasedOn="{StaticResource DefaultButtonStyle}"
+                TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="10,5" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid Background="Transparent">
+                                <Border
+                                    x:Name="Background"
+                                    Background="{TemplateBinding Background}"
+                                    CornerRadius="{TemplateBinding CornerRadius}" />
+                                <ContentPresenter
+                                    x:Name="ContentPresenter"
+                                    Padding="{TemplateBinding Padding}"
+                                    HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    ContentTransitions="{TemplateBinding ContentTransitions}"
+                                    Foreground="{TemplateBinding Foreground}" />
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Background.Background" Value="{ThemeResource ButtonBackgroundPointerOver}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Background.Background" Value="{ThemeResource ButtonBackgroundPressed}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource ButtonForegroundDisabled}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </Grid.Resources>
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator
+                Key="O"
+                Invoked="OnOpenAccelerator"
+                Modifiers="Control" />
+            <KeyboardAccelerator
+                Key="W"
+                Invoked="OnCloseTabAccelerator"
+                Modifiers="Control" />
+            <KeyboardAccelerator Key="S" Invoked="OnSaveAccelerator" Modifiers="Control" />
+            <KeyboardAccelerator Key="Space" Invoked="OnPlayPauseAccelerator" />
+            <KeyboardAccelerator Key="F10" Invoked="OnScreenshotAccelerator" />
+            <KeyboardAccelerator Key="Z" Invoked="OnUndoAccelerator" Modifiers="Control" />
+            <KeyboardAccelerator Key="Y" Invoked="OnRedoAccelerator" Modifiers="Control" />
+        </Grid.KeyboardAccelerators>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--
+            自定义标题栏：拖动区域就是这一行，系统仍绘制右上角的三个窗口按钮。
+            右侧留出标题栏按钮宽度（运行时按 AppWindow.TitleBar.RightInset 设置），
+            深色模式按钮因此紧贴最小化按钮左侧。
+        -->
+        <Grid
+            x:Name="AppTitleBar"
+            Grid.Row="0"
+            Height="40"
+            Padding="12,0,0,0"
+            Background="Transparent">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <FontIcon
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                FontSize="15"
+                Glyph="&#xE7B3;" />
+            <TextBlock
+                Grid.Column="1"
+                Margin="8,0,0,0"
+                VerticalAlignment="Center"
+                FontSize="12"
+                Text="HalfLifeModelViewer-Next" />
+
+            <Button
+                x:Name="ThemeButton"
+                Grid.Column="3"
+                Width="46"
+                Height="32"
+                Padding="0"
+                VerticalAlignment="Top"
+                AutomationProperties.Name="Theme: Follow system"
+                Background="Transparent"
+                BorderThickness="0"
+                Click="OnThemeToggleClick"
+                ToolTipService.ToolTip="Theme: Follow system">
+                <FontIcon x:Name="ThemeIcon" FontSize="14" Glyph="&#xE7F4;" />
+            </Button>
+        </Grid>
+
+        <!-- 命令按钮左对齐。原菜单栏已移除，"Settings"与"About"位于侧边栏底部。 -->
+        <Grid Grid.Row="1" Padding="6,0,6,0">
+            <StackPanel
+                Orientation="Horizontal"
+                Spacing="2"
+                VerticalAlignment="Center">
+                <Button
+                    Style="{StaticResource ToolbarButtonStyle}"
+                    Click="OnOpenClick"
+                    ToolTipService.ToolTip="Open Model">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE8E5;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Open" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="SaveButton"
+                    Style="{StaticResource ToolbarButtonStyle}"
+                    IsEnabled="False"
+                    Click="OnSaveClick"
+                    ToolTipService.ToolTip="Save Model (Ctrl+S)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE74E;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Save" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    Style="{StaticResource ToolbarButtonStyle}"
+                    Click="OnScreenshotClick"
+                    ToolTipService.ToolTip="Save Screenshot (F10)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE722;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Screenshot" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="UndoButton"
+                    Style="{StaticResource ToolbarButtonStyle}"
+                    IsEnabled="False"
+                    Click="OnUndoClick"
+                    ToolTipService.ToolTip="Undo (Ctrl+Z)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE7A7;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Undo" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="RedoButton"
+                    Style="{StaticResource ToolbarButtonStyle}"
+                    IsEnabled="False"
+                    Click="OnRedoClick"
+                    ToolTipService.ToolTip="Redo (Ctrl+Y)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontSize="14" Glyph="&#xE7A6;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="Redo" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <NavigationView
+            x:Name="Sections"
+            Grid.Row="2"
+            PaneDisplayMode="Left"
+            IsPaneOpen="True"
+            IsPaneToggleButtonVisible="True"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            OpenPaneLength="176"
+            CompactPaneLength="48"
+            AllowDrop="True"
+            DragOver="OnPlaceholderDragOver"
+            Drop="OnPlaceholderDrop"
+            SelectionChanged="OnSectionChanged">
+                <NavigationView.MenuItems>
+                    <NavigationViewItemHeader Content="View" />
+                    <NavigationViewItem Content="Cameras" Tag="Cameras" ToolTipService.ToolTip="Cameras">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE722;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="Scene" Tag="Scene" ToolTipService.ToolTip="Scene">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE74C;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="Model Display" Tag="ModelDisplay" ToolTipService.ToolTip="Model Display">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B3;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="Lighting" Tag="Lighting" ToolTipService.ToolTip="Lighting">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xEA80;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItemSeparator />
+                    <NavigationViewItemHeader Content="Model" />
+                    <NavigationViewItem x:Name="ModelDataSection" Content="Model Data" Tag="ModelData" IsSelected="True" ToolTipService.ToolTip="Model Data">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="Sequences" Tag="Sequences" ToolTipService.ToolTip="Sequences">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="Body Parts" Tag="BodyParts" ToolTipService.ToolTip="Body Parts">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE81E;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="Textures" Tag="Textures" ToolTipService.ToolTip="Textures">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7AA;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItemSeparator />
+                    <NavigationViewItemHeader Content="Structure" />
+                    <NavigationViewItem Content="Bones" Tag="Bones" ToolTipService.ToolTip="Bones">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE776;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="Bone Controllers" Tag="BoneControllers" ToolTipService.ToolTip="Bone Controllers">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE9F5;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="Attachments" Tag="Attachments" ToolTipService.ToolTip="Attachments">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE718;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="Hitboxes" Tag="Hitboxes" ToolTipService.ToolTip="Hitboxes">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xF158;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+
+                    <NavigationViewItemSeparator />
+                    <NavigationViewItemHeader Content="Other" />
+                    <NavigationViewItem Content="Transformation" Tag="Transformation" ToolTipService.ToolTip="Transformation">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE93A;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                </NavigationView.MenuItems>
+                <NavigationView.FooterMenuItems>
+                    <NavigationViewItem Content="Settings" ToolTipService.ToolTip="Settings" SelectsOnInvoked="False" Tapped="OnSettingsTapped">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="About" ToolTipService.ToolTip="About" SelectsOnInvoked="False" Tapped="OnAboutTapped">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                </NavigationView.FooterMenuItems>
+                <NavigationView.Content>
+                    <Grid x:Name="ContentHost">
+                        <!-- 无Model时的空白占位区：实际可命中测试，拖入 .mdl 文件即可Open。 -->
+                        <Grid
+                            x:Name="DropPlaceholder"
+                            AllowDrop="True"
+                            DragOver="OnPlaceholderDragOver"
+                            Drop="OnPlaceholderDrop"
+                            Background="Transparent">
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontSize="16"
+                                Opacity="0.5"
+                                Text="Drop .mdl file to open" />
+                        </Grid>
+
+                        <TabView
+                            x:Name="Tabs"
+                            VerticalAlignment="Stretch"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch"
+                            AddTabButtonClick="OnAddTabClick"
+                            CloseButtonOverlayMode="OnPointerOver"
+                            IsAddTabButtonVisible="True"
+                            SelectionChanged="OnTabSelectionChanged"
+                            TabCloseRequested="OnTabCloseRequested"
+                            TabWidthMode="SizeToContent" />
+                    </Grid>
+                </NavigationView.Content>
+            </NavigationView>
+
+        <Border
+            x:Name="StatusBar"
+            Grid.Row="3"
+            Padding="12,6"
+            Background="{ThemeResource LayerFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="0,1,0,0">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock
+                    x:Name="StatusText"
+                    VerticalAlignment="Center"
+                    FontSize="13"
+                    Foreground="Black"
+                    Text="Ready"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
+
+                <!-- 当前文件路径：随标签切换、打开与关闭更新；过长时省略，悬停显示完整路径。 -->
+                <TextBlock
+                    x:Name="FilePathText"
+                    Grid.Column="1"
+                    MaxWidth="700"
+                    VerticalAlignment="Center"
+                    FontSize="13"
+                    Foreground="Black"
+                    TextAlignment="Right"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap"
+                    ToolTipService.ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

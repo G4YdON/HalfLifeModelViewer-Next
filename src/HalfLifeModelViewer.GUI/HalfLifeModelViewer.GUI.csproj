@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>HalfLifeModelViewer.GUI</RootNamespace>
+    <AssemblyName>HalfLifeModelViewer-Next</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <WinUISDKReferences>false</WinUISDKReferences>
+    <WindowsPackageType>None</WindowsPackageType>
+    <!--
+      Windows App SDK 2.7 的 MrtCore PRI 生成与发布由 Microsoft.Windows.SDK.BuildTools.MSIX 提供，
+      只有 EnableMsixTooling=true 时才导入。WindowsPackageType=None 仍产出非打包应用。
+      不声明 Msix 的 ProjectCapability，Visual Studio 中不出现打包菜单。
+    -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <Nullable>enable</Nullable>
+    <!-- 自己提供入口点（Program.cs）：要在 Application.Start 之前决定本次启动是转发给已运行的实例还是自己开窗口。 -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+  </PropertyGroup>
+
+  <!-- 发布：自包含运行时，关闭裁剪（WinUI 与 COM 互操作不支持裁剪）。 -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <SelfContained>true</SelfContained>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HalfLifeModelViewer.Core\HalfLifeModelViewer.Core.csproj" />
+    <ProjectReference Include="..\HalfLifeModelViewer.Rendering\HalfLifeModelViewer.Rendering.csproj" />
+  </ItemGroup>
+
+</Project>

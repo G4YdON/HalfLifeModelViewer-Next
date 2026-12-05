@@ -3,7 +3,7 @@
     <Platform Name="x64" />
   </Configurations>
   <Folder Name="/src/">
-    <Project Path="src/HalfLifeModelViewer-Next/HalfLifeModelViewer-Next.csproj">
+    <Project Path="src/HalfLifeModelViewer.GUI/HalfLifeModelViewer.GUI.csproj">
       <Platform Solution="*|x64" Project="x64" />
     </Project>
     <Project Path="src/HalfLifeModelViewer.Core/HalfLifeModelViewer.Core.csproj" />

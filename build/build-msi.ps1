@@ -24,7 +24,7 @@ if (-not $wix) {
     throw '未找到 WiX 命令行工具（wix）。执行 `dotnet tool install --global wix --version 5.*` 后重试（v7 需要接受 OSMF 协议）。'
 }
 
-$project = Join-Path $root 'src\HalfLifeModelViewer-Next\HalfLifeModelViewer-Next.csproj'
+$project = Join-Path $root 'src\HalfLifeModelViewer.GUI\HalfLifeModelViewer.GUI.csproj'
 $version = (dotnet msbuild $project -getProperty:Version -p:Configuration=$Configuration).Trim()
 if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($version)) {
     throw '无法读取版本号'

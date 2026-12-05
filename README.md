@@ -15,7 +15,7 @@ GoldSrc StudioModel（IDST v10）模型的查看与编辑工具：WinUI 3 桌面
 ```
 HalfLifeModelViewer-Next/
 ├─ src/
-│  ├─ HalfLifeModelViewer-Next/      # WinUI 3 应用（exe 名 HalfLifeModelViewer-Next）
+│  ├─ HalfLifeModelViewer.GUI/       # WinUI 3 应用（exe 名 HalfLifeModelViewer-Next）
 │  ├─ HalfLifeModelViewer.Core/      # MDL 解析、动画、编辑命令、写回
 │  └─ HalfLifeModelViewer.Rendering/ # D3D11 渲染、相机、纹理
 ├─ tests/
@@ -37,7 +37,7 @@ HalfLifeModelViewer-Next/
 ```powershell
 dotnet build .\HalfLifeModelViewer-Next.slnx -c Debug -p:Platform=x64
 dotnet test  .\HalfLifeModelViewer-Next.slnx -c Debug -p:Platform=x64
-dotnet run   --project .\src\HalfLifeModelViewer-Next\HalfLifeModelViewer-Next.csproj -c Debug -p:Platform=x64
+dotnet run   --project .\src\HalfLifeModelViewer.GUI\HalfLifeModelViewer.GUI.csproj -c Debug -p:Platform=x64
 ```
 
 也可以直接用 `build/build.ps1`。构建开启了 `TreatWarningsAsErrors`，任何警告都会失败。
