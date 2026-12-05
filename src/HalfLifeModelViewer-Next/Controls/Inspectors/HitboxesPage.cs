@@ -146,7 +146,7 @@ internal sealed class HitboxesPage : InspectorPageBase
             Maximum = int.MaxValue,
             SmallChange = 1,
             LargeChange = 10,
-            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
+            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Hidden,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Value = hitbox.Group,
         };

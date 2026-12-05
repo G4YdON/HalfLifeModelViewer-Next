@@ -119,7 +119,7 @@ internal sealed class SequencesPage : InspectorPageBase
             Maximum = 0,
             SmallChange = 1,
             LargeChange = 10,
-            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
+            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Hidden,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
         _eventFrame.ValueChanged += (_, e) => CommitEvent();
@@ -132,7 +132,7 @@ internal sealed class SequencesPage : InspectorPageBase
             Maximum = int.MaxValue,
             SmallChange = 1,
             LargeChange = 100,
-            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
+            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Hidden,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
         _eventId.ValueChanged += (_, e) => CommitEvent();

@@ -366,7 +366,7 @@ internal sealed class BoneControllersPage : InspectorPageBase
             Maximum = 64,
             SmallChange = 1,
             LargeChange = 10,
-            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
+            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Hidden,
             VerticalAlignment = VerticalAlignment.Center,
             Value = 0,
         };
@@ -476,7 +476,7 @@ internal sealed class BoneControllersPage : InspectorPageBase
             Maximum = maximum,
             SmallChange = step,
             LargeChange = step * 10,
-            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact,
+            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Hidden,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Value = value,
         };
