@@ -93,16 +93,6 @@ internal sealed class ModelDataPage : InspectorPageBase
         AddRow("ID / Version", $"{header.Id} / {header.Version}");
         AddRow("Declared Length", header.Length.ToString(CultureInfo.InvariantCulture));
 
-        AddSection("Bounds");
-        _eye = AddVectorEditor("Eye Position", header.EyePosition);
-        _boundingMin = AddVectorEditor("Bounding Box Min", header.Min);
-        _boundingMax = AddVectorEditor("Bounding Box Max", header.Max);
-        _clipMin = AddVectorEditor("Clipping Box Min", header.ClipMin);
-        _clipMax = AddVectorEditor("Clipping Box Max", header.ClipMax);
-
-        AddSection("Flags");
-        AddFlagChecks(header.Flags);
-
         AddSection("Structure Counts");
         AddRow("Bones", document.Bones.Count.ToString(CultureInfo.InvariantCulture));
         AddRow("Bone Controllers", document.BoneControllers.Count.ToString(CultureInfo.InvariantCulture));
@@ -127,6 +117,17 @@ internal sealed class ModelDataPage : InspectorPageBase
                 AddRow(diagnostic.Severity.ToString(), diagnostic.Message);
             }
         }
+
+        // 只读的文本信息统一排在前面，可编辑的边界与 flags 留在最后。
+        AddSection("Bounds");
+        _eye = AddVectorEditor("Eye Position", header.EyePosition);
+        _boundingMin = AddVectorEditor("Bounding Box Min", header.Min);
+        _boundingMax = AddVectorEditor("Bounding Box Max", header.Max);
+        _clipMin = AddVectorEditor("Clipping Box Min", header.ClipMin);
+        _clipMax = AddVectorEditor("Clipping Box Max", header.ClipMax);
+
+        AddSection("Flags");
+        AddFlagChecks(header.Flags);
     }
 
     /// <summary>一组 X/Y/Z 数值框，标签写在行的上方，列宽与其它页的数值行一致。</summary>
