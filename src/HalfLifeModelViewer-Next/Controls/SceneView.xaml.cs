@@ -64,6 +64,15 @@ public sealed partial class SceneView : UserControl
     private float _appliedFrame = float.NaN;
     private int _lastReportedFrame = -1;
 
+    /// <summary>运行时控制器输入（0–255），只影响姿态、不写回模型；null 表示中性值。</summary>
+    private readonly byte?[] _controllerInputs = new byte?[4];
+
+    /// <summary>用户在 Bone Controllers 页设置的控制器值（Start–End 区间内的实际值）。</summary>
+    private readonly float[] _controllerValues = new float[4];
+
+    /// <summary>嘴部控制器值 0–64。</summary>
+    private byte _mouthValue;
+
     private bool _isInitialized;
     private bool _initializeRequested;
     private bool _isRendering;
@@ -378,6 +387,12 @@ public sealed partial class SceneView : UserControl
         {
             _modelRenderer.RebuildGeometry();
         }
+
+        // 控制器的 Start/End/Index 与所驱动的骨骼轴都会改变姿态计算，立即重算一遍。
+        if ((kind & ModelChangeKind.BoneControllers) != 0)
+        {
+            ApplyPose(force: true);
+        }
     }
 
     /// <summary>按玩家颜色重映射模型纹理，实时预览多人游戏中的上下颜色；只影响本标签的视图。</summary>
@@ -549,6 +564,98 @@ public sealed partial class SceneView : UserControl
 
     /// <summary>切换皮肤族。</summary>
     public void SetSkin(int skinIndex) => _modelRenderer?.SetSkin(skinIndex);
+
+    /// <summary>读取某路用户控制器（0–3）当前值；未设置过时为 0，与参考查看器一致。</summary>
+    public float GetControllerValue(int userIndex)
+        => userIndex is >= 0 and <= 3 ? _controllerValues[userIndex] : 0f;
+
+    /// <summary>嘴部控制器当前值（0–64）。</summary>
+    public byte MouthValue => _mouthValue;
+
+    /// <summary>
+    /// 实时设置控制器值并重算姿态，不修改模型、不进入撤销栈。
+    /// 0–3 是用户控制器（值在 Start–End 区间内），4 及以上写入嘴部（0–64）。
+    /// </summary>
+    public void SetControllerValue(int userIndex, float value)
+    {
+        if (_document is null)
+        {
+            return;
+        }
+
+        if (userIndex is >= 4)
+        {
+            _mouthValue = (byte)Math.Clamp((int)Math.Round(value), 0, 64);
+            ApplyPose(force: true);
+            return;
+        }
+
+        if (userIndex is < 0 or > 3)
+        {
+            return;
+        }
+
+        StudioBoneController? controller = _document.BoneControllers
+            .FirstOrDefault(candidate => candidate.UserIndex == userIndex);
+        if (controller is null)
+        {
+            return;
+        }
+
+        _controllerValues[userIndex] = value;
+        _controllerInputs[userIndex] = ToControllerByte(controller, value);
+        ApplyPose(force: true);
+    }
+
+    /// <summary>
+    /// 把 Start–End 区间内的控制器值换算成 0–255 的原始输入，旋转控制器按参考实现做 360° 回绕。
+    /// </summary>
+    private static byte ToControllerByte(StudioBoneController controller, float value)
+    {
+        float start = controller.Start;
+        float end = controller.End;
+        StudioMotionFlags flags = (StudioMotionFlags)controller.Type;
+
+        bool rotation = (flags & (StudioMotionFlags.XRotation | StudioMotionFlags.YRotation
+            | StudioMotionFlags.ZRotation)) != 0;
+        if (rotation)
+        {
+            if (end < start)
+            {
+                value = -value;
+            }
+
+            if (start + 359.0 >= end)
+            {
+                double middle = ((double)start + end) / 2.0;
+                if (value > middle + 180.0)
+                {
+                    value -= 360f;
+                }
+                else if (value < middle - 180.0)
+                {
+                    value += 360f;
+                }
+            }
+            else if (value > 360f)
+            {
+                value -= (int)(value / 360f) * 360f;
+            }
+            else if (value < 0f)
+            {
+                value += ((int)(value / -360f) + 1) * 360f;
+            }
+        }
+
+        float span = end - start;
+        if (!float.IsFinite(span) || MathF.Abs(span) < 1e-6f)
+        {
+            return 0;
+        }
+
+        int setting = (int)(255f * (value - start) / span);
+        return (byte)Math.Clamp(setting, 0, 255);
+    }
 
     /// <summary>切换身体部件的子模型。</summary>
     public void SetBodyPartSubModel(int bodyPartIndex, int subModelIndex)
@@ -739,7 +846,16 @@ public sealed partial class SceneView : UserControl
 
         BoneAnimator.Evaluate(
             _document,
-            new PoseInputs { SequenceIndex = _sequenceIndex, Frame = _frame },
+            new PoseInputs
+            {
+                SequenceIndex = _sequenceIndex,
+                Frame = _frame,
+                Controller0 = _controllerInputs[0],
+                Controller1 = _controllerInputs[1],
+                Controller2 = _controllerInputs[2],
+                Controller3 = _controllerInputs[3],
+                Mouth = _mouthValue,
+            },
             _boneMatrices);
         _modelRenderer.SetPose(_boneMatrices);
         _helpers?.SetPose(_boneMatrices);

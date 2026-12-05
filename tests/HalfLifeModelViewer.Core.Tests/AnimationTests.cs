@@ -45,7 +45,7 @@ public sealed class AnimationTests
     }
 
     [Fact]
-    public void BindPose_IgnoresControllerInputs()
+    public void BindPose_AppliesExplicitControllerInputs()
     {
         StudioModelDocument document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
         var baseline = new Matrix4x4[document.Bones.Count];
@@ -70,7 +70,8 @@ public sealed class AnimationTests
             },
             driven);
 
-        AssertPoseEqual(baseline, driven);
+        // Value 滑条需要实时影响静止姿态；未显式设置的输入（上一组）仍保持模型静止值。
+        Assert.True(HasDifference(baseline, driven));
     }
 
     [Fact]

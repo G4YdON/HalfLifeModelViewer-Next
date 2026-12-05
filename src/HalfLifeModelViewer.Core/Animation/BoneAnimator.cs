@@ -77,17 +77,19 @@ public static class BoneAnimator
         {
             Span<BoneState> primary = states[..boneCount];
 
+            int controllerCount = document.BoneControllers.Count;
+            Span<float> adjust = controllerCount <= 32
+                ? stackalloc float[controllerCount]
+                : new float[controllerCount];
+
             if (sequence is null)
             {
-                FillRestState(document.Bones, primary);
+                // 静止姿态只应用用户显式设置的控制器输入，未设置时保持与模型静止值完全一致。
+                CalculateBoneAdjust(document, inputs, adjust, explicitOnly: true);
+                FillRestState(document.Bones, adjust, primary);
             }
             else
             {
-                int controllerCount = document.BoneControllers.Count;
-                Span<float> adjust = controllerCount <= 32
-                    ? stackalloc float[controllerCount]
-                    : new float[controllerCount];
-
                 CalculateBoneAdjust(document, inputs, adjust);
                 ResolveFrame(sequence, inputs.Frame, out int frame, out float fraction);
 
@@ -215,10 +217,16 @@ public static class BoneAnimator
         fraction = value - frame;
     }
 
+    /// <summary>
+    /// 计算每路控制器的姿态修正量。序列播放时未设置的输入使用中性值；
+    /// 静止姿态传入 <paramref name="explicitOnly"/>，只应用用户显式设置过的输入，
+    /// 保证默认静止姿态与模型里的静止值完全一致。
+    /// </summary>
     private static void CalculateBoneAdjust(
         StudioModelDocument document,
         in PoseInputs inputs,
-        Span<float> adjust)
+        Span<float> adjust,
+        bool explicitOnly = false)
     {
         adjust.Clear();
 
@@ -230,13 +238,20 @@ public static class BoneAnimator
 
             if (userIndex is >= 0 and <= 3)
             {
-                byte raw = userIndex switch
+                byte? input = userIndex switch
                 {
-                    0 => inputs.Controller0 ?? NeutralControllerValue(controller),
-                    1 => inputs.Controller1 ?? NeutralControllerValue(controller),
-                    2 => inputs.Controller2 ?? NeutralControllerValue(controller),
-                    _ => inputs.Controller3 ?? NeutralControllerValue(controller),
+                    0 => inputs.Controller0,
+                    1 => inputs.Controller1,
+                    2 => inputs.Controller2,
+                    _ => inputs.Controller3,
                 };
+
+                if (input is null && explicitOnly)
+                {
+                    continue;
+                }
+
+                byte raw = input ?? NeutralControllerValue(controller);
 
                 if ((controller.Type & (int)StudioMotionFlags.Loop) != 0)
                 {
@@ -250,6 +265,11 @@ public static class BoneAnimator
             }
             else
             {
+                if (explicitOnly && inputs.Mouth == 0)
+                {
+                    continue;
+                }
+
                 float t = Math.Min(1f, inputs.Mouth / 64f);
                 value = ((1f - t) * controller.Start) + (t * controller.End);
             }
@@ -290,15 +310,17 @@ public static class BoneAnimator
         return (byte)Math.Clamp(setting, 0.0, 255.0);
     }
 
-    private static void FillRestState(IReadOnlyList<StudioBone> bones, Span<BoneState> state)
+    private static void FillRestState(IReadOnlyList<StudioBone> bones, ReadOnlySpan<float> adjust, Span<BoneState> state)
     {
+        AnimationTable none = default;
+
         for (int i = 0; i < bones.Count; i++)
         {
             StudioBone bone = bones[i];
 
             state[i] = new BoneState(
-                new Vector3(bone.Values[0], bone.Values[1], bone.Values[2]),
-                CreateQuaternionFromEuler(bone.Values[3], bone.Values[4], bone.Values[5]));
+                CalculatePosition(bone, i, none, false, 0, 0, 0, adjust),
+                CalculateRotation(bone, i, none, false, 0, 0, 0, adjust));
         }
     }
 

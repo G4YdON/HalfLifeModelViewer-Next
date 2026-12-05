@@ -9,6 +9,9 @@ public enum ModelChangeKind
     Textures = 2,
     Sequences = 4,
     Metadata = 8,
+
+    /// <summary>骨骼控制器的数值或与骨骼轴的连接发生变化，需要重新计算姿态。</summary>
+    BoneControllers = 16,
 }
 
 public sealed class ModelChangedEventArgs : EventArgs

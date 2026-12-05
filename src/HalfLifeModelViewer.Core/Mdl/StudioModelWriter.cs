@@ -7,7 +7,8 @@ namespace HalfLifeModelViewer.Core.Mdl;
 /// 把文档里可编辑的字段写回 <c>.mdl</c>。做法是「就地补丁」：按原文件布局把固定长度的
 /// 字段覆盖掉，其余字节原样保留——不重新序列化整个文件，因此不会丢未知数据、不会打乱偏移，
 /// 也不需要处理序列组等外部文件。
-/// 目前可编辑字段是纹理名称、纹理标志、序列事件（帧号、事件编号、选项）与碰撞盒的 Hitgroup。
+/// 目前可编辑字段是纹理名称、纹理标志、序列事件（帧号、事件编号、选项）、碰撞盒的 Hitgroup
+/// 与骨骼控制器（Start/End/Rest/Index 以及与骨骼轴的连接）。
 /// 纹理在外部 <c>&lt;name&gt;T.mdl</c> 里时改的是那个文件；事件总在主文件里。
 /// 事件数量没变时原地改写那 76 字节的表项；增删事件会改变表的大小，此时把该序列的事件表
 /// 追加到文件末尾并更新序列头里的偏移与数量（旧表作废，不影响其它数据）。
@@ -33,6 +34,21 @@ public static class StudioModelWriter
     private const int SequenceEventSize = 76;
     private const int EventOptionsOffset = 12;
     private const int EventOptionsBytes = 64;
+
+    private const int BoneCountOffset = 140;
+    private const int BoneTableOffset = 144;
+    private const int BoneControllerCountOffset = 148;
+    private const int BoneControllerTableOffset = 152;
+    private const int BoneSize = 112;
+    private const int BoneControllerSize = 24;
+    private const int BoneAxisControllerOffset = 40;
+
+    private const int ControllerBoneOffset = 0;
+    private const int ControllerTypeOffset = 4;
+    private const int ControllerStartOffset = 8;
+    private const int ControllerEndOffset = 12;
+    private const int ControllerRestOffset = 16;
+    private const int ControllerIndexOffset = 20;
 
     private const int TextureCountOffset = 180;
     private const int TextureTableOffset = 184;
@@ -86,6 +102,11 @@ public static class StudioModelWriter
         }
 
         if (PatchHitboxGroups(mainBytes, document, mainPath))
+        {
+            mainDirty = true;
+        }
+
+        if (PatchBoneControllers(mainBytes, document, mainPath))
         {
             mainDirty = true;
         }
@@ -324,6 +345,121 @@ public static class StudioModelWriter
         }
 
         return changed;
+    }
+
+    /// <summary>
+    /// 把骨骼控制器表（BoneIndex/Type/Start/End/Rest/Index）与每根骨骼 6 条轴上的控制器引用
+    /// 就地写回。两处必须一起改：游戏与查看器都按骨骼轴引用决定控制器驱动哪根骨骼，
+    /// 控制器表里的 BoneIndex/Type 则是同一条连接关系的另一份记录。
+    /// </summary>
+    private static bool PatchBoneControllers(byte[] bytes, StudioModelDocument document, string path)
+    {
+        var buffer = new MdlBuffer(bytes, path);
+
+        int boneCount = buffer.ReadInt32(BoneCountOffset, "Bone count");
+        int boneTable = buffer.ReadInt32(BoneTableOffset, "Bone table offset");
+        int controllerCount = buffer.ReadInt32(BoneControllerCountOffset, "Bone controller count");
+        int controllerTable = buffer.ReadInt32(BoneControllerTableOffset, "Bone controller table offset");
+
+        if (boneCount != document.Bones.Count)
+        {
+            throw new MdlSaveException(
+                $"Cannot save {Path.GetFileName(path)}: the file now contains {boneCount} bones, "
+                + $"but the loaded model has {document.Bones.Count}. The file changed on disk; reopen it and edit again.");
+        }
+
+        if (controllerCount != document.BoneControllers.Count)
+        {
+            throw new MdlSaveException(
+                $"Cannot save {Path.GetFileName(path)}: the file now contains {controllerCount} bone controllers, "
+                + $"but the loaded model has {document.BoneControllers.Count}. The file changed on disk; reopen it and edit again.");
+        }
+
+        buffer.EnsureArray(boneTable, boneCount, BoneSize, "Bone table");
+        buffer.EnsureArray(controllerTable, controllerCount, BoneControllerSize, "Bone controller table");
+
+        var controllerIndices = new Dictionary<StudioBoneController, int>(controllerCount);
+        for (int i = 0; i < document.BoneControllers.Count; i++)
+        {
+            controllerIndices[document.BoneControllers[i]] = i;
+        }
+
+        bool changed = false;
+
+        for (int i = 0; i < controllerCount; i++)
+        {
+            StudioBoneController controller = document.BoneControllers[i];
+
+            if (controller.BoneIndex < -1 || controller.BoneIndex >= boneCount)
+            {
+                throw new MdlSaveException(
+                    $"Bone controller {i} references bone {controller.BoneIndex}, "
+                    + $"but the model has {boneCount} bones ({Path.GetFileName(path)}).");
+            }
+
+            int offset = controllerTable + i * BoneControllerSize;
+            changed |= PatchInt32(buffer, bytes, offset + ControllerBoneOffset, controller.BoneIndex, "Controller bone");
+            changed |= PatchInt32(buffer, bytes, offset + ControllerTypeOffset, controller.Type, "Controller type");
+            changed |= PatchSingle(buffer, bytes, offset + ControllerStartOffset, controller.Start, "Controller start");
+            changed |= PatchSingle(buffer, bytes, offset + ControllerEndOffset, controller.End, "Controller end");
+            changed |= PatchInt32(buffer, bytes, offset + ControllerRestOffset, controller.Rest, "Controller rest");
+            changed |= PatchInt32(buffer, bytes, offset + ControllerIndexOffset, controller.UserIndex, "Controller index");
+        }
+
+        for (int bone = 0; bone < boneCount; bone++)
+        {
+            int boneOffset = boneTable + bone * BoneSize;
+
+            for (int axis = 0; axis < StudioBone.AxisCount; axis++)
+            {
+                StudioBoneController? controller = document.Bones[bone].Controllers[axis];
+
+                int value = -1;
+                if (controller is not null && !controllerIndices.TryGetValue(controller, out value))
+                {
+                    value = -1;
+                    throw new MdlSaveException(
+                        $"Bone {bone} axis {axis} references a bone controller that is not in the controller table "
+                        + $"({Path.GetFileName(path)}).");
+                }
+
+                changed |= PatchInt32(
+                    buffer,
+                    bytes,
+                    boneOffset + BoneAxisControllerOffset + axis * sizeof(int),
+                    value,
+                    "Bone axis controller");
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>只在字节内容不同时写入 int，返回是否改动。</summary>
+    private static bool PatchInt32(MdlBuffer buffer, byte[] bytes, int offset, int value, string what)
+    {
+        if (buffer.ReadInt32(offset, what) == value)
+        {
+            return false;
+        }
+
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset, sizeof(int)), value);
+        return true;
+    }
+
+    /// <summary>按位比较 float，避免 NaN 或 +0/-0 造成无意义的改写。</summary>
+    private static bool PatchSingle(MdlBuffer buffer, byte[] bytes, int offset, float value, string what)
+    {
+        int current = buffer.ReadInt32(offset, what);
+        int wanted = BitConverter.SingleToInt32Bits(value);
+
+        if (current == wanted)
+        {
+            return false;
+        }
+
+        BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset, sizeof(int)), wanted);
+        return true;
     }
 
     /// <summary>把一条序列的事件列表编码成表：帧号、事件编号、类型、64 字节选项。</summary>
