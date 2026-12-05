@@ -15,6 +15,11 @@ internal sealed class BoneControllersPage : InspectorPageBase
 {
     private static readonly string[] AxisNames = ["X", "Y", "Z", "XR", "YR", "ZR"];
 
+    /// <summary>数值框并排一行时每列的最小宽度；放不下就折行，保证数字不被裁掉。</summary>
+    private const double NumberEditorMinWidth = 84;
+
+    private const double NumberEditorSpacing = 12;
+
     private static readonly string[] UserIndexNames =
     [
         "Controller 0",
@@ -462,17 +467,20 @@ internal sealed class BoneControllersPage : InspectorPageBase
         Scene?.SetControllerValue(controller.UserIndex, (float)value);
     }
 
-    /// <summary>多个数值框并排一行（各自带上方标签、等宽平分），用于 Start / End / Rest 这类同组参数。</summary>
+    /// <summary>
+    /// 多个数值框并排一行（各自带上方标签、等宽平分），用于 Start / End / Rest 这类同组参数。
+    /// 面板变窄到放不下 <see cref="NumberEditorMinWidth"/> 时自动折行，避免右侧控件被裁切。
+    /// </summary>
     private NumberBox[] AddNumberBoxRow(
         params (string Label, double Minimum, double Maximum, double Step)[] fields)
     {
-        var grid = new Grid { ColumnSpacing = 12 };
+        var grid = new Grid { ColumnSpacing = NumberEditorSpacing, RowSpacing = 8 };
         var boxes = new NumberBox[fields.Length];
+        var cells = new FrameworkElement[fields.Length];
 
         for (int i = 0; i < fields.Length; i++)
         {
             (string label, double minimum, double maximum, double step) = fields[i];
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
             NumberBox box = CreateNumberBox(minimum, maximum, step, 0);
             boxes[i] = box;
@@ -486,12 +494,53 @@ internal sealed class BoneControllersPage : InspectorPageBase
                 Margin = new Thickness(0, 6, 0, 2),
             });
             panel.Children.Add(box);
-            Grid.SetColumn(panel, i);
+            cells[i] = panel;
             grid.Children.Add(panel);
         }
 
+        // 首次按单行排布；实际宽度确定后由 ArrangeNumberRow 决定折成几行。
+        ArrangeNumberRow(grid, cells, double.PositiveInfinity);
+        grid.SizeChanged += (_, e) => ArrangeNumberRow(grid, cells, e.NewSize.Width);
+
         Root.Children.Add(grid);
         return boxes;
+    }
+
+    /// <summary>按可用宽度把数值框重新排成多行；列数没变时不动，避免反复重建布局。</summary>
+    private static void ArrangeNumberRow(Grid grid, IReadOnlyList<FrameworkElement> cells, double width)
+    {
+        int columns = double.IsInfinity(width) || width <= 0
+            ? cells.Count
+            : Math.Clamp(
+                (int)((width + NumberEditorSpacing) / (NumberEditorMinWidth + NumberEditorSpacing)),
+                1,
+                cells.Count);
+
+        if (grid.Tag is int current && current == columns)
+        {
+            return;
+        }
+
+        grid.Tag = columns;
+        grid.ColumnDefinitions.Clear();
+        grid.RowDefinitions.Clear();
+
+        for (int column = 0; column < columns; column++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        }
+
+        int rows = (cells.Count + columns - 1) / columns;
+        for (int row = 0; row < rows; row++)
+        {
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
+
+        for (int i = 0; i < cells.Count; i++)
+        {
+            Grid.SetRow(cells[i], i / columns);
+            Grid.SetColumn(cells[i], i % columns);
+        }
     }
 
     /// <summary>构造一个不显示加减按钮、数值改变即提交的数值框；回填时由 <see cref="_syncing"/> 挡掉。</summary>
