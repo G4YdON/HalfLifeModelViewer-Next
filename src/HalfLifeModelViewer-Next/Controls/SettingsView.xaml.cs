@@ -36,7 +36,8 @@ public sealed partial class SettingsView : UserControl
         SampleCountCombo.Items.Add(new ComboBoxItem { Content = "4x MSAA", Tag = 4 });
         SampleCountCombo.Items.Add(new ComboBoxItem { Content = "8x MSAA", Tag = 8 });
 
-        FrameRateCombo.Items.Add(new ComboBoxItem { Content = "Unlimited (display refresh)", Tag = 0 });
+        // 0 表示不额外限帧，由合成器按显示器刷新率呈现；这里如实写成“显示器刷新率”。
+        FrameRateCombo.Items.Add(new ComboBoxItem { Content = "Display refresh rate", Tag = 0 });
         foreach (int fps in new[] { 30, 60, 90, 120, 144, 240 })
         {
             FrameRateCombo.Items.Add(new ComboBoxItem { Content = $"{fps} FPS", Tag = fps });
