@@ -72,7 +72,7 @@ internal sealed class BonesPage : InspectorPageBase
         var names = new string[bones.Count];
         for (int i = 0; i < bones.Count; i++)
         {
-            names[i] = $"{i}: {bones[i].Name}";
+            names[i] = $"#{i}: {bones[i].Name}";
         }
 
         _boneCombo = AddEntrySelector("Bone", names, settings.SelectedBone, index =>

@@ -134,7 +134,7 @@ internal sealed class BoneControllersPage : InspectorPageBase
             {
                 foreach (StudioBone bone in Tab.Document.Bones)
                 {
-                    combo.Items.Add($"{bone.Index}: {bone.Name}");
+                    combo.Items.Add($"#{bone.Index}: {bone.Name}");
                 }
             }
 
