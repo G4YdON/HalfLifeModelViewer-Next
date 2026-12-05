@@ -23,6 +23,32 @@ public enum ScenePickKind
 public readonly record struct ScenePickHit(ScenePickKind Kind, int Index);
 
 /// <summary>
+/// 允许参与点选的条目集合。Structure 页每类条目各有一个开关，
+/// 只有开启的类型才会被射线命中，关闭的类型不会挡住其它条目。
+/// </summary>
+[Flags]
+public enum ScenePickKinds
+{
+    /// <summary>不点选任何条目。</summary>
+    None = 0,
+
+    /// <summary>骨骼关节与父骨骼之间的连线。</summary>
+    Bone = 1,
+
+    /// <summary>骨骼控制器在它驱动的骨骼处画的标记。</summary>
+    BoneController = 2,
+
+    /// <summary>附件的原点与三条方向向量。</summary>
+    Attachment = 4,
+
+    /// <summary>碰撞盒的盒体。</summary>
+    Hitbox = 8,
+
+    /// <summary>全部条目。</summary>
+    All = Bone | BoneController | Attachment | Hitbox,
+}
+
+/// <summary>
 /// 三维点选：把一条拾取射线与骨骼、控制器、附件、碰撞盒比较，取沿射线最先碰到的那一项。
 /// 点状条目（关节、控制器、附件原点）要落在鼠标 6 像素以内，碰撞盒按射线与旋转盒求交；
 /// 与 <see cref="SceneHelperRenderer"/> 的绘制规则保持一致：位置都是“模型空间 + 模型偏移”，
@@ -38,7 +64,7 @@ public static class ScenePicker
     /// <summary>
     /// 在 <paramref name="document"/> 的骨骼、控制器、附件与碰撞盒中挑选一项。
     /// <paramref name="rayOrigin"/> 与 <paramref name="rayDirection"/> 位于模型空间（不含镜像与模型偏移）。
-    /// 没有点中任何条目时返回 <see langword="null"/>。
+    /// <paramref name="kinds"/> 限定参与点选的条目类型；没有点中任何条目时返回 <see langword="null"/>。
     /// </summary>
     public static ScenePickHit? Pick(
         StudioModelDocument document,
@@ -49,11 +75,13 @@ public static class ScenePicker
         Matrix4x4 viewProjection,
         Vector2 pixel,
         float viewportWidth,
-        float viewportHeight)
+        float viewportHeight,
+        ScenePickKinds kinds = ScenePickKinds.All)
     {
         ArgumentNullException.ThrowIfNull(document);
 
-        if (viewportWidth <= 0f || viewportHeight <= 0f
+        if (kinds == ScenePickKinds.None
+            || viewportWidth <= 0f || viewportHeight <= 0f
             || rayDirection.LengthSquared() < AxisEpsilon
             || !IsFinite(rayOrigin) || !IsFinite(rayDirection))
         {
@@ -90,62 +118,71 @@ public static class ScenePicker
             }
         }
 
-        for (int i = 0; i < document.Bones.Count && i < boneMatrices.Length; i++)
+        if ((kinds & ScenePickKinds.Bone) != 0)
         {
-            var position = boneMatrices[i].Translation + modelOffset;
-            if (!TryProject(position, viewProjection, viewportWidth, viewportHeight, out var screen, out _))
+            for (int i = 0; i < document.Bones.Count && i < boneMatrices.Length; i++)
             {
-                continue;
-            }
+                var position = boneMatrices[i].Translation + modelOffset;
+                if (!TryProject(position, viewProjection, viewportWidth, viewportHeight, out var screen, out _))
+                {
+                    continue;
+                }
 
-            int parentIndex = document.Bones[i].ParentIndex;
-            float distance;
-            if ((uint)parentIndex < (uint)boneMatrices.Length
-                && TryProject(
-                    boneMatrices[parentIndex].Translation + modelOffset,
-                    viewProjection,
-                    viewportWidth,
-                    viewportHeight,
-                    out var parentScreen,
-                    out _))
-            {
-                distance = DistanceToSegment(pixel, parentScreen, screen);
-            }
-            else
-            {
-                distance = Vector2.Distance(pixel, screen);
-            }
+                int parentIndex = document.Bones[i].ParentIndex;
+                float distance;
+                if ((uint)parentIndex < (uint)boneMatrices.Length
+                    && TryProject(
+                        boneMatrices[parentIndex].Translation + modelOffset,
+                        viewProjection,
+                        viewportWidth,
+                        viewportHeight,
+                        out var parentScreen,
+                        out _))
+                {
+                    distance = DistanceToSegment(pixel, parentScreen, screen);
+                }
+                else
+                {
+                    distance = Vector2.Distance(pixel, screen);
+                }
 
-            Consider(ScenePickKind.Bone, i, distance, position);
-        }
-
-        for (int i = 0; i < document.BoneControllers.Count; i++)
-        {
-            int boneIndex = document.BoneControllers[i].BoneIndex;
-            if ((uint)boneIndex >= (uint)boneMatrices.Length)
-            {
-                continue;
-            }
-
-            var position = boneMatrices[boneIndex].Translation + modelOffset;
-            if (TryProject(position, viewProjection, viewportWidth, viewportHeight, out var screen, out _))
-            {
-                Consider(ScenePickKind.BoneController, i, Vector2.Distance(pixel, screen), position);
+                Consider(ScenePickKind.Bone, i, distance, position);
             }
         }
 
-        for (int i = 0; i < document.Attachments.Count; i++)
+        if ((kinds & ScenePickKinds.BoneController) != 0)
         {
-            var attachment = document.Attachments[i];
-            if ((uint)attachment.BoneIndex >= (uint)boneMatrices.Length)
+            for (int i = 0; i < document.BoneControllers.Count; i++)
             {
-                continue;
-            }
+                int boneIndex = document.BoneControllers[i].BoneIndex;
+                if ((uint)boneIndex >= (uint)boneMatrices.Length)
+                {
+                    continue;
+                }
 
-            var position = Vector3.Transform(attachment.Origin, boneMatrices[attachment.BoneIndex]) + modelOffset;
-            if (TryProject(position, viewProjection, viewportWidth, viewportHeight, out var screen, out _))
+                var position = boneMatrices[boneIndex].Translation + modelOffset;
+                if (TryProject(position, viewProjection, viewportWidth, viewportHeight, out var screen, out _))
+                {
+                    Consider(ScenePickKind.BoneController, i, Vector2.Distance(pixel, screen), position);
+                }
+            }
+        }
+
+        if ((kinds & ScenePickKinds.Attachment) != 0)
+        {
+            for (int i = 0; i < document.Attachments.Count; i++)
             {
-                Consider(ScenePickKind.Attachment, i, Vector2.Distance(pixel, screen), position);
+                var attachment = document.Attachments[i];
+                if ((uint)attachment.BoneIndex >= (uint)boneMatrices.Length)
+                {
+                    continue;
+                }
+
+                var position = Vector3.Transform(attachment.Origin, boneMatrices[attachment.BoneIndex]) + modelOffset;
+                if (TryProject(position, viewProjection, viewportWidth, viewportHeight, out var screen, out _))
+                {
+                    Consider(ScenePickKind.Attachment, i, Vector2.Distance(pixel, screen), position);
+                }
             }
         }
 
@@ -153,38 +190,41 @@ public static class ScenePicker
         ScenePickHit? bestBox = null;
         float bestBoxDistance = float.PositiveInfinity;
 
-        for (int i = 0; i < document.Hitboxes.Count; i++)
+        if ((kinds & ScenePickKinds.Hitbox) != 0)
         {
-            var hitbox = document.Hitboxes[i];
-            if ((uint)hitbox.BoneIndex >= (uint)boneMatrices.Length)
+            for (int i = 0; i < document.Hitboxes.Count; i++)
             {
-                continue;
-            }
+                var hitbox = document.Hitboxes[i];
+                if ((uint)hitbox.BoneIndex >= (uint)boneMatrices.Length)
+                {
+                    continue;
+                }
 
-            var boneMatrix = boneMatrices[hitbox.BoneIndex];
-            if (!Matrix4x4.Invert(boneMatrix, out var inverse))
-            {
-                continue;
-            }
+                var boneMatrix = boneMatrices[hitbox.BoneIndex];
+                if (!Matrix4x4.Invert(boneMatrix, out var inverse))
+                {
+                    continue;
+                }
 
-            var localOrigin = Vector3.Transform(rayOrigin - modelOffset, inverse);
-            var localDirection = Vector3.TransformNormal(direction, inverse);
-            if (!TryIntersectBox(localOrigin, localDirection, hitbox.Min, hitbox.Max, out float localDistance))
-            {
-                continue;
-            }
+                var localOrigin = Vector3.Transform(rayOrigin - modelOffset, inverse);
+                var localDirection = Vector3.TransformNormal(direction, inverse);
+                if (!TryIntersectBox(localOrigin, localDirection, hitbox.Min, hitbox.Max, out float localDistance))
+                {
+                    continue;
+                }
 
-            // 骨骼矩阵可能带缩放，局部参数不能直接当世界距离用；把命中点换回模型空间再测一次。
-            var localPoint = localOrigin + (localDirection * localDistance);
-            var modelPoint = Vector3.Transform(localPoint, boneMatrix);
-            float distance = Vector3.Dot(modelPoint - rayOrigin, direction);
-            if (distance < 0f || distance >= bestBoxDistance)
-            {
-                continue;
-            }
+                // 骨骼矩阵可能带缩放，局部参数不能直接当世界距离用；把命中点换回模型空间再测一次。
+                var localPoint = localOrigin + (localDirection * localDistance);
+                var modelPoint = Vector3.Transform(localPoint, boneMatrix);
+                float distance = Vector3.Dot(modelPoint - rayOrigin, direction);
+                if (distance < 0f || distance >= bestBoxDistance)
+                {
+                    continue;
+                }
 
-            bestBoxDistance = distance;
-            bestBox = new ScenePickHit(ScenePickKind.Hitbox, i);
+                bestBoxDistance = distance;
+                bestBox = new ScenePickHit(ScenePickKind.Hitbox, i);
+            }
         }
 
         // 点状条目与盒体按沿射线的距离比较：先被射线碰到的胜出。

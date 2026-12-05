@@ -238,8 +238,26 @@ public sealed partial class DocumentView : UserControl
     private void OnSceneStatistics(object? sender, SceneStatistics statistics)
         => StatisticsUpdated?.Invoke(this, statistics);
 
-    /// <summary>三维视图点选后刷新当前信息页，让下拉框与详情跟随高亮。</summary>
-    private void OnScenePickChanged(object? sender, ScenePickHit? hit) => RefreshActivePage();
+    /// <summary>
+    /// 三维视图点选后只刷新真正受影响的 Structure 页；点到空白处且本页没有选中项时
+    /// 不重建页面，避免单击视图就反复播放侧边栏控件动画。
+    /// </summary>
+    private void OnScenePickChanged(object? sender, ScenePickChanges changes)
+    {
+        ScenePickChanges relevant = _page switch
+        {
+            InspectorPage.Bones => ScenePickChanges.Bone,
+            InspectorPage.BoneControllers => ScenePickChanges.BoneController,
+            InspectorPage.Attachments => ScenePickChanges.Attachment,
+            InspectorPage.Hitboxes => ScenePickChanges.Hitbox,
+            _ => ScenePickChanges.None,
+        };
+
+        if ((changes & relevant) != 0)
+        {
+            RefreshActivePage();
+        }
+    }
 
     /// <summary>编辑命令完成后：按影响范围刷新三维视图，再回填当前信息页。</summary>
     private void OnDocumentChanged(object? sender, ModelChangedEventArgs e)

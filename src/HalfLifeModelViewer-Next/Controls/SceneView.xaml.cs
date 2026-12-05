@@ -13,6 +13,26 @@ using Microsoft.UI.Xaml.Media;
 
 namespace HalfLifeModelViewer_Next.Controls;
 
+/// <summary>一次鼠标点选改变了哪些条目的选中状态；信息页只在自己关心的条目变化时刷新。</summary>
+[Flags]
+public enum ScenePickChanges
+{
+    /// <summary>选中状态没有变化。</summary>
+    None = 0,
+
+    /// <summary>骨骼的选中状态变了。</summary>
+    Bone = 1,
+
+    /// <summary>骨骼控制器的选中状态变了。</summary>
+    BoneController = 2,
+
+    /// <summary>附件的选中状态变了。</summary>
+    Attachment = 4,
+
+    /// <summary>碰撞盒的选中状态变了。</summary>
+    Hitbox = 8,
+}
+
 /// <summary>
 /// 三维视图宿主：把一个 <see cref="SwapChainPanel"/> 绑定到渲染层，并驱动逐帧绘制。
 /// 没有加载模型时显示 WP3 的冒烟场景。
@@ -160,6 +180,28 @@ public sealed partial class SceneView : UserControl
     /// <summary>当前文档；未加载模型时为 <see langword="null"/>。</summary>
     public StudioModelDocument? Document => _document;
 
+    /// <summary>
+    /// 是否允许在三维视图中用鼠标点选骨骼；默认关闭。四类开关互相独立，
+    /// 只有打开的类型才会被射线命中，关闭的类型不会挡住其它条目。
+    /// </summary>
+    public bool CanPickBones { get; set; }
+
+    /// <summary>是否允许在三维视图中用鼠标点选骨骼控制器；默认关闭。</summary>
+    public bool CanPickBoneControllers { get; set; }
+
+    /// <summary>是否允许在三维视图中用鼠标点选附件；默认关闭。</summary>
+    public bool CanPickAttachments { get; set; }
+
+    /// <summary>是否允许在三维视图中用鼠标点选碰撞盒；默认关闭。</summary>
+    public bool CanPickHitboxes { get; set; }
+
+    /// <summary>把四类开关合成点选过滤器；全关时不做拾取。</summary>
+    private ScenePickKinds PickKinds
+        => (CanPickBones ? ScenePickKinds.Bone : ScenePickKinds.None)
+            | (CanPickBoneControllers ? ScenePickKinds.BoneController : ScenePickKinds.None)
+            | (CanPickAttachments ? ScenePickKinds.Attachment : ScenePickKinds.None)
+            | (CanPickHitboxes ? ScenePickKinds.Hitbox : ScenePickKinds.None);
+
     /// <summary>覆盖在三维视图上的贴图视图；倍率与 UV 选项由它自己保存。</summary>
     internal TextureView TextureView => TextureLayer;
 
@@ -197,10 +239,11 @@ public sealed partial class SceneView : UserControl
     public event EventHandler? SequenceChanged;
 
     /// <summary>
-    /// 三维点选结果变化时触发；<see langword="null"/> 表示点到了空白处、已清空全部选中。
-    /// 选中状态本身写在 <see cref="Settings"/> 里，信息页刷新时读取。
+    /// 三维点选改变了某些条目的选中状态时触发，参数说明变的是哪几类；
+    /// 选中状态本身写在 <see cref="Settings"/> 里，信息页按需刷新时读取。
+    /// 点到空白处且原本就没有选中项时不会触发，避免无意义地重建信息页控件。
     /// </summary>
-    public event EventHandler<ScenePickHit?>? PickChanged;
+    public event EventHandler<ScenePickChanges>? PickChanged;
 
     /// <summary>统计信息刷新时触发，约每秒两次。</summary>
     public event EventHandler<SceneStatistics>? StatisticsUpdated;
@@ -1067,6 +1110,12 @@ public sealed partial class SceneView : UserControl
             return;
         }
 
+        var kinds = PickKinds;
+        if (kinds == ScenePickKinds.None)
+        {
+            return;
+        }
+
         var (width, height) = GetPixelSize();
         float scaleX = Panel.CompositionScaleX > 0f ? Panel.CompositionScaleX : 1f;
         float scaleY = Panel.CompositionScaleY > 0f ? Panel.CompositionScaleY : 1f;
@@ -1112,12 +1161,16 @@ public sealed partial class SceneView : UserControl
             viewProjection,
             pixel,
             width,
-            height);
+            height,
+            kinds);
 
         ApplyPick(hit);
     }
 
-    /// <summary>把点选结果写进渲染设置：四类选中先全部清空，再设被点中的那一项。</summary>
+    /// <summary>
+    /// 把点选结果写进渲染设置：四类选中先全部清空，再设被点中的那一项。
+    /// 选中状态没有变化时不写设置、也不通知信息页，避免单击视图时反复重建侧边栏控件。
+    /// </summary>
     private void ApplyPick(ScenePickHit? hit)
     {
         var settings = _settings with
@@ -1137,8 +1190,34 @@ public sealed partial class SceneView : UserControl
             _ => settings,
         };
 
+        var changes = ScenePickChanges.None;
+        if (settings.SelectedBone != _settings.SelectedBone)
+        {
+            changes |= ScenePickChanges.Bone;
+        }
+
+        if (settings.SelectedBoneController != _settings.SelectedBoneController)
+        {
+            changes |= ScenePickChanges.BoneController;
+        }
+
+        if (settings.SelectedAttachment != _settings.SelectedAttachment)
+        {
+            changes |= ScenePickChanges.Attachment;
+        }
+
+        if (settings.SelectedHitbox != _settings.SelectedHitbox)
+        {
+            changes |= ScenePickChanges.Hitbox;
+        }
+
+        if (changes == ScenePickChanges.None)
+        {
+            return;
+        }
+
         Settings = settings;
-        PickChanged?.Invoke(this, hit);
+        PickChanged?.Invoke(this, changes);
     }
 
     private void Shutdown()

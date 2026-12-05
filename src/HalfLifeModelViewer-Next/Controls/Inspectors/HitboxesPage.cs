@@ -14,6 +14,7 @@ namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 internal sealed class HitboxesPage : InspectorPageBase
 {
     private CheckBox? _showAll;
+    private CheckBox? _selectable;
     private ComboBox? _hitboxes;
     private int _detailStart;
     private int _builtSelection = -1;
@@ -59,6 +60,14 @@ internal sealed class HitboxesPage : InspectorPageBase
         _qcText = null;
 
         _showAll = AddCheck("Show All", settings.ShowHitboxes, v => Write(s => s with { ShowHitboxes = v }));
+
+        _selectable = AddCheck("Selectable", Scene?.CanPickHitboxes == true, v =>
+        {
+            if (Scene is not null)
+            {
+                Scene.CanPickHitboxes = v;
+            }
+        });
 
         var names = new string[hitboxes.Count];
         for (int i = 0; i < hitboxes.Count; i++)
@@ -154,6 +163,12 @@ internal sealed class HitboxesPage : InspectorPageBase
         if (_showAll is not null && _showAll.IsChecked != settings.ShowHitboxes)
         {
             _showAll.IsChecked = settings.ShowHitboxes;
+        }
+
+        bool selectable = Scene?.CanPickHitboxes == true;
+        if (_selectable is not null && _selectable.IsChecked != selectable)
+        {
+            _selectable.IsChecked = selectable;
         }
 
         if (_hitboxes is null)
