@@ -3,6 +3,7 @@ using HalfLifeModelViewer_Next.Models;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using HalfLifeModelViewer_Next.Controls;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
@@ -62,7 +63,15 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         return block;
     }
 
-    protected TextBlock AddRow(string label, string value)
+    /// <summary>
+    /// 一行只读键值。值文本支持点击/右键复制；<paramref name="copyValue"/> 用于显示文本
+    /// 与实际值不同的场合（例如带单位的时长），为 null 时复制显示文本。
+    /// </summary>
+    protected TextBlock AddRow(string label, string value, string? copyValue = null)
+        => AddRowTo(Root, label, value, copyValue);
+
+    /// <summary>把一行只读键值加到指定容器；值文本同样支持点击复制。</summary>
+    protected static TextBlock AddRowTo(StackPanel host, string label, string value, string? copyValue = null)
     {
         var grid = new Grid { ColumnSpacing = 8 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(LabelColumnWidth) });
@@ -89,10 +98,11 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
             LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             VerticalAlignment = VerticalAlignment.Center,
         };
+        CopySupport.Attach(valueText, copyValue);
         Grid.SetColumn(valueText, 1);
         grid.Children.Add(valueText);
 
-        Root.Children.Add(grid);
+        host.Children.Add(grid);
         return valueText;
     }
 

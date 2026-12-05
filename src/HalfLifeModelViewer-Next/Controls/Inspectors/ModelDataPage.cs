@@ -20,7 +20,7 @@ internal sealed class ModelDataPage : InspectorPageBase
         AddSection("File");
         AddRow("Name", Tab.Title);
         AddRow("Path", Tab.SourcePath);
-        AddRow("Size", InspectorFormat.FileSize(Tab.SourcePath));
+        AddRow("Size", InspectorFormat.FileSize(Tab.SourcePath), FileSizeBytes(Tab.SourcePath));
 
         AddSection("Model Header");
         AddRow("Internal Name", header.Name);
@@ -56,6 +56,19 @@ internal sealed class ModelDataPage : InspectorPageBase
             {
                 AddRow(diagnostic.Severity.ToString(), diagnostic.Message);
             }
+        }
+    }
+
+    /// <summary>文件大小的原始字节数，供复制到剪贴板使用；读取失败时退回显示文本。</summary>
+    private static string? FileSizeBytes(string path)
+    {
+        try
+        {
+            return new FileInfo(path).Length.ToString(CultureInfo.InvariantCulture);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 }

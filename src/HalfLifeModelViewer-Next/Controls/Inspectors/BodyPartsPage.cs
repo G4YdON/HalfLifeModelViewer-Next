@@ -111,12 +111,12 @@ internal sealed class BodyPartsPage : InspectorPageBase
 
         _partsHost.Children.Clear();
         var part = Tab.Document.BodyParts[_parts.SelectedIndex];
-        AddTo(_partsHost, "Name", part.Name);
-        AddTo(_partsHost, "Starting Submodel", part.Base.ToString());
-        AddTo(_partsHost, "Submodel Count", part.SubModels.Count.ToString());
-        AddTo(_partsHost, "Mesh Count", part.SubModels.Sum(s => s.Meshes.Count).ToString());
-        AddTo(_partsHost, "Vertex Count", part.SubModels.Sum(s => s.Vertices.Count).ToString());
-        AddTo(_partsHost, "Normal Count", part.SubModels.Sum(s => s.Normals.Count).ToString());
+        AddRowTo(_partsHost, "Name", part.Name);
+        AddRowTo(_partsHost, "Starting Submodel", part.Base.ToString());
+        AddRowTo(_partsHost, "Submodel Count", part.SubModels.Count.ToString());
+        AddRowTo(_partsHost, "Mesh Count", part.SubModels.Sum(s => s.Meshes.Count).ToString());
+        AddRowTo(_partsHost, "Vertex Count", part.SubModels.Sum(s => s.Vertices.Count).ToString());
+        AddRowTo(_partsHost, "Normal Count", part.SubModels.Sum(s => s.Normals.Count).ToString());
     }
 
     private void FillSubModelCombo()
@@ -146,15 +146,15 @@ internal sealed class BodyPartsPage : InspectorPageBase
 
         _subModelsHost.Children.Clear();
         var sub = Tab.Document.BodyParts[_subParts.SelectedIndex].SubModels[_subModels.SelectedIndex];
-        AddTo(_subModelsHost, "Name", sub.Name);
-        AddTo(_subModelsHost, "Type", sub.Type.ToString());
-        AddTo(_subModelsHost, "Bounding Radius", sub.BoundingRadius.ToString("0.##"));
-        AddTo(_subModelsHost, "Mesh Count", sub.Meshes.Count.ToString());
-        AddTo(_subModelsHost, "Vertex Count", sub.Vertices.Count.ToString());
-        AddTo(_subModelsHost, "Normal Count", sub.Normals.Count.ToString());
+        AddRowTo(_subModelsHost, "Name", sub.Name);
+        AddRowTo(_subModelsHost, "Type", sub.Type.ToString());
+        AddRowTo(_subModelsHost, "Bounding Radius", sub.BoundingRadius.ToString("0.##"));
+        AddRowTo(_subModelsHost, "Mesh Count", sub.Meshes.Count.ToString());
+        AddRowTo(_subModelsHost, "Vertex Count", sub.Vertices.Count.ToString());
+        AddRowTo(_subModelsHost, "Normal Count", sub.Normals.Count.ToString());
         foreach (var mesh in sub.Meshes)
         {
-            AddTo(_subModelsHost, $"Mesh #{mesh.Index}",
+            AddRowTo(_subModelsHost, $"Mesh #{mesh.Index}",
                 $"Triangles {mesh.TriangleCount} · Normals {mesh.NormalCount} · Skin {mesh.SkinRef}");
         }
     }
@@ -173,39 +173,12 @@ internal sealed class BodyPartsPage : InspectorPageBase
         }
 
         var family = Tab.Document.SkinFamilies[_skins.SelectedIndex];
-        AddTo(_skinsHost, "Texture Count", family.TextureIndices.Count.ToString());
+        AddRowTo(_skinsHost, "Texture Count", family.TextureIndices.Count.ToString());
         for (int i = 0; i < family.TextureIndices.Count && i < 12; i++)
         {
             int index = family.TextureIndices[i];
             string name = Tab.Document.Textures.ElementAtOrDefault(index)?.Name ?? "Unknown";
-            AddTo(_skinsHost, $"Slot #{i}", $"{index}: {name}");
+            AddRowTo(_skinsHost, $"Slot #{i}", $"{index}: {name}");
         }
-    }
-
-    private static void AddTo(StackPanel host, string label, string value)
-    {
-        var grid = new Grid { ColumnSpacing = 8 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(LabelColumnWidth) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.Children.Add(new TextBlock
-        {
-            Text = label,
-            FontSize = BodyFontSize,
-            Opacity = 0.65,
-            TextWrapping = TextWrapping.Wrap,
-            LineHeight = 18,
-            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-        });
-        var valueText = new TextBlock
-        {
-            Text = value,
-            FontSize = BodyFontSize,
-            TextWrapping = TextWrapping.Wrap,
-            LineHeight = 18,
-            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-        };
-        Grid.SetColumn(valueText, 1);
-        grid.Children.Add(valueText);
-        host.Children.Add(grid);
     }
 }

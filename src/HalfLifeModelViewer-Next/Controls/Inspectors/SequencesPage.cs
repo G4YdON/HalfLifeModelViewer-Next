@@ -638,26 +638,32 @@ internal sealed class SequencesPage : InspectorPageBase
 
         if (sequence is null)
         {
-            AddTo(_infoHost, "Status", "No sequence selected");
+            AddRowTo(_infoHost, "Status", "No sequence selected");
             return;
         }
 
-        AddTo(_infoHost, "Frames", sequence.FrameCount.ToString(CultureInfo.InvariantCulture));
-        AddTo(_infoHost, "Duration", InspectorFormat.Duration(sequence.FrameCount, sequence.Fps));
-        AddTo(_infoHost, "Motion Type", InspectorFormat.MotionAxes(sequence.MotionType));
-        AddTo(_infoHost, "Motion Bone", sequence.MotionBone.ToString(CultureInfo.InvariantCulture));
-        AddTo(_infoHost, "Bounding Box Min", InspectorFormat.Vector(sequence.BoundsMin));
-        AddTo(_infoHost, "Bounding Box Max", InspectorFormat.Vector(sequence.BoundsMax));
-        AddTo(_infoHost, "Sequence Group", sequence.SequenceGroup.ToString(CultureInfo.InvariantCulture));
-        AddTo(_infoHost, "Blends", sequence.BlendCount.ToString(CultureInfo.InvariantCulture));
-        AddTo(_infoHost, "Blend Parent", sequence.BlendParent.ToString(CultureInfo.InvariantCulture));
-        AddTo(_infoHost, "Next Sequence", sequence.NextSequence.ToString(CultureInfo.InvariantCulture));
-        AddTo(_infoHost, "Entry / Exit Node", $"{sequence.EntryNode} / {sequence.ExitNode}");
-        AddTo(_infoHost, "Node Flags", sequence.NodeFlags.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, "Frames", sequence.FrameCount.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(
+            _infoHost,
+            "Duration",
+            InspectorFormat.Duration(sequence.FrameCount, sequence.Fps),
+            sequence.Fps > 0f
+                ? (sequence.FrameCount / sequence.Fps).ToString("0.###", CultureInfo.InvariantCulture)
+                : null);
+        AddRowTo(_infoHost, "Motion Type", InspectorFormat.MotionAxes(sequence.MotionType));
+        AddRowTo(_infoHost, "Motion Bone", sequence.MotionBone.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, "Bounding Box Min", InspectorFormat.Vector(sequence.BoundsMin));
+        AddRowTo(_infoHost, "Bounding Box Max", InspectorFormat.Vector(sequence.BoundsMax));
+        AddRowTo(_infoHost, "Sequence Group", sequence.SequenceGroup.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, "Blends", sequence.BlendCount.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, "Blend Parent", sequence.BlendParent.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, "Next Sequence", sequence.NextSequence.ToString(CultureInfo.InvariantCulture));
+        AddRowTo(_infoHost, "Entry / Exit Node", $"{sequence.EntryNode} / {sequence.ExitNode}");
+        AddRowTo(_infoHost, "Node Flags", sequence.NodeFlags.ToString(CultureInfo.InvariantCulture));
 
         if (sequence.Pivots.Count > 0)
         {
-            AddTo(
+            AddRowTo(
                 _infoHost,
                 "Pivots",
                 string.Join(
@@ -1099,32 +1105,5 @@ internal sealed class SequencesPage : InspectorPageBase
         _selectedEvent = remaining == 0 ? -1 : Math.Min(removed, remaining - 1);
 
         Tab.Undo.Execute(new RemoveSequenceEventCommand(sequenceIndex, removed));
-    }
-
-    private static void AddTo(StackPanel host, string label, string value)
-    {
-        var grid = new Grid { ColumnSpacing = 8 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(LabelColumnWidth) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.Children.Add(new TextBlock
-        {
-            Text = label,
-            FontSize = BodyFontSize,
-            Opacity = 0.65,
-            TextWrapping = TextWrapping.Wrap,
-            LineHeight = 18,
-            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-        });
-        var valueText = new TextBlock
-        {
-            Text = value,
-            FontSize = BodyFontSize,
-            TextWrapping = TextWrapping.Wrap,
-            LineHeight = 18,
-            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-        };
-        Grid.SetColumn(valueText, 1);
-        grid.Children.Add(valueText);
-        host.Children.Add(grid);
     }
 }

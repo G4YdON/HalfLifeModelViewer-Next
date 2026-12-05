@@ -34,8 +34,8 @@ internal sealed class CamerasPage : InspectorPageBase
             AddRow("Distance", camera.Distance.ToString("0.##", CultureInfo.InvariantCulture));
         }
 
-        AddRow("Yaw", Degrees(camera.Yaw));
-        AddRow("Pitch", Degrees(camera.Pitch));
+        AddRow("Yaw", Degrees(camera.Yaw), DegreesValue(camera.Yaw));
+        AddRow("Pitch", Degrees(camera.Pitch), DegreesValue(camera.Pitch));
         if (orbit)
         {
             AddRow("Eye Position", InspectorFormat.Vector(camera.GetEyePosition()));
@@ -122,15 +122,18 @@ internal sealed class CamerasPage : InspectorPageBase
         }
     }
 
-    private static string Degrees(float radians)
+    private static string Degrees(float radians) => DegreesValue(radians) + "°";
+
+    /// <summary>只保留数值、不带单位，供复制到剪贴板使用。</summary>
+    private static string DegreesValue(float radians)
     {
-        // 规范化 -0，避免显示成 “-0.0°”。
+        // 规范化 -0，避免显示成 “-0.0”。
         float degrees = radians * CameraState.RadiansToDegrees;
         if (degrees == 0f)
         {
             degrees = 0f;
         }
 
-        return degrees.ToString("0.0", CultureInfo.InvariantCulture) + "°";
+        return degrees.ToString("0.0", CultureInfo.InvariantCulture);
     }
 }

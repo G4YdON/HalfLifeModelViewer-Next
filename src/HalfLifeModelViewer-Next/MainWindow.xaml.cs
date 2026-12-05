@@ -45,6 +45,10 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
 
+        // 状态栏的统计信息与文件路径是只读文本：支持点击/右键复制。
+        CopySupport.Attach(StatusText);
+        CopySupport.Attach(FilePathText);
+
         _themeMode = AppTheme.Parse(App.Settings.Theme);
         ConfigureTitleBar();
         AppWindow.Closing += OnAppWindowClosing;
@@ -365,7 +369,91 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void CloseTab(TabViewItem item)
+    /// <summary>
+    /// 关闭标签页：有未保存修改时先确认（Save / Don't Save / Cancel）。
+    /// 确认之前不切换标签、不释放视图，取消时选中项与撤销栈保持原样。
+    /// </summary>
+    private async Task CloseTabAsync(TabViewItem item)
+    {
+        if (item.Content is DocumentView { Tab: { } tab } && tab.IsModified)
+        {
+            if (!await ConfirmCloseTabAsync(tab))
+            {
+                return;
+            }
+        }
+
+        CloseTabCore(item);
+    }
+
+    /// <summary>保存或放弃修改后才真正关闭；与窗口关闭共用 <see cref="TrySaveTab"/>。</summary>
+    private async Task<bool> ConfirmCloseTabAsync(DocumentTab tab)
+    {
+        // 同一时刻只能显示一个 ContentDialog：已有提示时保持标签打开。
+        if (_closePromptOpen)
+        {
+            return false;
+        }
+
+        _closePromptOpen = true;
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Root.XamlRoot,
+                Title = "Unsaved changes",
+                Content = new TextBlock
+                {
+                    Text = '"' + tab.Title + '"' + " has unsaved changes."
+                        + Environment.NewLine + Environment.NewLine + "Save before closing?",
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                PrimaryButtonText = "Save",
+                SecondaryButtonText = "Don't Save",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Primary,
+            };
+
+            ContentDialogResult result;
+            try
+            {
+                result = await dialog.ShowAsync();
+            }
+            catch (Exception ex)
+            {
+                // 例如另一个 ContentDialog 正在显示：保留标签，避免丢修改。
+                ErrorLog.Write("CloseTabPrompt", ex);
+                return false;
+            }
+
+            if (result == ContentDialogResult.None)
+            {
+                return false;
+            }
+
+            if (result == ContentDialogResult.Secondary)
+            {
+                return true;
+            }
+
+            if (!TrySaveTab(tab, out string message))
+            {
+                ShowStatus(message, holdMilliseconds: 8000);
+                UpdateSaveButton();
+                return false;
+            }
+
+            ShowStatus(message, holdMilliseconds: 4000);
+            UpdateSaveButton();
+            return true;
+        }
+        finally
+        {
+            _closePromptOpen = false;
+        }
+    }
+
+    private void CloseTabCore(TabViewItem item)
     {
         if (ReferenceEquals(item, _settingsTab))
         {
@@ -428,8 +516,8 @@ public sealed partial class MainWindow : Window
 
     private async void OnAddTabClick(TabView sender, object args) => await OpenViaPickerAsync();
 
-    private void OnTabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args)
-        => CloseTab(args.Tab);
+    private async void OnTabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args)
+        => await CloseTabAsync(args.Tab);
 
     private void OnTabSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -803,12 +891,12 @@ public sealed partial class MainWindow : Window
         _ = OpenViaPickerAsync();
     }
 
-    private void OnCloseTabAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    private async void OnCloseTabAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
         if (Tabs.SelectedItem is TabViewItem item)
         {
-            CloseTab(item);
+            await CloseTabAsync(item);
         }
     }
 
