@@ -21,6 +21,12 @@ public static class StudioModelWriter
     private const int SupportedVersion = 10;
 
     private const int FileLengthOffset = 72;
+    private const int EyePositionOffset = 76;
+    private const int BoundingBoxMinOffset = 88;
+    private const int BoundingBoxMaxOffset = 100;
+    private const int ClippingBoxMinOffset = 112;
+    private const int ClippingBoxMaxOffset = 124;
+    private const int ModelFlagsOffset = 136;
 
     private const int NumSequencesOffset = 164;
     private const int SequenceIndexOffset = 168;
@@ -53,6 +59,10 @@ public static class StudioModelWriter
     private const int BoneControllerCountOffset = 148;
     private const int BoneControllerTableOffset = 152;
     private const int BoneSize = 112;
+    private const int BoneNameOffset = 0;
+    private const int BoneNameBytes = 32;
+    private const int BoneValueOffset = 64;
+    private const int BoneScaleOffset = 88;
     private const int BoneControllerSize = 24;
     private const int BoneAxisControllerOffset = 40;
 
@@ -129,6 +139,11 @@ public static class StudioModelWriter
             }
         }
 
+        if (PatchModelHeader(mainBytes, document, mainPath))
+        {
+            mainDirty = true;
+        }
+
         if (PatchMeshCommands(mainBytes, document, mainPath))
         {
             mainDirty = true;
@@ -145,6 +160,11 @@ public static class StudioModelWriter
         }
 
         if (PatchHitboxGroups(mainBytes, document, mainPath))
+        {
+            mainDirty = true;
+        }
+
+        if (PatchBones(mainBytes, document, mainPath))
         {
             mainDirty = true;
         }
@@ -340,6 +360,31 @@ public static class StudioModelWriter
         }
 
         return true;
+    }
+
+    /// <summary>把视点、包围盒、裁剪盒与模型 flags 写回文件头；文件长度不变。</summary>
+    private static bool PatchModelHeader(byte[] bytes, StudioModelDocument document, string path)
+    {
+        var buffer = new MdlBuffer(bytes, path);
+        StudioHeader header = document.Header;
+
+        bool changed = false;
+        changed |= PatchVector(buffer, bytes, EyePositionOffset, header.EyePosition, "Eye position");
+        changed |= PatchVector(buffer, bytes, BoundingBoxMinOffset, header.Min, "Bounding box min");
+        changed |= PatchVector(buffer, bytes, BoundingBoxMaxOffset, header.Max, "Bounding box max");
+        changed |= PatchVector(buffer, bytes, ClippingBoxMinOffset, header.ClipMin, "Clipping box min");
+        changed |= PatchVector(buffer, bytes, ClippingBoxMaxOffset, header.ClipMax, "Clipping box max");
+        changed |= PatchInt32(buffer, bytes, ModelFlagsOffset, (int)header.Flags, "Model flags");
+        return changed;
+    }
+
+    private static bool PatchVector(MdlBuffer buffer, byte[] bytes, int offset, Vector3 value, string what)
+    {
+        bool changed = false;
+        changed |= PatchSingle(buffer, bytes, offset, value.X, what);
+        changed |= PatchSingle(buffer, bytes, offset + sizeof(float), value.Y, what);
+        changed |= PatchSingle(buffer, bytes, offset + (2 * sizeof(float)), value.Z, what);
+        return changed;
     }
 
     /// <summary>只在内容不同时覆盖一段字节，返回是否改动。</summary>
@@ -777,6 +822,73 @@ public static class StudioModelWriter
             {
                 BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset, sizeof(int)), hitbox.Group);
                 changed = true;
+            }
+        }
+
+        return changed;
+    }
+
+    /// <summary>
+    /// 把每根骨骼的名称、6 个静止值与 6 个缩放就地写回骨骼表（表项 112 字节）。
+    /// 名称整段清零再写，避免旧名残留；只改内容不同的字节，文件长度不变。
+    /// </summary>
+    private static bool PatchBones(byte[] bytes, StudioModelDocument document, string path)
+    {
+        var buffer = new MdlBuffer(bytes, path);
+
+        int count = buffer.ReadInt32(BoneCountOffset, "Bone count");
+        int table = buffer.ReadInt32(BoneTableOffset, "Bone table offset");
+
+        if (count != document.Bones.Count)
+        {
+            throw new MdlSaveException(
+                $"Cannot save {Path.GetFileName(path)}: the file now contains {count} bones, "
+                + $"but the loaded model has {document.Bones.Count}. The file changed on disk; reopen it and edit again.");
+        }
+
+        buffer.EnsureArray(table, count, BoneSize, "Bone table");
+
+        // 先编码全部名称并校验数值：失败时文件一个字节都还没动。
+        var names = new byte[count][];
+        for (int i = 0; i < count; i++)
+        {
+            StudioBone bone = document.Bones[i];
+
+            if (!NameCodec.TryEncode(bone.Name ?? string.Empty, BoneNameBytes - 1, out names[i]))
+            {
+                throw new MdlSaveException(
+                    $"Bone {i} name \"{bone.Name}\" cannot be written to a .mdl name field "
+                    + $"(Windows-1252 only, at most {BoneNameBytes - 1} bytes) ({Path.GetFileName(path)}).");
+            }
+
+            for (int axis = 0; axis < StudioBone.AxisCount; axis++)
+            {
+                if (!float.IsFinite(bone.Values[axis]) || !float.IsFinite(bone.Scales[axis]))
+                {
+                    throw new MdlSaveException(
+                        $"Bone {i} axis {axis} has a non-finite value or scale ({Path.GetFileName(path)}).");
+                }
+            }
+        }
+
+        bool changed = false;
+
+        for (int i = 0; i < count; i++)
+        {
+            StudioBone bone = document.Bones[i];
+            int offset = table + (i * BoneSize);
+
+            changed |= PatchName(
+                buffer, bytes, offset + BoneNameOffset, BoneNameBytes, names[i], "Bone name");
+
+            for (int axis = 0; axis < StudioBone.AxisCount; axis++)
+            {
+                changed |= PatchSingle(
+                    buffer, bytes, offset + BoneValueOffset + (axis * sizeof(float)),
+                    bone.Values[axis], "Bone value");
+                changed |= PatchSingle(
+                    buffer, bytes, offset + BoneScaleOffset + (axis * sizeof(float)),
+                    bone.Scales[axis], "Bone scale");
             }
         }
 

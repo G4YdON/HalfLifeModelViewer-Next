@@ -1,14 +1,18 @@
 using System.Globalization;
+using System.Numerics;
+using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer.Rendering;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.System;
 
 namespace HalfLifeModelViewer_Next.Controls.Inspectors;
 
 /// <summary>
-/// Bone 列表：显示全部或单独选中一根，并显示 6 轴静止值、缩放、控制器。
-/// 详情区只构建一次：没有选中条目时控件仍然显示，只是空白并禁用，
-/// 与 Attachments / Bone Controllers 页的布局一致。之后刷新只回填状态。
+/// Bone 列表：显示全部或单独选中一根，可编辑名称、Position / PositionScale / Rotation / RotationScale，
+/// 并显示父骨骼、Flags 与 6 条轴上的控制器。详情区固定构建一次，没有选中条目时空白并禁用。
+/// 修改通过撤销栈进入文档，保存时由 <c>StudioModelWriter</c> 写回骨骼表。
 /// </summary>
 internal sealed class BonesPage : InspectorPageBase
 {
@@ -18,12 +22,17 @@ internal sealed class BonesPage : InspectorPageBase
     private CheckBox? _selectable;
     private ComboBox? _boneCombo;
     private int _builtBoneCount = -1;
+    private bool _syncing;
 
-    private TextBlock? _nameText;
+    private TextBox? _nameBox;
     private TextBlock? _parentNameText;
     private TextBlock? _parentIndexText;
     private TextBlock? _flagsText;
-    private readonly TextBlock?[] _axisTexts = new TextBlock?[StudioBone.AxisCount];
+    private readonly TextBlock?[] _controllerTexts = new TextBlock?[StudioBone.AxisCount];
+    private NumberBox[] _position = [];
+    private NumberBox[] _positionScale = [];
+    private NumberBox[] _rotation = [];
+    private NumberBox[] _rotationScale = [];
 
     public override void Refresh()
     {
@@ -43,7 +52,7 @@ internal sealed class BonesPage : InspectorPageBase
         var settings = Scene?.Settings ?? RenderSettings.CreateDefault();
         if (_showAll is null || _boneCombo is null || _builtBoneCount != bones.Count)
         {
-            Build(bones, settings);
+            Build(settings);
         }
 
         Sync(settings);
@@ -56,18 +65,22 @@ internal sealed class BonesPage : InspectorPageBase
         _selectable = null;
         _boneCombo = null;
         _builtBoneCount = -1;
-        _nameText = null;
+        _nameBox = null;
         _parentNameText = null;
         _parentIndexText = null;
         _flagsText = null;
-        Array.Clear(_axisTexts);
+        Array.Clear(_controllerTexts);
+        _position = [];
+        _positionScale = [];
+        _rotation = [];
+        _rotationScale = [];
         AddRow("Status", message);
     }
 
-    private void Build(IReadOnlyList<StudioBone> bones, RenderSettings settings)
+    private void Build(RenderSettings settings)
     {
         ClearContent();
-        _builtBoneCount = bones.Count;
+        _builtBoneCount = Tab?.Document.Bones.Count ?? 0;
 
         _showAll = AddCheck("Show All", settings.ShowBones, v => Write(s => s with { ShowBones = v }));
         _selectable = AddCheck("Selectable", Scene?.CanPickBones == true, v =>
@@ -78,6 +91,7 @@ internal sealed class BonesPage : InspectorPageBase
             }
         });
 
+        var bones = Tab?.Document.Bones ?? Array.Empty<StudioBone>();
         var names = new string[bones.Count];
         for (int i = 0; i < bones.Count; i++)
         {
@@ -92,15 +106,37 @@ internal sealed class BonesPage : InspectorPageBase
 
         // 详情区固定构建一次：没有选中条目时显示空白并禁用，而不是换成一行提示。
         AddSection("Properties");
-        _nameText = AddRow("Name", string.Empty);
+        _nameBox = AddNameEditor();
         _parentNameText = AddRow("Parent Bone", string.Empty);
         _parentIndexText = AddRow("Parent Index", string.Empty);
         _flagsText = AddRow("Flags", string.Empty);
 
-        AddSection("Axis Data");
+        AddSection("Transform");
+        _position = AddNumberBoxRow(
+            Commit,
+            ("Pos X", -float.MaxValue, float.MaxValue, 1),
+            ("Pos Y", -float.MaxValue, float.MaxValue, 1),
+            ("Pos Z", -float.MaxValue, float.MaxValue, 1));
+        _positionScale = AddNumberBoxRow(
+            Commit,
+            ("Pos Scale X", -float.MaxValue, float.MaxValue, 0.1),
+            ("Pos Scale Y", -float.MaxValue, float.MaxValue, 0.1),
+            ("Pos Scale Z", -float.MaxValue, float.MaxValue, 0.1));
+        _rotation = AddNumberBoxRow(
+            Commit,
+            ("Rot X", -float.MaxValue, float.MaxValue, 1),
+            ("Rot Y", -float.MaxValue, float.MaxValue, 1),
+            ("Rot Z", -float.MaxValue, float.MaxValue, 1));
+        _rotationScale = AddNumberBoxRow(
+            Commit,
+            ("Rot Scale X", -float.MaxValue, float.MaxValue, 0.1),
+            ("Rot Scale Y", -float.MaxValue, float.MaxValue, 0.1),
+            ("Rot Scale Z", -float.MaxValue, float.MaxValue, 0.1));
+
+        AddSection("Controllers");
         for (int i = 0; i < StudioBone.AxisCount; i++)
         {
-            _axisTexts[i] = AddRow(Axes[i], string.Empty);
+            _controllerTexts[i] = AddRow(Axes[i], string.Empty);
         }
 
         SyncDetails(settings.SelectedBone);
@@ -147,6 +183,41 @@ internal sealed class BonesPage : InspectorPageBase
         SyncDetails(settings.SelectedBone);
     }
 
+    /// <summary>名称输入框；回车或失焦时提交，非法名称回退到文件里的原值。</summary>
+    private TextBox AddNameEditor()
+    {
+        var grid = new Grid { ColumnSpacing = 8 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(LabelColumnWidth) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.Children.Add(new TextBlock
+        {
+            Text = "Name",
+            FontSize = BodyFontSize,
+            Opacity = 0.65,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+
+        var box = new TextBox
+        {
+            FontSize = BodyFontSize,
+            MaxLength = SetBonePropertiesCommand.MaxNameBytes,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == VirtualKey.Enter)
+            {
+                CommitName();
+                e.Handled = true;
+            }
+        };
+        box.LostFocus += (_, _) => CommitName();
+        Grid.SetColumn(box, 1);
+        grid.Children.Add(box);
+        Root.Children.Add(grid);
+        return box;
+    }
+
     /// <summary>回填选中骨骼的属性；没有选中条目时清空并禁用详情控件。</summary>
     private void SyncDetails(int? index)
     {
@@ -155,61 +226,219 @@ internal sealed class BonesPage : InspectorPageBase
             && index is int value
             && (uint)value < (uint)bones.Count;
 
-        SetDetailsEnabled(enabled);
+        SetEditorsEnabled(enabled);
 
-        if (!enabled)
+        _syncing = true;
+        try
         {
-            _nameText!.Text = string.Empty;
-            _parentNameText!.Text = string.Empty;
-            _parentIndexText!.Text = string.Empty;
-            _flagsText!.Text = string.Empty;
-            foreach (TextBlock? text in _axisTexts)
+            if (!enabled)
             {
-                if (text is not null)
+                _nameBox!.Text = string.Empty;
+                _parentNameText!.Text = string.Empty;
+                _parentIndexText!.Text = string.Empty;
+                _flagsText!.Text = string.Empty;
+                foreach (TextBlock? text in _controllerTexts)
                 {
-                    text.Text = string.Empty;
+                    if (text is not null)
+                    {
+                        text.Text = string.Empty;
+                    }
                 }
+
+                SetBoxes(_position, Vector3.Zero);
+                SetBoxes(_positionScale, Vector3.Zero);
+                SetBoxes(_rotation, Vector3.Zero);
+                SetBoxes(_rotationScale, Vector3.Zero);
+                return;
             }
 
-            return;
+            StudioBone bone = bones![index!.Value];
+
+            if (_nameBox!.Text != bone.Name)
+            {
+                _nameBox.Text = bone.Name;
+            }
+
+            _parentNameText!.Text = bone.Parent?.Name ?? "None";
+            _parentIndexText!.Text = bone.ParentIndex.ToString(CultureInfo.InvariantCulture);
+            _flagsText!.Text = bone.Flags.ToString(CultureInfo.InvariantCulture);
+
+            SetBoxes(_position, new Vector3(bone.Values[0], bone.Values[1], bone.Values[2]));
+            SetBoxes(_positionScale, new Vector3(bone.Scales[0], bone.Scales[1], bone.Scales[2]));
+            SetBoxes(_rotation, new Vector3(bone.Values[3], bone.Values[4], bone.Values[5]));
+            SetBoxes(_rotationScale, new Vector3(bone.Scales[3], bone.Scales[4], bone.Scales[5]));
+
+            for (int i = 0; i < StudioBone.AxisCount; i++)
+            {
+                _controllerTexts[i]!.Text = bone.Controllers[i] is { } controller
+                    ? $"#{controller.Index} ({InspectorFormat.MotionAxes(controller.Type)})"
+                    : "None";
+            }
         }
-
-        StudioBone bone = bones![index!.Value];
-        _nameText!.Text = bone.Name;
-        _parentNameText!.Text = bone.Parent?.Name ?? "None";
-        _parentIndexText!.Text = bone.ParentIndex.ToString(CultureInfo.InvariantCulture);
-        _flagsText!.Text = bone.Flags.ToString(CultureInfo.InvariantCulture);
-
-        for (int i = 0; i < StudioBone.AxisCount; i++)
+        finally
         {
-            string controller = bone.Controllers[i] is { } c
-                ? $"#{c.Index} ({InspectorFormat.MotionAxes(c.Type)})"
-                : "None";
-            _axisTexts[i]!.Text =
-                $"Value {bone.Values[i]:0.###} · Scale {bone.Scales[i]:0.###} · Controller {controller}";
+            _syncing = false;
         }
     }
 
-    private void SetDetailsEnabled(bool enabled)
+    private void SetEditorsEnabled(bool enabled)
     {
-        if (_nameText is null || _parentNameText is null || _parentIndexText is null || _flagsText is null)
+        if (_nameBox is null || _position.Length != 3)
         {
             return;
         }
 
-        // TextBlock 没有 IsEnabled，用透明度表现禁用状态（与其它页减弱文字的做法一致）。
+        _nameBox.IsEnabled = enabled;
+        foreach (NumberBox box in _position.Concat(_positionScale).Concat(_rotation).Concat(_rotationScale))
+        {
+            box.IsEnabled = enabled;
+        }
+
+        // TextBlock 没有 IsEnabled，用透明度表现禁用状态。
         double opacity = enabled ? 1 : 0.4;
-        _nameText.Opacity = opacity;
-        _parentNameText.Opacity = opacity;
-        _parentIndexText.Opacity = opacity;
-        _flagsText.Opacity = opacity;
-        foreach (TextBlock? text in _axisTexts)
+        _parentNameText!.Opacity = opacity;
+        _parentIndexText!.Opacity = opacity;
+        _flagsText!.Opacity = opacity;
+        foreach (TextBlock? text in _controllerTexts)
         {
             if (text is not null)
             {
                 text.Opacity = opacity;
             }
         }
+    }
+
+    private static void SetBoxes(NumberBox[] boxes, Vector3 value)
+    {
+        float[] values = [value.X, value.Y, value.Z];
+        for (int i = 0; i < boxes.Length; i++)
+        {
+            if ((float)boxes[i].Value != values[i])
+            {
+                boxes[i].Value = values[i];
+            }
+        }
+    }
+
+    /// <summary>提交名称修改；非法（过长、无法写入字段或重名）时回退到原值。</summary>
+    private void CommitName()
+    {
+        if (_syncing || Updating || Tab is null || _nameBox is null)
+        {
+            return;
+        }
+
+        int? index = SelectedIndex();
+        if (index is not int value)
+        {
+            return;
+        }
+
+        StudioBone bone = Tab.Document.Bones[value];
+        string text = _nameBox.Text;
+        if (text == bone.Name)
+        {
+            return;
+        }
+
+        if (!SetBonePropertiesCommand.IsValidName(Tab.Document, value, text))
+        {
+            _nameBox.Text = bone.Name;
+            return;
+        }
+
+        Commit();
+    }
+
+    /// <summary>把编辑控件里的值提交成一条撤销命令；数值无效或没有变化时不做任何事。</summary>
+    private void Commit()
+    {
+        if (_syncing || Updating || Tab is null)
+        {
+            return;
+        }
+
+        int? index = SelectedIndex();
+        if (index is not int value)
+        {
+            return;
+        }
+
+        if (!TryReadEditors(value, out BoneState state))
+        {
+            // 输入不合法：退回文档里的值，避免留下无效状态。
+            SyncDetails(value);
+            return;
+        }
+
+        if (BoneState.From(Tab.Document.Bones[value]) == state)
+        {
+            return;
+        }
+
+        Tab.Undo.Execute(new SetBonePropertiesCommand(value, state));
+    }
+
+    private bool TryReadEditors(int index, out BoneState state)
+    {
+        state = default;
+
+        if (Tab is null || _nameBox is null || _position.Length != 3)
+        {
+            return false;
+        }
+
+        string name = _nameBox.Text;
+        if (!SetBonePropertiesCommand.IsValidName(Tab.Document, index, name))
+        {
+            return false;
+        }
+
+        if (!TryReadBoxes(_position, out Vector3 position)
+            || !TryReadBoxes(_positionScale, out Vector3 positionScale)
+            || !TryReadBoxes(_rotation, out Vector3 rotation)
+            || !TryReadBoxes(_rotationScale, out Vector3 rotationScale))
+        {
+            return false;
+        }
+
+        state = new BoneState(name, position, positionScale, rotation, rotationScale);
+        return true;
+    }
+
+    private static bool TryReadBoxes(NumberBox[] boxes, out Vector3 value)
+    {
+        value = default;
+        if (boxes.Length != 3)
+        {
+            return false;
+        }
+
+        var numbers = new float[3];
+        for (int i = 0; i < 3; i++)
+        {
+            double raw = boxes[i].Value;
+            if (!double.IsFinite(raw) || !float.IsFinite((float)raw))
+            {
+                return false;
+            }
+
+            numbers[i] = (float)raw;
+        }
+
+        value = new Vector3(numbers[0], numbers[1], numbers[2]);
+        return true;
+    }
+
+    private int? SelectedIndex()
+    {
+        if (_boneCombo is null || _boneCombo.SelectedIndex <= 0 || Tab is null)
+        {
+            return null;
+        }
+
+        int index = _boneCombo.SelectedIndex - 1;
+        return (uint)index < (uint)Tab.Document.Bones.Count ? index : null;
     }
 
     private void Write(Func<RenderSettings, RenderSettings> update)

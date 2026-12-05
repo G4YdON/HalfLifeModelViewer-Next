@@ -388,8 +388,8 @@ public sealed partial class SceneView : UserControl
             _modelRenderer.RebuildGeometry();
         }
 
-        // 控制器的 Start/End/Index 与所驱动的骨骼轴都会改变姿态计算，立即重算一遍。
-        if ((kind & ModelChangeKind.BoneControllers) != 0)
+        // 控制器的 Start/End/Index、骨骼轴的连接，以及骨骼的静止值/缩放都会改变姿态计算。
+        if ((kind & (ModelChangeKind.BoneControllers | ModelChangeKind.Bones)) != 0)
         {
             ApplyPose(force: true);
         }
