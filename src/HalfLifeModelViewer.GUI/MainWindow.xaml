@@ -287,23 +287,12 @@
                             DragOver="OnPlaceholderDragOver"
                             Drop="OnPlaceholderDrop"
                             Background="Transparent">
-                            <StackPanel
+                            <TextBlock
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
-                                IsHitTestVisible="False"
-                                Spacing="12">
-                                <Image
-                                    Width="88"
-                                    Height="88"
-                                    HorizontalAlignment="Center"
-                                    Opacity="0.9"
-                                    Source="ms-appx:///Assets/AppIcon.png" />
-                                <TextBlock
-                                    HorizontalAlignment="Center"
-                                    FontSize="16"
-                                    Opacity="0.5"
-                                    Text="Drop .mdl file to open" />
-                            </StackPanel>
+                                FontSize="16"
+                                Opacity="0.5"
+                                Text="Drop .mdl file to open" />
                         </Grid>
 
                         <TabView
