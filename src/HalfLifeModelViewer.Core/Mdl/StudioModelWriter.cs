@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using System.IO;
 
 namespace HalfLifeModelViewer.Core.Mdl;
@@ -7,8 +7,8 @@ namespace HalfLifeModelViewer.Core.Mdl;
 /// 把文档里可编辑的字段写回 <c>.mdl</c>。做法是「就地补丁」：按原文件布局把固定长度的
 /// 字段覆盖掉，其余字节原样保留——不重新序列化整个文件，因此不会丢未知数据、不会打乱偏移，
 /// 也不需要处理序列组等外部文件。
-/// 目前可编辑字段是纹理名称、纹理标志、序列事件（帧号、事件编号、选项）、碰撞盒的 Hitgroup
-/// 与骨骼控制器（Start/End/Rest/Index 以及与骨骼轴的连接）。
+/// 目前可编辑字段是纹理名称、纹理标志、序列事件（帧号、事件编号、选项）、碰撞盒的 Hitgroup、
+/// 骨骼控制器（Start/End/Rest/Index 以及与骨骼轴的连接），以及附件（名称、所挂骨骼、Origin）。
 /// 纹理在外部 <c>&lt;name&gt;T.mdl</c> 里时改的是那个文件；事件总在主文件里。
 /// 事件数量没变时原地改写那 76 字节的表项；增删事件会改变表的大小，此时把该序列的事件表
 /// 追加到文件末尾并更新序列头里的偏移与数量（旧表作废，不影响其它数据）。
@@ -56,6 +56,14 @@ public static class StudioModelWriter
     private const int TextureNameOffset = 0;
     private const int TextureNameBytes = 64;
     private const int TextureFlagsOffset = 64;
+
+    private const int AttachmentCountOffset = 212;
+    private const int AttachmentTableOffset = 216;
+    private const int AttachmentSize = 88;
+    private const int AttachmentNameOffset = 0;
+    private const int AttachmentNameBytes = 32;
+    private const int AttachmentBoneOffset = 36;
+    private const int AttachmentOriginOffset = 40;
 
     /// <summary>
     /// 保存文档中可编辑的字段。返回实际写入的文件路径（主文件，或外部纹理文件）；
@@ -107,6 +115,11 @@ public static class StudioModelWriter
         }
 
         if (PatchBoneControllers(mainBytes, document, mainPath))
+        {
+            mainDirty = true;
+        }
+
+        if (PatchAttachments(mainBytes, document, mainPath))
         {
             mainDirty = true;
         }
@@ -433,6 +446,81 @@ public static class StudioModelWriter
         }
 
         return changed;
+    }
+
+    /// <summary>
+    /// 把每个 Attachment 的名称、所挂骨骼与 Origin 写回附件表。Type 与三个 Vectors 由其它工具产生，
+    /// 这里不参与编辑，原样保留。
+    /// </summary>
+    private static bool PatchAttachments(byte[] bytes, StudioModelDocument document, string path)
+    {
+        var buffer = new MdlBuffer(bytes, path);
+
+        int count = buffer.ReadInt32(AttachmentCountOffset, "Attachment count");
+        int table = buffer.ReadInt32(AttachmentTableOffset, "Attachment table offset");
+
+        if (count != document.Attachments.Count)
+        {
+            throw new MdlSaveException(
+                $"Cannot save {Path.GetFileName(path)}: the file now contains {count} attachments, "
+                + $"but the loaded model has {document.Attachments.Count}. The file changed on disk; reopen it and edit again.");
+        }
+
+        buffer.EnsureArray(table, count, AttachmentSize, "Attachment table");
+
+        bool changed = false;
+
+        for (int i = 0; i < count; i++)
+        {
+            StudioAttachment attachment = document.Attachments[i];
+
+            if (attachment.BoneIndex < 0 || attachment.BoneIndex >= document.Bones.Count)
+            {
+                throw new MdlSaveException(
+                    $"Attachment {i} references bone {attachment.BoneIndex}, "
+                    + $"but the model has {document.Bones.Count} bones ({Path.GetFileName(path)}).");
+            }
+
+            if (!NameCodec.TryEncode(attachment.Name ?? string.Empty, AttachmentNameBytes - 1, out byte[] name))
+            {
+                throw new MdlSaveException(
+                    $"Attachment {i} name \"{attachment.Name}\" cannot be written to a .mdl name field "
+                    + $"(Windows-1252 only, at most {AttachmentNameBytes - 1} bytes).");
+            }
+
+            int offset = table + i * AttachmentSize;
+
+            changed |= PatchName(buffer, bytes, offset + AttachmentNameOffset, AttachmentNameBytes, name, "Attachment name");
+            changed |= PatchInt32(buffer, bytes, offset + AttachmentBoneOffset, attachment.BoneIndex, "Attachment bone");
+            changed |= PatchSingle(buffer, bytes, offset + AttachmentOriginOffset, attachment.Origin.X, "Attachment origin");
+            changed |= PatchSingle(buffer, bytes, offset + AttachmentOriginOffset + 4, attachment.Origin.Y, "Attachment origin");
+            changed |= PatchSingle(buffer, bytes, offset + AttachmentOriginOffset + 8, attachment.Origin.Z, "Attachment origin");
+        }
+
+        return changed;
+    }
+
+    /// <summary>按整段字节比较名称字段；内容不同时整段覆盖，旧名字更长也不会留下尾巴。</summary>
+    private static bool PatchName(
+        MdlBuffer buffer,
+        byte[] bytes,
+        int offset,
+        int maxBytes,
+        byte[] name,
+        string what)
+    {
+        buffer.EnsureRange(offset, maxBytes, what);
+
+        var wanted = new byte[maxBytes];
+        name.CopyTo(wanted);
+
+        if (bytes.AsSpan(offset, maxBytes).SequenceEqual(wanted))
+        {
+            return false;
+        }
+
+        wanted.CopyTo(bytes.AsSpan(offset, maxBytes));
+        return true;
     }
 
     /// <summary>只在字节内容不同时写入 int，返回是否改动。</summary>
