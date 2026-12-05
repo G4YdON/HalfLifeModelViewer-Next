@@ -165,6 +165,10 @@ internal sealed class ModelDataPage : InspectorPageBase
         var grid = new Grid { ColumnSpacing = 8, RowSpacing = 4 };
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         grid.ColumnDefinitions.Add(new ColumnDefinition());
+        for (int row = 0; row < (FlagOptions.Length + 1) / 2; row++)
+        {
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
 
         for (int i = 0; i < FlagOptions.Length; i++)
         {

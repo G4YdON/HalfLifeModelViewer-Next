@@ -477,7 +477,9 @@ internal sealed class TexturesPage : InspectorPageBase
                 FontSize = BodyFontSize,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
             };
-            button.Click += async (_, _) => await actions[i].Action();
+            // for 循环变量只有一份，先复制到局部变量再捕获，否则回调里会越界。
+            Func<Task> action = actions[i].Action;
+            button.Click += async (_, _) => await action();
             Grid.SetColumn(button, i % 2);
             Grid.SetRow(button, i / 2);
             grid.Children.Add(button);
@@ -497,7 +499,7 @@ internal sealed class TexturesPage : InspectorPageBase
         picker.FileTypeFilter.Add(".bmp");
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.Shell));
 
-        StorageFile? file = await picker.PickSingleFileAsync();
+        StorageFile? file = await PickAsync(() => picker.PickSingleFileAsync().AsTask());
         if (file is null)
         {
             return;
@@ -526,7 +528,7 @@ internal sealed class TexturesPage : InspectorPageBase
         picker.FileTypeChoices.Add("BMP Image", new List<string> { ".bmp" });
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.Shell));
 
-        StorageFile? file = await picker.PickSaveFileAsync();
+        StorageFile? file = await PickAsync(() => picker.PickSaveFileAsync().AsTask());
         if (file is null)
         {
             return;
@@ -554,7 +556,7 @@ internal sealed class TexturesPage : InspectorPageBase
         picker.FileTypeFilter.Add("*");
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.Shell));
 
-        StorageFolder? folder = await picker.PickSingleFolderAsync();
+        StorageFolder? folder = await PickAsync(() => picker.PickSingleFolderAsync().AsTask());
         if (folder is null || string.IsNullOrEmpty(folder.Path))
         {
             return;
@@ -611,7 +613,7 @@ internal sealed class TexturesPage : InspectorPageBase
         picker.FileTypeFilter.Add("*");
         InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.Shell));
 
-        StorageFolder? folder = await picker.PickSingleFolderAsync();
+        StorageFolder? folder = await PickAsync(() => picker.PickSingleFolderAsync().AsTask());
         if (folder is null || string.IsNullOrEmpty(folder.Path))
         {
             return;
@@ -692,6 +694,21 @@ internal sealed class TexturesPage : InspectorPageBase
         }
 
         return name;
+    }
+
+    /// <summary>打开文件选择器；对话框本身失败时给出提示而不是抛到 UI 线程。</summary>
+    private static async Task<T?> PickAsync<T>(Func<Task<T>> pick)
+        where T : class
+    {
+        try
+        {
+            return await pick();
+        }
+        catch (Exception ex)
+        {
+            Report($"File dialog failed: {ex.Message}", 8000);
+            return null;
+        }
     }
 
     private static bool IsTextureIoError(Exception ex)
