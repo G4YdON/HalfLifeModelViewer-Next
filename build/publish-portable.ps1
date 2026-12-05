@@ -30,6 +30,9 @@ if ($LASTEXITCODE -ne 0) {
 # 发布包不包含调试符号。
 Get-ChildItem $outputDir -Filter *.pdb -Recurse | Remove-Item -Force -Confirm:$false
 
+# 许可文件随发布包分发，满足 MIT 的“附带版权与许可声明”要求。
+Copy-Item (Join-Path $root 'LICENSE') (Join-Path $outputDir 'LICENSE.txt') -Force
+
 $zipPath = Join-Path $artifactsDir "HalfLifeModelViewer-Next-$version-win-x64-portable.zip"
 if (Test-Path $zipPath) {
     Remove-Item $zipPath -Force -Confirm:$false
