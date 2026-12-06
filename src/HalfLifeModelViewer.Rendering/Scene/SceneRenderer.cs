@@ -398,13 +398,18 @@ public sealed class SceneRenderer : IDisposable
                 : _device.States.DepthDefault);
 
         bool useTexture = settings.Mode == RenderMode.TextureShaded && batch.TextureIndex >= 0;
-        bool flatShade = wireframe
-            || settings.Mode == RenderMode.FlatShaded
-            || (batch.FitsFlatShade && settings.Mode == RenderMode.TextureShaded);
+        bool flatShade = wireframe || settings.Mode == RenderMode.FlatShaded;
+        // FLATSHADE / FULLBRIGHT 是贴图标记，只在真正采样该贴图时生效。
+        bool flatShadeTexture = useTexture && batch.FitsFlatShade;
+        bool fullBrightTexture = useTexture && batch.FullBright;
         float alphaTest = batch.Masked ? 0.5f : 0f;
 
         frame.Options = new Vector4(useTexture ? 1f : 0f, flatShade ? 1f : 0f, opacity, alphaTest);
-        frame.ChromeOptions = new Vector4(batch.Chrome ? 1f : 0f, 0f, 0f, 0f);
+        frame.ChromeOptions = new Vector4(
+            batch.Chrome ? 1f : 0f,
+            flatShadeTexture ? 1f : 0f,
+            fullBrightTexture ? 1f : 0f,
+            0f);
         DrawPrepared(context, batch, frame);
     }
 
@@ -495,6 +500,7 @@ public sealed class SceneRenderer : IDisposable
             Masked = texture is not null && (texture.Flags & StudioTextureFlags.Masked) != 0,
             Chrome = texture is not null && (texture.Flags & StudioTextureFlags.Chrome) != 0,
             FitsFlatShade = texture is not null && (texture.Flags & StudioTextureFlags.FlatShade) != 0,
+            FullBright = texture is not null && (texture.Flags & StudioTextureFlags.FullBright) != 0,
         };
     }
 
@@ -615,6 +621,9 @@ public sealed class SceneRenderer : IDisposable
         public required bool Chrome { get; init; }
 
         public required bool FitsFlatShade { get; init; }
+
+        /// <summary>FULLBRIGHT 纹理：不参与光照，直接输出纹理颜色。</summary>
+        public required bool FullBright { get; init; }
 
         public int TriangleCount => IndexCount / 3;
 

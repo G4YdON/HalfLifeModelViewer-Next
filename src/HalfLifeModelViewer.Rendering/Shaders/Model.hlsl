@@ -12,7 +12,7 @@ cbuffer FrameConstants : register(b0)
     float4 Options;          // x 使用纹理，y 平面着色，z 不透明度，w 遮罩阈值
     float4 CameraPosition;
     float4x4 WorldView;      // 模型空间 → 视图空间，用于铬面法线
-    float4 ChromeOptions;    // x：是否铬面
+    float4 ChromeOptions;    // x：铬面，y：贴图带 FLATSHADE，z：贴图带 FULLBRIGHT
 };
 
 Texture2D DiffuseTexture : register(t0);
@@ -77,8 +77,26 @@ float4 PSMain(PSInput input) : SV_TARGET
         discard;
     }
 
-    float lambert = saturate(dot(normal, normalize(LightDirection.xyz)));
-    float3 lit = baseColor.rgb * (AmbientColor.rgb + (LightColor.rgb * lambert));
+    float3 lighting;
+    if (ChromeOptions.z > 0.5f)
+    {
+        // FULLBRIGHT 贴图完全不参与光照，直接使用纹理颜色（与参考查看器一致）。
+        lighting = float3(1.0f, 1.0f, 1.0f);
+    }
+    else if (ChromeOptions.y > 0.5f)
+    {
+        // FLATSHADE 贴图整片使用同一亮度：环境光 + 0.8 倍平行光，不按法线产生阴影。
+        // 光照总量超过 1 时按总量压缩，避免平面着色饱和成一片全白；未超过时保持原值。
+        float3 flatLight = AmbientColor.rgb + (LightColor.rgb * 0.8f);
+        lighting = flatLight / max(AmbientColor.rgb + LightColor.rgb, 1.0f);
+    }
+    else
+    {
+        float lambert = saturate(dot(normal, normalize(LightDirection.xyz)));
+        lighting = AmbientColor.rgb + (LightColor.rgb * lambert);
+    }
+
+    float3 lit = baseColor.rgb * lighting;
 
     // 输出直通颜色：实心混合按 SrcAlpha 调制，加法混合同样按 SrcAlpha 累加。
     return float4(lit, baseColor.a * Options.z);
