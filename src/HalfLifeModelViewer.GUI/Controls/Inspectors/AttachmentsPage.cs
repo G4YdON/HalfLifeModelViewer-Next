@@ -12,7 +12,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 
 /// <summary>
 /// Attachment 列表：与参考项目 Attachments 页一致，可编辑目标附件的 Name / Bone / Origin；
-/// Type 与三个 Vectors 在参考项目里也不可编辑，这里只读显示。
+/// 三个 Vectors 在参考项目里也不可编辑，这里只读显示。
 /// Show All 与 Selectable 控制三维显示与鼠标点选。控件只构建一次，切换条目时只回填数值，
 /// 避免重播控件动画；名称在回车或失焦时提交，其余字段改动即提交。
 /// </summary>
@@ -27,7 +27,6 @@ internal sealed class AttachmentsPage : InspectorPageBase
     private NumberBox? _originY;
     private NumberBox? _originZ;
     private TextBlock? _indexText;
-    private TextBlock? _typeText;
     private TextBlock? _vector0Text;
     private TextBlock? _vector1Text;
     private TextBlock? _vector2Text;
@@ -71,7 +70,6 @@ internal sealed class AttachmentsPage : InspectorPageBase
         _originY = null;
         _originZ = null;
         _indexText = null;
-        _typeText = null;
         _vector0Text = null;
         _vector1Text = null;
         _vector2Text = null;
@@ -133,7 +131,6 @@ internal sealed class AttachmentsPage : InspectorPageBase
         _originZ = origin[2];
 
         _indexText = AddRow(Strings.Get("Common_Index"), string.Empty);
-        _typeText = AddRow(Strings.Get("Common_Type"), string.Empty);
         _vector0Text = AddRow(Strings.Format("Attachments_Vector", 0), string.Empty);
         _vector1Text = AddRow(Strings.Format("Attachments_Vector", 1), string.Empty);
         _vector2Text = AddRow(Strings.Format("Attachments_Vector", 2), string.Empty);
@@ -203,7 +200,6 @@ internal sealed class AttachmentsPage : InspectorPageBase
                 _originY!.Value = 0;
                 _originZ!.Value = 0;
                 _indexText!.Text = string.Empty;
-                _typeText!.Text = string.Empty;
                 _vector0Text!.Text = string.Empty;
                 _vector1Text!.Text = string.Empty;
                 _vector2Text!.Text = string.Empty;
@@ -224,7 +220,6 @@ internal sealed class AttachmentsPage : InspectorPageBase
             _originY!.Value = attachment.Origin.Y;
             _originZ!.Value = attachment.Origin.Z;
             _indexText!.Text = attachment.Index.ToString(CultureInfo.InvariantCulture);
-            _typeText!.Text = attachment.Type.ToString(CultureInfo.InvariantCulture);
             _vector0Text!.Text = InspectorFormat.Vector(attachment.Vectors.ElementAtOrDefault(0));
             _vector1Text!.Text = InspectorFormat.Vector(attachment.Vectors.ElementAtOrDefault(1));
             _vector2Text!.Text = InspectorFormat.Vector(attachment.Vectors.ElementAtOrDefault(2));

@@ -223,10 +223,10 @@
     <value>导航</value>
   </data>
   <data name="Camera_Orbit" xml:space="preserve">
-    <value>轨道</value>
+    <value>环绕</value>
   </data>
   <data name="Camera_OrbitToolTip" xml:space="preserve">
-    <value>围绕模型旋转的轨道相机</value>
+    <value>围绕模型旋转的相机</value>
   </data>
   <data name="Camera_Orthographic" xml:space="preserve">
     <value>正交</value>
@@ -435,10 +435,10 @@
     <value>Zombie Blood</value>
   </data>
   <data name="Hitboxes_Hitgroup" xml:space="preserve">
-    <value>打击组</value>
+    <value>Hitgroup</value>
   </data>
   <data name="Hitboxes_HitgroupName" xml:space="preserve">
-    <value>打击组名称</value>
+    <value>Hitgroup Name</value>
   </data>
   <data name="Hitboxes_Maximum" xml:space="preserve">
     <value>最大值</value>
@@ -447,37 +447,37 @@
     <value>最小值</value>
   </data>
   <data name="Hitboxes_NoHitboxes" xml:space="preserve">
-    <value>模型没有碰撞盒</value>
+    <value>模型没有碰撞箱</value>
   </data>
   <data name="Hitboxes_Selector" xml:space="preserve">
-    <value>碰撞盒</value>
+    <value>碰撞箱</value>
   </data>
   <data name="Hitgroup_Chest" xml:space="preserve">
-    <value>胸部</value>
+    <value>Chest</value>
   </data>
   <data name="Hitgroup_Custom" xml:space="preserve">
-    <value>自定义</value>
+    <value>Custom</value>
   </data>
   <data name="Hitgroup_Generic" xml:space="preserve">
-    <value>通用</value>
+    <value>Generic</value>
   </data>
   <data name="Hitgroup_Head" xml:space="preserve">
-    <value>头部</value>
+    <value>Head</value>
   </data>
   <data name="Hitgroup_LeftArm" xml:space="preserve">
-    <value>左臂</value>
+    <value>Left Arm</value>
   </data>
   <data name="Hitgroup_LeftLeg" xml:space="preserve">
-    <value>左腿</value>
+    <value>Left Leg</value>
   </data>
   <data name="Hitgroup_RightArm" xml:space="preserve">
-    <value>右臂</value>
+    <value>Right Arm</value>
   </data>
   <data name="Hitgroup_RightLeg" xml:space="preserve">
-    <value>右腿</value>
+    <value>Right Leg</value>
   </data>
   <data name="Hitgroup_Stomach" xml:space="preserve">
-    <value>腹部</value>
+    <value>Stomach</value>
   </data>
   <data name="Inspector_DurationSeconds" xml:space="preserve">
     <value>{0} 秒</value>
@@ -597,7 +597,7 @@
     <value>标志</value>
   </data>
   <data name="ModelData_Hitboxes" xml:space="preserve">
-    <value>碰撞盒</value>
+    <value>碰撞箱</value>
   </data>
   <data name="ModelData_IdVersion" xml:space="preserve">
     <value>ID / 版本</value>
@@ -660,7 +660,7 @@
     <value>视点位置</value>
   </data>
   <data name="ModelDisplay_Hitboxes" xml:space="preserve">
-    <value>碰撞盒</value>
+    <value>碰撞箱</value>
   </data>
   <data name="ModelDisplay_Mirror" xml:space="preserve">
     <value>镜像</value>
@@ -693,7 +693,7 @@
     <value>不透明度</value>
   </data>
   <data name="ModelDisplay_PlayerHitbox" xml:space="preserve">
-    <value>玩家碰撞盒</value>
+    <value>玩家碰撞箱</value>
   </data>
   <data name="ModelDisplay_RenderMode" xml:space="preserve">
     <value>渲染模式</value>
@@ -723,7 +723,7 @@
     <value>相机</value>
   </data>
   <data name="Nav_Hitboxes.Content" xml:space="preserve">
-    <value>碰撞盒</value>
+    <value>碰撞箱</value>
   </data>
   <data name="Nav_Lighting.Content" xml:space="preserve">
     <value>光照</value>
@@ -777,7 +777,7 @@
     <value>相机</value>
   </data>
   <data name="Page_Hitboxes" xml:space="preserve">
-    <value>碰撞盒</value>
+    <value>碰撞箱</value>
   </data>
   <data name="Page_Lighting" xml:space="preserve">
     <value>光照</value>
@@ -1323,7 +1323,7 @@
     <value>视点位置</value>
   </data>
   <data name="Transform_Hitboxes" xml:space="preserve">
-    <value>碰撞盒</value>
+    <value>碰撞箱</value>
   </data>
   <data name="Transform_Meshes" xml:space="preserve">
     <value>网格</value>
