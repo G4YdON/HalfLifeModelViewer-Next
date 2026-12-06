@@ -18,8 +18,7 @@ public sealed partial class SettingsView : UserControl
         InitializeComponent();
         _apply = apply;
         _baseline = settings.Sanitized();
-        BuildOptions();
-        LoadFrom(_baseline);
+        Relocalize(_baseline);
     }
 
     /// <summary>请求关闭设置标签页。</summary>
@@ -27,6 +26,12 @@ public sealed partial class SettingsView : UserControl
 
     private void BuildOptions()
     {
+        ThemeCombo.Items.Clear();
+        LanguageCombo.Items.Clear();
+        SampleCountCombo.Items.Clear();
+        FrameRateCombo.Items.Clear();
+        OpenModeCombo.Items.Clear();
+
         ThemeCombo.Items.Add(new ComboBoxItem { Content = Strings.Get("Settings_Theme_System"), Tag = AppTheme.System });
         ThemeCombo.Items.Add(new ComboBoxItem { Content = Strings.Get("Settings_Theme_Light"), Tag = AppTheme.Light });
         ThemeCombo.Items.Add(new ComboBoxItem { Content = Strings.Get("Settings_Theme_Dark"), Tag = AppTheme.Dark });
@@ -55,6 +60,30 @@ public sealed partial class SettingsView : UserControl
         OpenModeCombo.Items.Add(new ComboBoxItem { Content = Strings.Get("Settings_OpenMode_NewWindow"), Tag = true });
     }
 
+    /// <summary>语言热切换后按当前设置重建本页文案与下拉项。</summary>
+    public void Relocalize(AppSettings settings)
+    {
+        _baseline = settings.Sanitized();
+        SettingsTitleText.Text = Strings.GetUid("Settings_Title");
+        AppearanceHeader.Text = Strings.GetUid("Settings_Appearance");
+        ThemeLabel.Text = Strings.GetUid("Settings_Theme");
+        LanguageLabel.Text = Strings.GetUid("Settings_Language");
+        RenderingHeader.Text = Strings.GetUid("Settings_Rendering");
+        AntiAliasingLabel.Text = Strings.GetUid("Settings_AntiAliasing");
+        FrameRateLabel.Text = Strings.GetUid("Settings_FrameRate");
+        FilesHeader.Text = Strings.GetUid("Settings_Files");
+        OpenModeLabel.Text = Strings.GetUid("Settings_OpenMode");
+        SceneHeader.Text = Strings.GetUid("Settings_Scene");
+        BackgroundColorLabel.Text = Strings.GetUid("Settings_BackgroundColor");
+        ShowSceneStatsCheck.Content = Strings.GetUid("Settings_ShowSceneStats", "Content");
+        CancelButton.Content = Strings.GetUid("Settings_Cancel", "Content");
+        OkButton.Content = Strings.GetUid("Settings_Ok", "Content");
+        ApplyButton.Content = Strings.GetUid("Settings_Apply", "Content");
+
+        BuildOptions();
+        LoadFrom(_baseline);
+    }
+
     private void LoadFrom(AppSettings settings)
     {
         SelectByTag(ThemeCombo, settings.Theme);
@@ -64,7 +93,6 @@ public sealed partial class SettingsView : UserControl
         ShowSceneStatsCheck.IsChecked = settings.ShowSceneStats;
         SelectByTag(OpenModeCombo, settings.OpenInNewInstance);
         BackgroundColorPicker.Color = SceneColor.ToColor(SceneColor.FromHex(settings.BackgroundColor));
-        UpdateRestartInfoBar();
     }
 
     /// <summary>标题栏按钮改了主题后同步下拉框，避免本页 Apply 时把旧值写回去。</summary>
@@ -131,19 +159,6 @@ public sealed partial class SettingsView : UserControl
         };
     }
 
-    private void OnLanguageSelectionChanged(object sender, SelectionChangedEventArgs e)
-        => UpdateRestartInfoBar();
-
-    /// <summary>选中语言与本次进程实际加载的语言不同时，提示需要重启。</summary>
-    private void UpdateRestartInfoBar()
-    {
-        string pending = LanguageCombo.SelectedItem is ComboBoxItem { Tag: string tag } ? tag : _baseline.Language;
-        RestartInfoBar.IsOpen = !string.Equals(
-            AppLanguage.Resolve(pending),
-            AppLanguage.Current,
-            StringComparison.OrdinalIgnoreCase);
-    }
-
     /// <summary>保存并应用当前选项；返回 false 表示保存失败。</summary>
     private bool TryApply()
     {
@@ -154,7 +169,6 @@ public sealed partial class SettingsView : UserControl
         }
 
         _baseline = pending.Sanitized();
-        UpdateRestartInfoBar();
         return true;
     }
 

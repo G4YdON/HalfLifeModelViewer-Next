@@ -97,49 +97,69 @@
         </Grid.RowDefinitions>
 
         <!--
-            自定义标题栏：拖动区域就是这一行，系统仍绘制右上角的三个窗口按钮。
-            右侧留出标题栏按钮宽度（运行时按 AppWindow.TitleBar.RightInset 设置），
-            深色模式按钮因此紧贴最小化按钮左侧。
+            自定义标题栏：只有左侧拖动区域设为标题栏，右上角按钮放在另一列，
+            双击按钮就不会被系统当成双击标题而最大化/还原。
+            右侧留白由 UpdateTitleBarPadding 按系统窗口按钮宽度设置。
         -->
-        <Grid
-            x:Name="AppTitleBar"
-            Grid.Row="0"
-            Height="40"
-            Padding="12,0,0,0"
-            Background="Transparent">
+        <Grid Grid.Row="0" Height="40">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Image
+            <Grid
+                x:Name="AppTitleBar"
                 Grid.Column="0"
-                Width="20"
-                Height="20"
-                VerticalAlignment="Center"
-                AutomationProperties.AccessibilityView="Raw"
-                Source="ms-appx:///Assets/AppIcon.png" />
-            <TextBlock
-                x:Uid="App_Title"
-                Grid.Column="1"
-                Margin="8,0,0,0"
-                VerticalAlignment="Center"
-                FontSize="12" />
+                Padding="12,0,0,0"
+                Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-            <Button
-                x:Name="ThemeButton"
-                Grid.Column="3"
-                Width="46"
-                Height="32"
-                Padding="0"
+                <Image
+                    Grid.Column="0"
+                    Width="20"
+                    Height="20"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AccessibilityView="Raw"
+                    Source="ms-appx:///Assets/AppIcon.png" />
+                <TextBlock
+                    x:Name="AppTitleText"
+                    x:Uid="App_Title"
+                    Grid.Column="1"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="12" />
+            </Grid>
+
+            <StackPanel
+                x:Name="TitleBarButtons"
+                Grid.Column="1"
                 VerticalAlignment="Top"
-                Background="Transparent"
-                BorderThickness="0"
-                Click="OnThemeToggleClick">
-                <FontIcon x:Name="ThemeIcon" FontSize="14" Glyph="&#xE7F4;" />
-            </Button>
+                Orientation="Horizontal">
+                <Button
+                    x:Name="LanguageButton"
+                    Width="46"
+                    Height="32"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="OnLanguageToggleClick">
+                    <FontIcon FontSize="14" Glyph="&#xE8C1;" />
+                </Button>
+                <Button
+                    x:Name="ThemeButton"
+                    Width="46"
+                    Height="32"
+                    Padding="0"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="OnThemeToggleClick">
+                    <FontIcon x:Name="ThemeIcon" FontSize="14" Glyph="&#xE7F4;" />
+                </Button>
+            </StackPanel>
         </Grid>
 
         <!-- 命令按钮左对齐。原菜单栏已移除，"Settings"与"About"位于侧边栏底部。 -->
@@ -154,7 +174,7 @@
                     Click="OnOpenClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE8E5;" />
-                        <TextBlock x:Uid="Main_Open" VerticalAlignment="Center" FontSize="12" />
+                        <TextBlock x:Name="OpenText" x:Uid="Main_Open" VerticalAlignment="Center" FontSize="12" />
                     </StackPanel>
                 </Button>
                 <Button
@@ -164,7 +184,7 @@
                     Click="OnSaveClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE74E;" />
-                        <TextBlock x:Uid="Main_Save" VerticalAlignment="Center" FontSize="12" />
+                        <TextBlock x:Name="SaveText" x:Uid="Main_Save" VerticalAlignment="Center" FontSize="12" />
                     </StackPanel>
                 </Button>
                 <Button
@@ -173,7 +193,7 @@
                     Click="OnScreenshotClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE722;" />
-                        <TextBlock x:Uid="Main_Screenshot" VerticalAlignment="Center" FontSize="12" />
+                        <TextBlock x:Name="ScreenshotText" x:Uid="Main_Screenshot" VerticalAlignment="Center" FontSize="12" />
                     </StackPanel>
                 </Button>
                 <Button
@@ -183,7 +203,7 @@
                     Click="OnUndoClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE7A7;" />
-                        <TextBlock x:Uid="Main_Undo" VerticalAlignment="Center" FontSize="12" />
+                        <TextBlock x:Name="UndoText" x:Uid="Main_Undo" VerticalAlignment="Center" FontSize="12" />
                     </StackPanel>
                 </Button>
                 <Button
@@ -193,7 +213,7 @@
                     Click="OnRedoClick">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontSize="14" Glyph="&#xE7A6;" />
-                        <TextBlock x:Uid="Main_Redo" VerticalAlignment="Center" FontSize="12" />
+                        <TextBlock x:Name="RedoText" x:Uid="Main_Redo" VerticalAlignment="Center" FontSize="12" />
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -214,61 +234,61 @@
             Drop="OnPlaceholderDrop"
             SelectionChanged="OnSectionChanged">
                 <NavigationView.MenuItems>
-                    <NavigationViewItemHeader x:Uid="Nav_View" />
-                    <NavigationViewItem x:Uid="Nav_Cameras" Tag="Cameras" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItemHeader x:Name="NavViewHeader" x:Uid="Nav_View" />
+                    <NavigationViewItem x:Name="NavCamerasItem" x:Uid="Nav_Cameras" Tag="Cameras" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE722;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Uid="Nav_Scene" Tag="Scene" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavSceneItem" x:Uid="Nav_Scene" Tag="Scene" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE74C;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Uid="Nav_ModelDisplay" Tag="ModelDisplay" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavModelDisplayItem" x:Uid="Nav_ModelDisplay" Tag="ModelDisplay" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B3;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Uid="Nav_Lighting" Tag="Lighting" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavLightingItem" x:Uid="Nav_Lighting" Tag="Lighting" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xEA80;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
-                    <NavigationViewItemHeader x:Uid="Nav_Model" />
+                    <NavigationViewItemHeader x:Name="NavModelHeader" x:Uid="Nav_Model" />
                     <NavigationViewItem x:Name="ModelDataSection" x:Uid="Nav_ModelData" Tag="ModelData" IsSelected="True" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Uid="Nav_Sequences" Tag="Sequences" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavSequencesItem" x:Uid="Nav_Sequences" Tag="Sequences" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Uid="Nav_BodyParts" Tag="BodyParts" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavBodyPartsItem" x:Uid="Nav_BodyParts" Tag="BodyParts" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE81E;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Uid="Nav_Textures" Tag="Textures" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavTexturesItem" x:Uid="Nav_Textures" Tag="Textures" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE7AA;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
-                    <NavigationViewItemHeader x:Uid="Nav_Structure" />
-                    <NavigationViewItem x:Uid="Nav_Bones" Tag="Bones" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItemHeader x:Name="NavStructureHeader" x:Uid="Nav_Structure" />
+                    <NavigationViewItem x:Name="NavBonesItem" x:Uid="Nav_Bones" Tag="Bones" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE776;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Uid="Nav_BoneControllers" Tag="BoneControllers" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavBoneControllersItem" x:Uid="Nav_BoneControllers" Tag="BoneControllers" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE9F5;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Uid="Nav_Attachments" Tag="Attachments" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavAttachmentsItem" x:Uid="Nav_Attachments" Tag="Attachments" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE718;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Uid="Nav_Hitboxes" Tag="Hitboxes" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavHitboxesItem" x:Uid="Nav_Hitboxes" Tag="Hitboxes" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xF158;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
-                    <NavigationViewItemHeader x:Uid="Nav_Other" />
-                    <NavigationViewItem x:Uid="Nav_Transformation" Tag="Transformation" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItemHeader x:Name="NavOtherHeader" x:Uid="Nav_Other" />
+                    <NavigationViewItem x:Name="NavTransformationItem" x:Uid="Nav_Transformation" Tag="Transformation" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE93A;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                 </NavigationView.MenuItems>
                 <NavigationView.FooterMenuItems>
-                    <NavigationViewItem x:Uid="Nav_Settings" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}" SelectsOnInvoked="False" Tapped="OnSettingsTapped">
+                    <NavigationViewItem x:Name="NavSettingsItem" x:Uid="Nav_Settings" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}" SelectsOnInvoked="False" Tapped="OnSettingsTapped">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Uid="Nav_About" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}" SelectsOnInvoked="False" Tapped="OnAboutTapped">
+                    <NavigationViewItem x:Name="NavAboutItem" x:Uid="Nav_About" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}" SelectsOnInvoked="False" Tapped="OnAboutTapped">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                 </NavigationView.FooterMenuItems>
@@ -282,6 +302,7 @@
                             Drop="OnPlaceholderDrop"
                             Background="Transparent">
                             <TextBlock
+                                x:Name="DropPlaceholderText"
                                 x:Uid="Main_DropPlaceholder"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"

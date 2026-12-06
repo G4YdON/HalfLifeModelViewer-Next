@@ -51,6 +51,39 @@ public sealed partial class DocumentView : UserControl
         ToolTipService.SetToolTip(NextButton, Strings.Get("Timeline_NextFrame"));
     }
 
+    /// <summary>语言热切换后刷新时间轴与信息面板的文案；页面实例会按当前语言重建。</summary>
+    public void Relocalize()
+    {
+        OrbitSegment.Content = Strings.Get("Camera_Orbit");
+        FreeSegment.Content = Strings.Get("Camera_Free");
+        FirstPersonSegment.Content = Strings.Get("Camera_FirstPerson");
+
+        ToolTipService.SetToolTip(OrbitSegment, Strings.Get("Camera_OrbitToolTip"));
+        ToolTipService.SetToolTip(FreeSegment, Strings.Get("Camera_FreeToolTip"));
+        ToolTipService.SetToolTip(FirstPersonSegment, Strings.Get("Camera_FirstPersonToolTip"));
+        ToolTipService.SetToolTip(PlayButton, Strings.Get("Timeline_PlayPauseToolTip"));
+        ToolTipService.SetToolTip(PreviousButton, Strings.Get("Timeline_PreviousFrame"));
+        ToolTipService.SetToolTip(NextButton, Strings.Get("Timeline_NextFrame"));
+
+        int selectedSequence = SequenceCombo.SelectedIndex;
+        _updatingTimeline = true;
+        try
+        {
+            BuildSequenceList();
+            SequenceCombo.SelectedIndex = Math.Clamp(selectedSequence, 0, Math.Max(0, SequenceCombo.Items.Count - 1));
+        }
+        finally
+        {
+            _updatingTimeline = false;
+        }
+
+        Scene.Relocalize();
+        _pages.Clear();
+        InspectorHost.Content = null;
+        ShowInspector(_page);
+        UpdateFrameDisplay();
+    }
+
     /// <summary>统计信息刷新，供窗口状态栏显示。</summary>
     public event EventHandler<SceneStatistics>? StatisticsUpdated;
 

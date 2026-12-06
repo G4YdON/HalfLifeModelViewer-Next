@@ -5,7 +5,7 @@ namespace HalfLifeModelViewer.GUI.Services;
 
 /// <summary>
 /// 界面语言："System" 跟随系统，其余只支持 zh-CN 与 en-US。
-/// 应用只在进程启动时设置一次；切换语言后提示重启，不做热切换。
+/// 启动时调用一次，之后也可在运行时调用以热切换语言。
 /// </summary>
 internal static class AppLanguage
 {
@@ -16,7 +16,7 @@ internal static class AppLanguage
     /// <summary>系统首选语言解析结果；进程启动后固定，不随本次语言覆盖变化。</summary>
     private static string SystemLanguage { get; } = DetectSystemLanguage();
 
-    /// <summary>本次进程实际加载的资源语言，供设置页判断是否需要提示重启。</summary>
+    /// <summary>当前界面语言；热切换后立即更新。</summary>
     public static string Current { get; private set; } = SystemLanguage;
 
     public static string Normalize(string? value) => value?.Trim().ToLowerInvariant() switch
@@ -33,7 +33,7 @@ internal static class AppLanguage
         return normalized == System ? SystemLanguage : normalized;
     }
 
-    /// <summary>在 Application.Start 之前调用，确保 XAML 的 x:Uid 与代码资源都使用同一语言。</summary>
+    /// <summary>设置界面语言；启动时与运行时热切换共用。</summary>
     public static void Apply(string? setting)
     {
         Current = Resolve(setting);

@@ -67,6 +67,7 @@ public sealed partial class MainWindow : Window
 
         _themeMode = AppTheme.Parse(App.Settings.Theme);
         ConfigureTitleBar();
+        UpdateLanguageButton();
         AppWindow.Closing += OnAppWindowClosing;
 
         // 显式选中默认页，避免 NavigationView 在绑定前选中第一个可用项。
@@ -91,9 +92,9 @@ public sealed partial class MainWindow : Window
     private DocumentView? ActiveView => (Tabs.SelectedItem as TabViewItem)?.Content as DocumentView;
 
     /// <summary>
-    /// 自定义标题栏：<see cref="AppTitleBar"/> 整行作为拖动区域，右上角的最小化/最大化/关闭
-    /// 仍由系统绘制，尺寸与悬停效果与资源管理器一致。
-    /// 右侧留出系统按钮占用的宽度，深色模式按钮因此紧贴最小化按钮左侧。
+    /// 自定义标题栏：只有左侧 <see cref="AppTitleBar"/> 是拖动区域，右上角的语言/主题按钮
+    /// 位于独立列，双击按钮不会触发标题栏的最大化/还原。最小化/最大化/关闭仍由系统绘制，
+    /// 右侧留出系统按钮占用的宽度，按钮因此紧贴最小化按钮左侧。
     /// </summary>
     private void ConfigureTitleBar()
     {
@@ -128,8 +129,107 @@ public sealed partial class MainWindow : Window
             scale = 1.0;
         }
 
-        double right = AppWindow.TitleBar.RightInset / scale;
-        AppTitleBar.Padding = new Thickness(12, 0, Math.Max(0, right), 0);
+        double right = Math.Max(0, AppWindow.TitleBar.RightInset / scale);
+        AppTitleBar.Padding = new Thickness(12, 0, 0, 0);
+        TitleBarButtons.Margin = new Thickness(0, 0, right, 0);
+    }
+
+    /// <summary>语言按钮：在中文与英文之间切换，并立即刷新整个界面。</summary>
+    private void OnLanguageToggleClick(object sender, RoutedEventArgs e)
+    {
+        string target = AppLanguage.Current == AppLanguage.Chinese
+            ? AppLanguage.English
+            : AppLanguage.Chinese;
+
+        var settings = App.Settings with { Language = target };
+        App.Settings = settings;
+        ApplyLanguageChange(target);
+
+        try
+        {
+            SettingsService.Save(settings);
+        }
+        catch (Exception ex)
+        {
+            ShowStatus(Strings.Format("Status_SaveSettingsFailed", ex.Message), 8000);
+        }
+    }
+
+    /// <summary>应用新的界面语言并刷新外壳、信息面板与设置页，不重建窗口。</summary>
+    private void ApplyLanguageChange(string setting)
+    {
+        AppLanguage.Apply(setting);
+        RelocalizeShell();
+    }
+
+    /// <summary>语言切换后重新设置所有由代码或 XAML 生成的界面文案。</summary>
+    private void RelocalizeShell()
+    {
+        Title = Strings.Get("App_ProductName");
+        AppTitleText.Text = Strings.GetUid("App_Title");
+        OpenText.Text = Strings.GetUid("Main_Open");
+        SaveText.Text = Strings.GetUid("Main_Save");
+        ScreenshotText.Text = Strings.GetUid("Main_Screenshot");
+        UndoText.Text = Strings.GetUid("Main_Undo");
+        RedoText.Text = Strings.GetUid("Main_Redo");
+        DropPlaceholderText.Text = Strings.GetUid("Main_DropPlaceholder");
+
+        ToolTipService.SetToolTip(OpenButton, Strings.Get("Main_OpenToolTip"));
+        ToolTipService.SetToolTip(SaveButton, Strings.Get("Main_SaveToolTip"));
+        ToolTipService.SetToolTip(ScreenshotButton, Strings.Get("Main_ScreenshotToolTip"));
+        ToolTipService.SetToolTip(UndoButton, Strings.Get("Main_UndoToolTip"));
+        ToolTipService.SetToolTip(RedoButton, Strings.Get("Main_RedoToolTip"));
+
+        NavViewHeader.Content = Strings.GetUid("Nav_View", "Content");
+        NavCamerasItem.Content = Strings.GetUid("Nav_Cameras", "Content");
+        NavSceneItem.Content = Strings.GetUid("Nav_Scene", "Content");
+        NavModelDisplayItem.Content = Strings.GetUid("Nav_ModelDisplay", "Content");
+        NavLightingItem.Content = Strings.GetUid("Nav_Lighting", "Content");
+        NavModelHeader.Content = Strings.GetUid("Nav_Model", "Content");
+        ModelDataSection.Content = Strings.GetUid("Nav_ModelData", "Content");
+        NavSequencesItem.Content = Strings.GetUid("Nav_Sequences", "Content");
+        NavBodyPartsItem.Content = Strings.GetUid("Nav_BodyParts", "Content");
+        NavTexturesItem.Content = Strings.GetUid("Nav_Textures", "Content");
+        NavStructureHeader.Content = Strings.GetUid("Nav_Structure", "Content");
+        NavBonesItem.Content = Strings.GetUid("Nav_Bones", "Content");
+        NavBoneControllersItem.Content = Strings.GetUid("Nav_BoneControllers", "Content");
+        NavAttachmentsItem.Content = Strings.GetUid("Nav_Attachments", "Content");
+        NavHitboxesItem.Content = Strings.GetUid("Nav_Hitboxes", "Content");
+        NavOtherHeader.Content = Strings.GetUid("Nav_Other", "Content");
+        NavTransformationItem.Content = Strings.GetUid("Nav_Transformation", "Content");
+        NavSettingsItem.Content = Strings.GetUid("Nav_Settings", "Content");
+        NavAboutItem.Content = Strings.GetUid("Nav_About", "Content");
+
+        ApplyThemeMode();
+        UpdateLanguageButton();
+
+        foreach (TabViewItem item in Tabs.TabItems.OfType<TabViewItem>())
+        {
+            if (item.Content is DocumentView view)
+            {
+                view.Relocalize();
+            }
+        }
+
+        if (_settingsTab is { } settingsTab)
+        {
+            settingsTab.Header = Strings.Get("Main_Settings");
+            if (settingsTab.Content is SettingsView settingsView)
+            {
+                settingsView.Relocalize(App.Settings);
+            }
+        }
+    }
+
+    /// <summary>刷新语言按钮的提示与辅助功能名称。</summary>
+    private void UpdateLanguageButton()
+    {
+        bool chinese = AppLanguage.Current == AppLanguage.Chinese;
+        string current = Strings.Get(chinese ? "Settings_Language_Chinese" : "Settings_Language_English");
+        string target = Strings.Get(chinese ? "Settings_Language_English" : "Settings_Language_Chinese");
+        string text = Strings.Format("Language_ButtonToolTip", current, target);
+        ToolTipService.SetToolTip(LanguageButton, text);
+        AutomationProperties.SetName(LanguageButton, text);
     }
 
     /// <summary>深色模式按钮：按“跟随系统 → 浅色 → 深色”循环切换本窗口主题，并保存到 settings.json。</summary>
@@ -829,6 +929,12 @@ public sealed partial class MainWindow : Window
     {
         App.Settings = settings;
 
+        // 设置页选择的语言也立即生效；排到当前回调之后再重建页面，避免正在执行的页面被替换。
+        bool languageChanged = !string.Equals(
+            AppLanguage.Resolve(settings.Language),
+            AppLanguage.Current,
+            StringComparison.OrdinalIgnoreCase);
+
         // 主题来自设置页：先应用到窗口，再保存。
         var mode = AppTheme.Parse(settings.Theme);
         if (mode != _themeMode)
@@ -859,6 +965,11 @@ public sealed partial class MainWindow : Window
         if (saved)
         {
             ShowStatus(Strings.Format("Status_SettingsSaved", SettingsService.FilePath));
+        }
+
+        if (languageChanged)
+        {
+            DispatcherQueue.TryEnqueue(() => ApplyLanguageChange(settings.Language));
         }
 
         return saved;

@@ -482,6 +482,9 @@
   <data name="Inspector_DurationSeconds" xml:space="preserve">
     <value>{0} 秒</value>
   </data>
+  <data name="Language_ButtonToolTip" xml:space="preserve">
+    <value>语言：{0} · 点击切换到{1}</value>
+  </data>
   <data name="Lighting_Ambient" xml:space="preserve">
     <value>环境光</value>
   </data>
@@ -1060,12 +1063,6 @@
   </data>
   <data name="Settings_Rendering.Text" xml:space="preserve">
     <value>渲染</value>
-  </data>
-  <data name="Settings_RestartInfoBar.Message" xml:space="preserve">
-    <value>语言更改将在重启应用后生效。</value>
-  </data>
-  <data name="Settings_RestartInfoBar.Title" xml:space="preserve">
-    <value>需要重启</value>
   </data>
   <data name="Settings_Sample_2x" xml:space="preserve">
     <value>2x MSAA</value>

@@ -109,6 +109,12 @@ public sealed partial class SceneView : UserControl
         InputSurface.PointerWheelChanged += OnPointerWheelChanged;
     }
 
+    /// <summary>语言热切换后刷新三维视图里的静态占位文案。</summary>
+    public void Relocalize()
+    {
+        StatsText.Text = Strings.GetUid("Scene_Preparing");
+    }
+
     /// <summary>
     /// 应用全局显示选项。抗锯齿变化会重建交换链；帧率上限在渲染循环中限制绘制频率。
     /// 视图尚未初始化时只记录数值，初始化时使用。

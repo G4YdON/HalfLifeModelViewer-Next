@@ -482,6 +482,9 @@ Save before closing?</value>
   <data name="Inspector_DurationSeconds" xml:space="preserve">
     <value>{0} s</value>
   </data>
+  <data name="Language_ButtonToolTip" xml:space="preserve">
+    <value>Language: {0} · click for {1}</value>
+  </data>
   <data name="Lighting_Ambient" xml:space="preserve">
     <value>Ambient</value>
   </data>
@@ -1060,12 +1063,6 @@ Save before closing?</value>
   </data>
   <data name="Settings_Rendering.Text" xml:space="preserve">
     <value>Rendering</value>
-  </data>
-  <data name="Settings_RestartInfoBar.Message" xml:space="preserve">
-    <value>Language changes take effect after restarting the app.</value>
-  </data>
-  <data name="Settings_RestartInfoBar.Title" xml:space="preserve">
-    <value>Restart required</value>
   </data>
   <data name="Settings_Sample_2x" xml:space="preserve">
     <value>2x MSAA</value>
