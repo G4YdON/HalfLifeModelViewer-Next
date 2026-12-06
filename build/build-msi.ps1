@@ -30,7 +30,7 @@ if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($version)) {
     throw '无法读取版本号'
 }
 
-& (Join-Path $PSScriptRoot 'publish-portable.ps1') -Configuration $Configuration
+& (Join-Path $PSScriptRoot 'publish-portable.ps1') -Configuration $Configuration -Mode SelfContained
 
 $publishDir = Join-Path $root 'artifacts\app-win-x64'
 $msiPath = Join-Path $root "artifacts\HalfLifeModelViewer-Next-$version-x64.msi"

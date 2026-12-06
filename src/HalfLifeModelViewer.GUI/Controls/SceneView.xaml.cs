@@ -998,7 +998,8 @@ public sealed partial class SceneView : UserControl
     {
         var iid = typeof(ISwapChainPanelNative).GUID;
         var unknown = ((WinRT.IWinRTObject)Panel).NativeObject.ThisPtr;
-        var hr = Marshal.QueryInterface(unknown, ref iid, out var nativePointer);
+        // .NET 10 起 QueryInterface 的 IID 参数是 in Guid，传 ref 会触发 CS9191（本项目按错误处理）。
+        var hr = Marshal.QueryInterface(unknown, in iid, out var nativePointer);
         if (hr < 0)
         {
             throw new InvalidOperationException(Strings.Format("Scene_SwapChainPanelUnsupported", hr.ToString("X8")));

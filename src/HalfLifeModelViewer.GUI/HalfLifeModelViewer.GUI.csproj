@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>HalfLifeModelViewer.GUI</RootNamespace>
     <AssemblyName>HalfLifeModelViewer-Next</AssemblyName>
@@ -24,17 +24,32 @@
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
 
-  <!-- 发布：自包含运行时，关闭裁剪（WinUI 与 COM 互操作不支持裁剪）。 -->
+  <!--
+    发布：默认自包含 .NET 与 Windows App SDK（自包含版），发布脚本用命令行覆盖成精简版。
+    裁剪关闭：WinUI 与 Vortice/COM 互操作不支持裁剪，裁剪后 Direct3D 初始化直接失败。
+    R2R 关闭：实测对启动时间没有可测收益，却让 Microsoft.Windows.SDK.NET.dll 从 25 MB 涨到 57 MB，
+    整个发布目录多出约 50 MB。
+  -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <SelfContained>true</SelfContained>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <PublishTrimmed>false</PublishTrimmed>
-    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRun>false</PublishReadyToRun>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" />
+    <!--
+      只引用真正用到的组件包，不用 Microsoft.WindowsAppSDK 元包：元包会连带
+      AI/ML（onnxruntime + DirectML + SemanticIndex，约 46 MB）、Search、Widgets，
+      本应用一个都不用。需要新能力时再按组件包单独添加。
+    -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.Base" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.InteractiveExperiences" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.DWrite" />
   </ItemGroup>
 
   <ItemGroup>

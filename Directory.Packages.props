@@ -7,7 +7,13 @@
   <ItemGroup>
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
     <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
-    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+    <!-- 按组件引用 Windows App SDK（不用元包），版本必须彼此一致。 -->
+    <PackageVersion Include="Microsoft.WindowsAppSDK.Base" Version="2.7.0" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.0" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.7.0" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.0" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.DWrite" Version="2.7.0" />
 
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />

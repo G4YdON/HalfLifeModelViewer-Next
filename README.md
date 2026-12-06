@@ -55,7 +55,7 @@ Attachments 页的名称在回车或失焦时提交，非法名称会回退；�
 ## 环境要求
 
 - Windows 10 1809 或更高（x64）
-- .NET SDK 8 或更高（开发时使用 `10.0.402`；目标框架 `net8.0-windows10.0.19041.0`）
+- .NET SDK 10（开发时使用 `10.0.402`；目标框架 `net10.0-windows10.0.19041.0`）
 - Visual Studio 2022 17.10+（可选，命令行构建不需要）
 
 ## 构建、测试与运行
@@ -74,16 +74,31 @@ dotnet run   --project .\src\HalfLifeModelViewer.GUI\HalfLifeModelViewer.GUI.csp
 
 ## 发布
 
+两种形态，按目标机是否愿意预装运行时选：
+
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1   # 自包含目录 + ZIP
-powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1          # 先发布，再打 MSI
+# 自包含（默认）：带 .NET 10 与 Windows App SDK 运行时，目标机什么都不用装，约 174 MB
+powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1
+
+# 精简版（不带运行时）：约 40 MB，目标机需预装 .NET 10 Desktop Runtime 与 Windows App Runtime 2.7
+powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1 -Mode FrameworkDependent
+
+# 额外生成 .7z（LZMA2，体积约为 ZIP 的 55–60%，需要本机装 7-Zip）
+powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1 -Mode FrameworkDependent -SevenZip
+
+# MSI 固定用自包含发布，先发布再打包
+powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1
 ```
+
+精简版要求目标机预装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)与 [Windows App Runtime 2.7](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)（运行 `WindowsAppRuntimeInstall-x64.exe`）；自包含版两者都不需要。
 
 产物在 `artifacts/`（已忽略）：
 
-- `artifacts/app-win-x64/HalfLifeModelViewer-Next.exe`：自包含目录，可直接运行
-- `artifacts/HalfLifeModelViewer-Next-<version>-win-x64-portable.zip`
-- `artifacts/HalfLifeModelViewer-Next-<version>-x64.msi`
+| 形态 | 发布目录 | 压缩包 |
+|---|---|---|
+| 自包含 | `artifacts/app-win-x64/` | `HalfLifeModelViewer-Next-<version>-win-x64-portable.zip`（`.7z` 可选） |
+| 精简版 | `artifacts/app-win-x64-lite/` | `HalfLifeModelViewer-Next-<version>-win-x64-lite.zip`（`.7z` 可选） |
+| MSI | — | `HalfLifeModelViewer-Next-<version>-x64.msi` |
 
 MSI 用 `installer/HalfLifeModelViewer.wxs`（WiX v4 架构，WiX 5 构建）安装到
 `%LOCALAPPDATA%\Programs\HalfLifeModelViewer-Next`，每用户安装、不需要管理员权限，
@@ -91,6 +106,24 @@ MSI 用 `installer/HalfLifeModelViewer.wxs`（WiX v4 架构，WiX 5 构建）安
 
 安装包和 exe 都没有代码签名，Windows 会提示「未知发布者」，SmartScreen 也可能拦一次。
 所以默认发 Portable ZIP：解压即用，升级就是覆盖目录；MSI 留给需要开始菜单入口和卸载项的场景。
+
+### 为什么精简版里没有那一堆 `xx-XX` 文件夹
+
+自包含发布把 Windows App SDK 的 WinUI 3 运行时整套带在目录里，其中包含 87 种语言的
+`Microsoft.ui.xaml.dll.mui` / `Microsoft.UI.Xaml.Phone.dll.mui`（合计约 3.8 MB）。这些是
+WinUI 控件自身的翻译资源，不是本应用的界面文本（后者在 `HalfLifeModelViewer-Next.pri`
+与 `Strings/` 里）。精简版不打包 Windows App SDK，语言资源由系统里的 Windows App Runtime
+提供，所以目录里不会出现。自包含版保留全套，删掉非中英文只省约 3 MB，不值得冒漏翻译的风险。
+
+### 体积构成与取舍
+
+- `Microsoft.WindowsAppSDK` 元包会连带 AI/ML（onnxruntime 24 MB + DirectML 19 MB 等）、
+  Search、Widgets，本应用一个都不用；工程已改为按组件包引用，省约 53 MB。
+- `PublishReadyToRun` 对启动时间没有可测收益（553 ms 对 567 ms），却让
+  `Microsoft.Windows.SDK.NET.dll` 从 25 MB 涨到 57 MB，因此关闭。
+- 裁剪（`PublishTrimmed`）能把自包含版压到 86 MB，但 Vortice/COM 互操作被裁掉后
+  Direct3D 初始化直接失败，WinUI 也不支持裁剪，不可用。
+
 
 ## 测试模型
 
