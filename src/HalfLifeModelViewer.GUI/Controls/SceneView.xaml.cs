@@ -88,11 +88,10 @@ public sealed partial class SceneView : UserControl
 
     private TimeSpan _fpsWindowStart;
     private TimeSpan _lastFrameTime;
-    private TimeSpan _lastPresentedTime;
     private int _framesInWindow;
     private float _framesPerSecond;
     private int _sampleCount = 4;
-    private int _frameRateLimit;
+    private readonly FrameRateLimiter _limiter = new();
 
     public SceneView()
     {
@@ -125,7 +124,8 @@ public sealed partial class SceneView : UserControl
         bool recreate = sanitizedSampleCount != _sampleCount;
 
         _sampleCount = sanitizedSampleCount;
-        _frameRateLimit = Math.Max(0, frameRateLimit);
+        _limiter.FrameRateLimit = Math.Max(0, frameRateLimit);
+        _limiter.Reset(_clock.Elapsed);
         _showSceneStats = showSceneStats;
         UpdateSceneStatsVisibility();
 
@@ -757,7 +757,7 @@ public sealed partial class SceneView : UserControl
         _clock.Restart();
         _fpsWindowStart = _clock.Elapsed;
         _lastFrameTime = _clock.Elapsed;
-        _lastPresentedTime = _lastFrameTime;
+        _limiter.Reset(_lastFrameTime);
         _framesInWindow = 0;
         CompositionTarget.Rendering += OnRendering;
         _isRendering = true;
@@ -788,7 +788,7 @@ public sealed partial class SceneView : UserControl
         }
 
         _lastFrameTime = _clock.Elapsed;
-        _lastPresentedTime = _lastFrameTime;
+        _limiter.Reset(_lastFrameTime);
         _fpsWindowStart = _lastFrameTime;
         _framesInWindow = 0;
 
@@ -1036,23 +1036,22 @@ public sealed partial class SceneView : UserControl
         if (Visibility != Visibility.Visible || Panel.ActualWidth <= 0 || Panel.ActualHeight <= 0)
         {
             _lastFrameTime = _clock.Elapsed;
+            _limiter.Reset(_lastFrameTime);
             return;
         }
 
         var now = _clock.Elapsed;
-        if (_frameRateLimit > 0)
+
+        // 帧率上限按累计时间判断：合成节拍（如 165 Hz）与目标间隔（144 FPS 约 6.944 ms）
+        // 不完全对齐时，“据上次呈现是否够一个间隔”会把略早到达的节拍整帧丢掉。
+        if (!_limiter.ShouldRender(now))
         {
-            var minInterval = TimeSpan.FromSeconds(1.0 / _frameRateLimit);
-            if (now - _lastPresentedTime < minInterval)
-            {
-                // 跳过本帧绘制；不更新 _lastFrameTime，让播放时长在下一帧累积。
-                return;
-            }
+            // 跳过本帧绘制；不更新 _lastFrameTime，让播放时长在下一帧累积。
+            return;
         }
 
         var elapsed = now - _lastFrameTime;
         _lastFrameTime = now;
-        _lastPresentedTime = now;
 
         AdvancePlayback(elapsed);
 

@@ -6,8 +6,8 @@ public sealed record AppSettings
     /// <summary>多重采样数：1 表示关闭抗锯齿，可选 2、4、8。</summary>
     public int SampleCount { get; init; } = 4;
 
-    /// <summary>渲染帧率上限；0 表示不额外限帧，由合成器按显示器刷新率呈现。</summary>
-    public int FrameRateLimit { get; init; }
+    /// <summary>渲染帧率上限，默认 120 FPS；0 表示不额外限帧，由合成器按显示器刷新率呈现。</summary>
+    public int FrameRateLimit { get; init; } = 120;
 
     /// <summary>新打开标签的默认背景色，"#RRGGBB"；只影响之后打开的标签。</summary>
     public string BackgroundColor { get; init; } = SceneColor.DefaultBackgroundHex;
