@@ -93,7 +93,7 @@ powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1          # 先发
   Mirror X/Y/Z 属于显示开关，在 Model Display 页。
 
 Bone Controllers 页的 `Value` 滑条用于实时预览控制器姿态（普通控制器取 Start–End，嘴部取 0–64），只改变当前视图，不写入 `.mdl`。
-Attachments 页的名称在回车或失焦时提交，非法名称会回退；Bone 与 Origin 改动即提交。
+Attachments 页的名称在回车或失焦时提交，非法名称会回退；骨骼与 Origin 改动即提交。
 
 `Save` / Ctrl+S 就地写回 `.mdl`：固定长度字段原地改写；事件增删时把该序列的事件表追加到
 文件末尾并更新序列头与文件头长度。不做整文件重写，也不提供「另存为」。详见执行文档 §5.9。

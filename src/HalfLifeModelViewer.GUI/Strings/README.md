@@ -28,20 +28,22 @@
 
 | 英文 | 中文 | 说明 |
 | --- | --- | --- |
-| Bone | 骨骼 (Bone) | 首次出现保留英文；列表/选择器可直接写 Bone |
+| Bone | 骨骼 | 界面统一译作“骨骼”，不保留英文 |
 | Body Part | 身体部位 | |
 | Bone Controller | 骨骼控制器 | |
-| Attachment | Attachment | GoldSrc 格式术语，不翻译 |
+| Attachment | Attachment | GoldSrc 格式术语，不翻译；导航、页标题与字段名也统一写 Attachment |
 | Hitbox | 碰撞盒 | |
 | Hitgroup | 打击组 | |
 | Sequence | 序列 | |
 | Sequence Event | 序列事件 | |
-| Texture | 纹理 | |
+| Texture | 纹理 | 统一用“纹理”，不写“贴图”；`UV 贴图` 作为固定组合保留 |
 | Skin Family | 皮肤族 | |
 | Model Header | 模型头 | |
 | Bounds | 边界 | |
-| QC / QC String | QC / QC 字符串 | GoldSrc 脚本语法，代码内容不翻译 |
+| QC / QC String | QC / QC 代码 | GoldSrc 脚本语法，代码内容不翻译 |
 | Flags | 标志 | |
+| Model Flag | 保持原样 | `Rocket Trail`、`Grenade Smoke`、`Force Skylight` 等 GoldSrc 模型标志名不翻译 |
+| Texture Flag | 保持原样 | `Chrome`、`Additive`、`Transparent`、`Flat Shade`、`Fullbright`、`Mipmaps`、`Alpha` 等 GoldSrc 标志名不翻译 |
 | FPS / MSAA / UV / BMP / Mipmap | 保持原样 | 技术缩写 |
 | Activity | 活动 | 下拉框里的 `ACT_*` 数据保持原样 |
 

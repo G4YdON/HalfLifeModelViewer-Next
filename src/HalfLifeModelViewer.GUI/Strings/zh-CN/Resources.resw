@@ -26,7 +26,7 @@
     <value>Attachment {0}</value>
   </data>
   <data name="Attachments_NoAttachments" xml:space="preserve">
-    <value>模型没有附件</value>
+    <value>模型没有 Attachment</value>
   </data>
   <data name="Attachments_Selector" xml:space="preserve">
     <value>Attachment</value>
@@ -137,7 +137,7 @@
     <value>模型没有骨骼</value>
   </data>
   <data name="Bones_ParentBone" xml:space="preserve">
-    <value>父级 Bone</value>
+    <value>父级骨骼</value>
   </data>
   <data name="Bones_ParentIndex" xml:space="preserve">
     <value>父级索引</value>
@@ -179,7 +179,7 @@
     <value>旋转 Z</value>
   </data>
   <data name="Bones_Selector" xml:space="preserve">
-    <value>Bone</value>
+    <value>骨骼</value>
   </data>
   <data name="Bones_Transform" xml:space="preserve">
     <value>变换</value>
@@ -272,7 +272,7 @@
     <value>应用</value>
   </data>
   <data name="Common_Bone" xml:space="preserve">
-    <value>Bone</value>
+    <value>骨骼</value>
   </data>
   <data name="Common_Close" xml:space="preserve">
     <value>关闭</value>
@@ -305,7 +305,7 @@
     <value>QC</value>
   </data>
   <data name="Common_QCString" xml:space="preserve">
-    <value>QC 字符串</value>
+    <value>QC 代码</value>
   </data>
   <data name="Common_ResetTransform" xml:space="preserve">
     <value>重置变换</value>
@@ -403,37 +403,37 @@
     <value>没有打开的模型。</value>
   </data>
   <data name="Flag_ForceSkylight" xml:space="preserve">
-    <value>强制天光</value>
+    <value>Force Skylight</value>
   </data>
   <data name="Flag_Gib" xml:space="preserve">
-    <value>碎尸血迹</value>
+    <value>Gib Blood</value>
   </data>
   <data name="Flag_Grenade" xml:space="preserve">
-    <value>手雷烟雾</value>
+    <value>Grenade Smoke</value>
   </data>
   <data name="Flag_HitboxCollisions" xml:space="preserve">
-    <value>碰撞盒碰撞</value>
+    <value>Hitbox Collision</value>
   </data>
   <data name="Flag_NoShadeLight" xml:space="preserve">
-    <value>无光照</value>
+    <value>No Shade Light</value>
   </data>
   <data name="Flag_Rocket" xml:space="preserve">
-    <value>火箭尾迹</value>
+    <value>Rocket Trail</value>
   </data>
   <data name="Flag_Rotate" xml:space="preserve">
-    <value>模型旋转</value>
+    <value>Model Rotate</value>
   </data>
   <data name="Flag_Tracer" xml:space="preserve">
-    <value>绿色尾迹</value>
+    <value>Green Trail</value>
   </data>
   <data name="Flag_Tracer2" xml:space="preserve">
-    <value>橙色尾迹</value>
+    <value>Orange Trail</value>
   </data>
   <data name="Flag_Tracer3" xml:space="preserve">
-    <value>紫色尾迹</value>
+    <value>Purple Trail</value>
   </data>
   <data name="Flag_ZombieGib" xml:space="preserve">
-    <value>僵尸血迹</value>
+    <value>Zombie Blood</value>
   </data>
   <data name="Hitboxes_Hitgroup" xml:space="preserve">
     <value>打击组</value>
@@ -553,7 +553,7 @@
     <value>撤销 (Ctrl+Z)</value>
   </data>
   <data name="ModelData_Attachments" xml:space="preserve">
-    <value>附件</value>
+    <value>Attachment</value>
   </data>
   <data name="ModelData_BodyParts" xml:space="preserve">
     <value>身体部位</value>
@@ -631,7 +631,7 @@
     <value>过渡</value>
   </data>
   <data name="ModelDisplay_Attachments" xml:space="preserve">
-    <value>附件</value>
+    <value>Attachment</value>
   </data>
   <data name="ModelDisplay_BackfaceCulling" xml:space="preserve">
     <value>背面剔除</value>
@@ -706,7 +706,7 @@
     <value>关于</value>
   </data>
   <data name="Nav_Attachments.Content" xml:space="preserve">
-    <value>附件</value>
+    <value>Attachment</value>
   </data>
   <data name="Nav_BodyParts.Content" xml:space="preserve">
     <value>身体部位</value>
@@ -715,7 +715,7 @@
     <value>骨骼控制器</value>
   </data>
   <data name="Nav_Bones.Content" xml:space="preserve">
-    <value>骨骼 (Bone)</value>
+    <value>骨骼</value>
   </data>
   <data name="Nav_Cameras.Content" xml:space="preserve">
     <value>相机</value>
@@ -760,7 +760,7 @@
     <value>视图</value>
   </data>
   <data name="Page_Attachments" xml:space="preserve">
-    <value>附件</value>
+    <value>Attachment</value>
   </data>
   <data name="Page_BodyParts" xml:space="preserve">
     <value>身体部位</value>
@@ -769,7 +769,7 @@
     <value>骨骼控制器</value>
   </data>
   <data name="Page_Bones" xml:space="preserve">
-    <value>骨骼 (Bone)</value>
+    <value>骨骼</value>
   </data>
   <data name="Page_Cameras" xml:space="preserve">
     <value>相机</value>
@@ -898,7 +898,7 @@
     <value>混合 2 起点</value>
   </data>
   <data name="Sequence_BlendNone" xml:space="preserve">
-    <value>无 (0)</value>
+    <value>无（0）</value>
   </data>
   <data name="Sequence_BlendParent" xml:space="preserve">
     <value>混合父级</value>
@@ -916,7 +916,7 @@
     <value>时长</value>
   </data>
   <data name="Sequence_EntryExitNode" xml:space="preserve">
-    <value>入口 / 出口节点</value>
+    <value>入口/出口节点</value>
   </data>
   <data name="Sequence_Event" xml:space="preserve">
     <value>事件</value>
@@ -1153,25 +1153,25 @@
     <value>设置已保存到 {0}</value>
   </data>
   <data name="TextureFlag_Additive" xml:space="preserve">
-    <value>叠加</value>
+    <value>Additive</value>
   </data>
   <data name="TextureFlag_Alpha" xml:space="preserve">
     <value>Alpha</value>
   </data>
   <data name="TextureFlag_Chrome" xml:space="preserve">
-    <value>铬色</value>
+    <value>Chrome</value>
   </data>
   <data name="TextureFlag_FlatShade" xml:space="preserve">
-    <value>平面着色</value>
+    <value>Flat Shade</value>
   </data>
   <data name="TextureFlag_Fullbright" xml:space="preserve">
-    <value>全亮</value>
+    <value>Fullbright</value>
   </data>
   <data name="TextureFlag_Mipmaps" xml:space="preserve">
-    <value>Mipmap</value>
+    <value>Mipmaps</value>
   </data>
   <data name="TextureFlag_Transparent" xml:space="preserve">
-    <value>透明</value>
+    <value>Transparent</value>
   </data>
   <data name="Texture_All" xml:space="preserve">
     <value>全部</value>
@@ -1258,7 +1258,7 @@
     <value>模型</value>
   </data>
   <data name="Texture_ModeTexture" xml:space="preserve">
-    <value>贴图</value>
+    <value>纹理</value>
   </data>
   <data name="Texture_NoTextures" xml:space="preserve">
     <value>模型没有纹理</value>
@@ -1273,7 +1273,7 @@
     <value>像素</value>
   </data>
   <data name="Texture_Scale" xml:space="preserve">
-    <value>贴图缩放</value>
+    <value>纹理缩放</value>
   </data>
   <data name="Texture_Selector" xml:space="preserve">
     <value>纹理</value>
@@ -1303,16 +1303,16 @@
     <value>跟随系统</value>
   </data>
   <data name="Timeline_BonePose" xml:space="preserve">
-    <value>Bone 姿态</value>
+    <value>骨骼姿态</value>
   </data>
   <data name="Timeline_Frame" xml:space="preserve">
-    <value>帧 {0} / {1} · {2} FPS</value>
+    <value>帧 {0}/{1} · {2} FPS</value>
   </data>
   <data name="Timeline_NextFrame" xml:space="preserve">
     <value>下一帧</value>
   </data>
   <data name="Timeline_PlayPauseToolTip" xml:space="preserve">
-    <value>播放/暂停 (空格)</value>
+    <value>播放/暂停（空格）</value>
   </data>
   <data name="Timeline_PreviousFrame" xml:space="preserve">
     <value>上一帧</value>
@@ -1324,7 +1324,7 @@
     <value>根骨骼及其所有附属内容。</value>
   </data>
   <data name="Transform_Attachments" xml:space="preserve">
-    <value>附件</value>
+    <value>Attachment</value>
   </data>
   <data name="Transform_Basis" xml:space="preserve">
     <value>基准</value>

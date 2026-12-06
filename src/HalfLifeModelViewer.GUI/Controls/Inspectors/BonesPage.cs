@@ -12,13 +12,11 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 
 /// <summary>
 /// Bone 列表：显示全部或单独选中一根，可编辑名称、Position / PositionScale / Rotation / RotationScale，
-/// 并显示父骨骼、Flags 与 6 条轴上的控制器。详情区固定构建一次，没有选中条目时空白并禁用。
+/// 并在属性区显示父骨骼、Flags 与当前挂接的控制器（可多条，每条一行）。详情区固定构建一次，没有选中条目时空白并禁用。
 /// 修改通过撤销栈进入文档，保存时由 <c>StudioModelWriter</c> 写回骨骼表。
 /// </summary>
 internal sealed class BonesPage : InspectorPageBase
 {
-    private static readonly string[] Axes = { "X", "Y", "Z", "XR", "YR", "ZR" };
-
     private CheckBox? _showAll;
     private CheckBox? _selectable;
     private ComboBox? _boneCombo;
@@ -29,7 +27,7 @@ internal sealed class BonesPage : InspectorPageBase
     private TextBlock? _parentNameText;
     private TextBlock? _parentIndexText;
     private TextBlock? _flagsText;
-    private readonly TextBlock?[] _controllerTexts = new TextBlock?[StudioBone.AxisCount];
+    private TextBlock? _controllerText;
     private NumberBox[] _position = [];
     private NumberBox[] _positionScale = [];
     private NumberBox[] _rotation = [];
@@ -70,7 +68,7 @@ internal sealed class BonesPage : InspectorPageBase
         _parentNameText = null;
         _parentIndexText = null;
         _flagsText = null;
-        Array.Clear(_controllerTexts);
+        _controllerText = null;
         _position = [];
         _positionScale = [];
         _rotation = [];
@@ -111,6 +109,7 @@ internal sealed class BonesPage : InspectorPageBase
         _parentNameText = AddRow(Strings.Get("Bones_ParentBone"), string.Empty);
         _parentIndexText = AddRow(Strings.Get("Bones_ParentIndex"), string.Empty);
         _flagsText = AddRow(Strings.Get("Common_Flags"), string.Empty);
+        _controllerText = AddRow(Strings.Get("Bones_Controllers"), string.Empty);
 
         AddSection(Strings.Get("Bones_Transform"));
         _position = AddNumberBoxRow(
@@ -133,12 +132,6 @@ internal sealed class BonesPage : InspectorPageBase
             (Strings.Get("Bones_RotScaleX"), -float.MaxValue, float.MaxValue, 0.1),
             (Strings.Get("Bones_RotScaleY"), -float.MaxValue, float.MaxValue, 0.1),
             (Strings.Get("Bones_RotScaleZ"), -float.MaxValue, float.MaxValue, 0.1));
-
-        AddSection(Strings.Get("Bones_Controllers"));
-        for (int i = 0; i < StudioBone.AxisCount; i++)
-        {
-            _controllerTexts[i] = AddRow(Axes[i], string.Empty);
-        }
 
         SyncDetails(settings.SelectedBone);
     }
@@ -238,13 +231,7 @@ internal sealed class BonesPage : InspectorPageBase
                 _parentNameText!.Text = string.Empty;
                 _parentIndexText!.Text = string.Empty;
                 _flagsText!.Text = string.Empty;
-                foreach (TextBlock? text in _controllerTexts)
-                {
-                    if (text is not null)
-                    {
-                        text.Text = string.Empty;
-                    }
-                }
+                _controllerText!.Text = string.Empty;
 
                 SetBoxes(_position, Vector3.Zero);
                 SetBoxes(_positionScale, Vector3.Zero);
@@ -269,12 +256,18 @@ internal sealed class BonesPage : InspectorPageBase
             SetBoxes(_rotation, new Vector3(bone.Values[3], bone.Values[4], bone.Values[5]));
             SetBoxes(_rotationScale, new Vector3(bone.Scales[3], bone.Scales[4], bone.Scales[5]));
 
-            for (int i = 0; i < StudioBone.AxisCount; i++)
+            var attached = new List<string>(StudioBone.AxisCount);
+            for (int axis = 0; axis < StudioBone.AxisCount; axis++)
             {
-                _controllerTexts[i]!.Text = bone.Controllers[i] is { } controller
-                    ? $"#{controller.Index} ({InspectorFormat.MotionAxes(controller.Type)})"
-                    : Strings.Get("Common_None");
+                if (bone.Controllers[axis] is { } controller)
+                {
+                    attached.Add($"#{controller.Index} ({InspectorFormat.MotionAxes(controller.Type)})");
+                }
             }
+
+            _controllerText!.Text = attached.Count == 0
+                ? Strings.Get("Common_None")
+                : string.Join("\n", attached);
         }
         finally
         {
@@ -300,13 +293,7 @@ internal sealed class BonesPage : InspectorPageBase
         _parentNameText!.Opacity = opacity;
         _parentIndexText!.Opacity = opacity;
         _flagsText!.Opacity = opacity;
-        foreach (TextBlock? text in _controllerTexts)
-        {
-            if (text is not null)
-            {
-                text.Opacity = opacity;
-            }
-        }
+        _controllerText!.Opacity = opacity;
     }
 
     private static void SetBoxes(NumberBox[] boxes, Vector3 value)
