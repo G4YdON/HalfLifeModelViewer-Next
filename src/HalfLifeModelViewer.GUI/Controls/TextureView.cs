@@ -88,7 +88,6 @@ internal sealed class TextureView : UserControl
 
     public bool ShowUv { get; set; }
     public bool OverlayUv { get; set; }
-    public bool AntiAlias { get; set; }
 
     /// <summary>当前显示的纹理；离开 Textures 页被清空后为 <see langword="null"/>。</summary>
     public StudioTexture? Texture => _texture;
@@ -133,7 +132,7 @@ internal sealed class TextureView : UserControl
 
         List<Vector2>? triangles = ShowUv && _meshes.Count > 0 ? CollectTriangles() : null;
         int raster = TexturePreview.GetRasterScale(ScaleFactor, texture.Width, texture.Height);
-        var bitmap = TexturePreview.Compose(texture, TopColor, BottomColor, triangles, OverlayUv, AntiAlias, raster);
+        var bitmap = TexturePreview.Compose(texture, TopColor, BottomColor, triangles, OverlayUv, true, raster);
 
         var source = new WriteableBitmap(bitmap.Width, bitmap.Height);
         using (var stream = source.PixelBuffer.AsStream())

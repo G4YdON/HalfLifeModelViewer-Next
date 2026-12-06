@@ -85,14 +85,15 @@ internal sealed class AttachmentsPage : InspectorPageBase
         ClearContent();
         _builtAttachmentCount = attachments.Count;
 
-        _showAll = AddCheck(Strings.Get("Common_ShowAll"), settings.ShowAttachments, v => Write(s => s with { ShowAttachments = v }));
-        _selectable = AddCheck(Strings.Get("Common_Selectable"), Scene?.CanPickAttachments == true, v =>
+        _showAll = CreateCheck(Strings.Get("Common_ShowAll"), settings.ShowAttachments, v => Write(s => s with { ShowAttachments = v }));
+        _selectable = CreateCheck(Strings.Get("Common_Selectable"), Scene?.CanPickAttachments == true, v =>
         {
             if (Scene is not null)
             {
                 Scene.CanPickAttachments = v;
             }
         });
+        AddCheckRow(_showAll, _selectable);
 
         var names = new string[attachments.Count];
         for (int i = 0; i < attachments.Count; i++)

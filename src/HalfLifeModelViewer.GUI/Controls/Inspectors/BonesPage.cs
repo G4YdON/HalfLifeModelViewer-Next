@@ -79,14 +79,15 @@ internal sealed class BonesPage : InspectorPageBase
         ClearContent();
         _builtBoneCount = Tab?.Document.Bones.Count ?? 0;
 
-        _showAll = AddCheck(Strings.Get("Common_ShowAll"), settings.ShowBones, v => Write(s => s with { ShowBones = v }));
-        _selectable = AddCheck(Strings.Get("Common_Selectable"), Scene?.CanPickBones == true, v =>
+        _showAll = CreateCheck(Strings.Get("Common_ShowAll"), settings.ShowBones, v => Write(s => s with { ShowBones = v }));
+        _selectable = CreateCheck(Strings.Get("Common_Selectable"), Scene?.CanPickBones == true, v =>
         {
             if (Scene is not null)
             {
                 Scene.CanPickBones = v;
             }
         });
+        AddCheckRow(_showAll, _selectable);
 
         var bones = Tab?.Document.Bones ?? Array.Empty<StudioBone>();
         var names = new string[bones.Count];

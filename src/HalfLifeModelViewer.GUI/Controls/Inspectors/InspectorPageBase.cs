@@ -114,6 +114,20 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         return box;
     }
 
+    /// <summary>把多个复选框等宽排在同一行后加入页面。</summary>
+    protected void AddCheckRow(params CheckBox[] checks)
+    {
+        var grid = new Grid { ColumnSpacing = 8 };
+        for (int i = 0; i < checks.Length; i++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            Grid.SetColumn(checks[i], i);
+            grid.Children.Add(checks[i]);
+        }
+
+        Root.Children.Add(grid);
+    }
+
     /// <summary>只构造复选框，不加入页面；用于一行放多个复选框的布局。</summary>
     protected CheckBox CreateCheck(string label, bool value, Action<bool> onChanged)
     {

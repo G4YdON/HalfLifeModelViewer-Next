@@ -92,15 +92,16 @@ internal sealed class BoneControllersPage : InspectorPageBase
         ClearContent();
         _builtControllerCount = controllers.Count;
 
-        _showAll = AddCheck(Strings.Get("Common_ShowAll"), settings.ShowBoneControllers,
+        _showAll = CreateCheck(Strings.Get("Common_ShowAll"), settings.ShowBoneControllers,
             v => Write(s => s with { ShowBoneControllers = v }));
-        _selectable = AddCheck(Strings.Get("Common_Selectable"), Scene?.CanPickBoneControllers == true, v =>
+        _selectable = CreateCheck(Strings.Get("Common_Selectable"), Scene?.CanPickBoneControllers == true, v =>
         {
             if (Scene is not null)
             {
                 Scene.CanPickBoneControllers = v;
             }
         });
+        AddCheckRow(_showAll, _selectable);
 
         var names = new string[controllers.Count];
         for (int i = 0; i < controllers.Count; i++)

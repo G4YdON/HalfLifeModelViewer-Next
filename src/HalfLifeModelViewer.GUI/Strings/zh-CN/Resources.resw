@@ -1160,9 +1160,6 @@
   <data name="Texture_All" xml:space="preserve">
     <value>全部</value>
   </data>
-  <data name="Texture_AntiAlias" xml:space="preserve">
-    <value>抗锯齿线条</value>
-  </data>
   <data name="Texture_BmpImage" xml:space="preserve">
     <value>BMP 图像</value>
   </data>

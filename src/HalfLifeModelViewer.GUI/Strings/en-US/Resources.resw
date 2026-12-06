@@ -1160,9 +1160,6 @@ Save before closing?</value>
   <data name="Texture_All" xml:space="preserve">
     <value>All</value>
   </data>
-  <data name="Texture_AntiAlias" xml:space="preserve">
-    <value>Anti-Alias Lines</value>
-  </data>
   <data name="Texture_BmpImage" xml:space="preserve">
     <value>BMP Image</value>
   </data>

@@ -67,15 +67,16 @@ internal sealed class HitboxesPage : InspectorPageBase
         _maximumText = null;
         _qcText = null;
 
-        _showAll = AddCheck(Strings.Get("Common_ShowAll"), settings.ShowHitboxes, v => Write(s => s with { ShowHitboxes = v }));
+        _showAll = CreateCheck(Strings.Get("Common_ShowAll"), settings.ShowHitboxes, v => Write(s => s with { ShowHitboxes = v }));
 
-        _selectable = AddCheck(Strings.Get("Common_Selectable"), Scene?.CanPickHitboxes == true, v =>
+        _selectable = CreateCheck(Strings.Get("Common_Selectable"), Scene?.CanPickHitboxes == true, v =>
         {
             if (Scene is not null)
             {
                 Scene.CanPickHitboxes = v;
             }
         });
+        AddCheckRow(_showAll, _selectable);
 
         var names = new string[hitboxes.Count];
         for (int i = 0; i < hitboxes.Count; i++)

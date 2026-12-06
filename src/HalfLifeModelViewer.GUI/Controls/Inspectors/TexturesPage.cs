@@ -414,40 +414,29 @@ internal sealed class TexturesPage : InspectorPageBase
         Root.Children.Add(grid);
     }
 
-    /// <summary>把复选框按一行两个放入网格后加入页面。</summary>
-    private void AddChecks(Grid grid, params (string Label, bool Value, Action<bool> Changed)[] checks)
-    {
-        for (int i = 0; i < checks.Length; i++)
-        {
-            CheckBox check = CreateCheck(checks[i].Label, checks[i].Value, checks[i].Changed);
-            Grid.SetColumn(check, i % 2);
-            Grid.SetRow(check, i / 2);
-            grid.Children.Add(check);
-        }
-        Root.Children.Add(grid);
-    }
-
     private void AddUvOptions(TextureView? view)
     {
-        var grid = CreateTwoColumnGrid(2);
-        AddChecks(grid,
-            (Strings.Get("Texture_ShowUv"), view?.ShowUv ?? false, v => SetUvOption(view, () => view!.ShowUv = v)),
-            (Strings.Get("Texture_OverlayUv"), view?.OverlayUv ?? false, v => SetUvOption(view, () => view!.OverlayUv = v)),
-            (Strings.Get("Texture_AntiAlias"), view?.AntiAlias ?? false, v => SetUvOption(view, () => view!.AntiAlias = v)));
-
-        // 第四格放 Mesh 下拉框。
-        var mesh = new StackPanel();
-        mesh.Children.Add(new TextBlock
+        Root.Children.Add(new TextBlock
         {
             Text = Strings.Get("Texture_Mesh"),
             FontSize = BodyFontSize,
             Opacity = 0.65,
             Margin = new Thickness(0, 6, 0, 2),
         });
-        mesh.Children.Add(FillMeshCombo(view));
-        Grid.SetColumn(mesh, 1);
-        Grid.SetRow(mesh, 1);
-        grid.Children.Add(mesh);
+
+        // 网格下拉框与两个 UV 选项同处第一行，水平对齐。
+        var grid = CreateTwoColumnGrid(1);
+        grid.Children.Add(FillMeshCombo(view));
+
+        var options = new StackPanel { Spacing = 8 };
+        options.Children.Add(CreateCheck(
+            Strings.Get("Texture_ShowUv"), view?.ShowUv ?? false, v => SetUvOption(view, () => view!.ShowUv = v)));
+        options.Children.Add(CreateCheck(
+            Strings.Get("Texture_OverlayUv"), view?.OverlayUv ?? false, v => SetUvOption(view, () => view!.OverlayUv = v)));
+        Grid.SetColumn(options, 1);
+        grid.Children.Add(options);
+
+        Root.Children.Add(grid);
     }
 
     private static void SetUvOption(TextureView? view, Action apply)
