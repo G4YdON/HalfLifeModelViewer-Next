@@ -81,7 +81,7 @@ internal sealed class HitboxesPage : InspectorPageBase
         var names = new string[hitboxes.Count];
         for (int i = 0; i < hitboxes.Count; i++)
         {
-            names[i] = $"#{i}: {BoneName(hitboxes[i])}";
+            names[i] = $"{i}: {BoneName(hitboxes[i])}";
         }
 
         _hitboxes = AddEntrySelector(Strings.Get("Hitboxes_Selector"), names, settings.SelectedHitbox, index =>
