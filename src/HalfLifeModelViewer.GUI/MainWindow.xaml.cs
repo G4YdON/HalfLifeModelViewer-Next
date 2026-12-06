@@ -31,8 +31,8 @@ public sealed partial class MainWindow : Window
 
     private TabViewItem? _settingsTab;
 
-    /// <summary>临时状态提示的保留截止时间；期间不让统计信息覆盖状态栏。</summary>
-    private DateTime _statusHoldUntil;
+    /// <summary>临时状态提示的取消令牌；新提示会取消旧提示的清除计时。</summary>
+    private CancellationTokenSource? _statusCts;
 
     /// <summary>用户已经确认过关闭（保存完或选择不保存），之后的关闭请求直接放行。</summary>
     private bool _closeConfirmed;
@@ -83,10 +83,6 @@ public sealed partial class MainWindow : Window
 
         UpdateContentVisibility();
         UpdateFilePath();
-        if (Tabs.TabItems.Count == 0)
-        {
-            StatusText.Text = Strings.Get("Status_OpenPrompt");
-        }
 
         // 之后由资源管理器打开的模型会转发到这里：在已有窗口里加标签页。
         SingleInstance.Subscribe(OnFilesFromShell);
@@ -162,7 +158,7 @@ public sealed partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = Strings.Format("Status_SaveSettingsFailed", ex.Message);
+            ShowStatus(Strings.Format("Status_SaveSettingsFailed", ex.Message), 8000);
         }
 
         // 设置标签页开着时，让下拉框跟上标题栏按钮的变化。
@@ -242,7 +238,11 @@ public sealed partial class MainWindow : Window
         => FilePathText.Text = ActiveView?.Tab?.SourcePath ?? string.Empty;
 
     /// <summary>在状态栏显示错误信息；供未处理异常的全局处理使用。</summary>
-    public void ReportError(string message) => StatusText.Text = message;
+    public void ReportError(string message)
+    {
+        _statusCts?.Cancel();
+        StatusText.Text = message;
+    }
 
     /// <summary>在状态栏显示一条需要停留片刻的提示，供信息页（例如纹理导入导出）使用。</summary>
     public void ReportStatus(string message, int holdMilliseconds = 4000)
@@ -268,7 +268,6 @@ public sealed partial class MainWindow : Window
             view.Load(tab);
             view.ApplySettings(App.Settings);
             view.ApplyStartupBackground(SceneColor.FromHex(App.Settings.BackgroundColor));
-            view.StatisticsUpdated += OnStatisticsUpdated;
             view.FilesDropped += OnViewFilesDropped;
             view.UndoChanged += OnViewUndoChanged;
 
@@ -291,14 +290,13 @@ public sealed partial class MainWindow : Window
             {
                 Tabs.SelectedItem = item;
                 UpdateFilePath();
-                StatusText.Text = Describe(tab);
             }
 
             return true;
         }
         catch (Exception ex)
         {
-            StatusText.Text = Strings.Format("Status_OpenFailed", Path.GetFileName(path), ex.Message);
+            ShowStatus(Strings.Format("Status_OpenFailed", Path.GetFileName(path), ex.Message), 8000);
             return false;
         }
     }
@@ -343,43 +341,31 @@ public sealed partial class MainWindow : Window
         SetForegroundWindow(WindowNative.GetWindowHandle(this));
     }
 
-    private static string Describe(DocumentTab tab)
-    {
-        var document = tab.Document;
-        var text = Strings.Format(
-            "Status_ModelSummary",
-            tab.Title,
-            document.Bones.Count,
-            document.Sequences.Count,
-            document.Textures.Count);
-        return tab.DiagnosticCount > 0
-            ? Strings.Format("Status_ModelSummaryDiagnostics", text, tab.DiagnosticCount)
-            : text;
-    }
-
-    private void OnStatisticsUpdated(object? sender, SceneStatistics statistics)
-    {
-        // 保存结果这类提示需要停留几秒，期间让统计信息让位。
-        if (DateTime.UtcNow < _statusHoldUntil)
-        {
-            return;
-        }
-
-        StatusText.Text = Strings.Format(
-            "Status_Playback",
-            statistics.SequenceName,
-            statistics.Frame.ToString("F1"),
-            Math.Max(0, statistics.FrameCount - 1),
-            statistics.TriangleCount,
-            statistics.CameraDistance.ToString("F0"),
-            statistics.FramesPerSecond.ToString("F0"));
-    }
-
-    /// <summary>显示一条需要停留片刻的状态提示，避免被每秒两次的统计信息立刻覆盖。</summary>
+    /// <summary>显示一条需要停留片刻的状态提示；到时自动清空，避免底部留下常驻信息。</summary>
     private void ShowStatus(string message, int holdMilliseconds = 4000)
     {
         StatusText.Text = message;
-        _statusHoldUntil = DateTime.UtcNow.AddMilliseconds(holdMilliseconds);
+
+        _statusCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _statusCts = cts;
+        _ = ClearStatusLaterAsync(holdMilliseconds, cts.Token);
+    }
+
+    private async Task ClearStatusLaterAsync(int holdMilliseconds, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(holdMilliseconds, token);
+            if (!token.IsCancellationRequested)
+            {
+                StatusText.Text = string.Empty;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 新提示已接管状态栏。
+        }
     }
 
     private async Task OpenViaPickerAsync()
@@ -508,7 +494,6 @@ public sealed partial class MainWindow : Window
 
         if (item.Content is DocumentView view)
         {
-            view.StatisticsUpdated -= OnStatisticsUpdated;
             view.FilesDropped -= OnViewFilesDropped;
             view.UndoChanged -= OnViewUndoChanged;
             view.Dispose();
@@ -518,11 +503,6 @@ public sealed partial class MainWindow : Window
         UpdateContentVisibility();
         UpdateFilePath();
         UpdateUndoRedoButtons();
-
-        if (Tabs.TabItems.Count == 0)
-        {
-            StatusText.Text = Strings.Get("Status_AllTabsClosed");
-        }
     }
 
     private void ApplyInspectorPage()
@@ -552,15 +532,6 @@ public sealed partial class MainWindow : Window
     private void OnTabSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         UpdateFilePath();
-        if (ActiveView?.Tab is { } tab)
-        {
-            StatusText.Text = Describe(tab);
-        }
-        else if (Tabs.SelectedItem is TabViewItem { Tag: string tag } && tag == SettingsTabTag)
-        {
-            StatusText.Text = Strings.Get("Main_Settings");
-        }
-
         UpdateUndoRedoButtons();
         UpdateSaveButton();
     }
@@ -791,17 +762,17 @@ public sealed partial class MainWindow : Window
         var view = ActiveView;
         if (view is null)
         {
-            StatusText.Text = Strings.Get("Status_NoModelScreenshot");
+            ShowStatus(Strings.Get("Status_NoModelScreenshot"));
             return;
         }
 
         try
         {
-            StatusText.Text = Strings.Format("Status_ScreenshotSaved", view.TakeScreenshot());
+            ShowStatus(Strings.Format("Status_ScreenshotSaved", view.TakeScreenshot()));
         }
         catch (Exception ex)
         {
-            StatusText.Text = Strings.Format("Status_ScreenshotFailed", ex.Message);
+            ShowStatus(Strings.Format("Status_ScreenshotFailed", ex.Message), 8000);
         }
     }
 
@@ -836,7 +807,6 @@ public sealed partial class MainWindow : Window
 
         UpdateContentVisibility();
         UpdateFilePath();
-        StatusText.Text = Strings.Get("Main_Settings");
     }
 
     private void CloseSettingsTab()
@@ -852,10 +822,6 @@ public sealed partial class MainWindow : Window
 
         UpdateContentVisibility();
         UpdateFilePath();
-        if (Tabs.TabItems.Count == 0)
-        {
-            StatusText.Text = Strings.Get("Status_AllTabsClosed");
-        }
     }
 
     /// <summary>保存并应用设置；保存失败返回 false，但内存中的设置仍然生效。</summary>
@@ -879,7 +845,7 @@ public sealed partial class MainWindow : Window
         catch (Exception ex)
         {
             saved = false;
-            StatusText.Text = Strings.Format("Status_SaveSettingsFailed", ex.Message);
+            ShowStatus(Strings.Format("Status_SaveSettingsFailed", ex.Message), 8000);
         }
 
         foreach (var item in Tabs.TabItems.OfType<TabViewItem>())
@@ -892,7 +858,7 @@ public sealed partial class MainWindow : Window
 
         if (saved)
         {
-            StatusText.Text = Strings.Format("Status_SettingsSaved", SettingsService.FilePath);
+            ShowStatus(Strings.Format("Status_SettingsSaved", SettingsService.FilePath));
         }
 
         return saved;

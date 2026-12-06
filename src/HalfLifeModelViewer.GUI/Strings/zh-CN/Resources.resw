@@ -13,8 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="About_Description" xml:space="preserve">
-    <value>GoldSrc StudioModel (IDST v10) 查看与编辑工具。
-可以编辑纹理名称/标志与序列事件；保存 (Ctrl+S) 会写回 .mdl 文件。</value>
+    <value>GoldSrc StudioModel (IDST v10) 模型查看器。</value>
   </data>
   <data name="App_ProductName" xml:space="preserve">
     <value>HalfLifeModelViewer-Next</value>
@@ -44,7 +43,7 @@
     <value>网格 #{0}</value>
   </data>
   <data name="BodyPart_MeshSummary" xml:space="preserve">
-    <value>三角形 {0} · 法线 {1} · 皮肤 {2}</value>
+    <value>三角面 {0} · 法线 {1} · 皮肤 {2}</value>
   </data>
   <data name="BodyPart_NoParts" xml:space="preserve">
     <value>模型没有身体部位</value>
@@ -610,10 +609,10 @@
     <value>路径</value>
   </data>
   <data name="ModelData_SequenceGroups" xml:space="preserve">
-    <value>序列组</value>
+    <value>动画组</value>
   </data>
   <data name="ModelData_Sequences" xml:space="preserve">
-    <value>序列</value>
+    <value>动画</value>
   </data>
   <data name="ModelData_Size" xml:space="preserve">
     <value>大小</value>
@@ -742,7 +741,7 @@
     <value>场景</value>
   </data>
   <data name="Nav_Sequences.Content" xml:space="preserve">
-    <value>序列</value>
+    <value>动画</value>
   </data>
   <data name="Nav_Settings.Content" xml:space="preserve">
     <value>设置</value>
@@ -790,7 +789,7 @@
     <value>场景</value>
   </data>
   <data name="Page_Sequences" xml:space="preserve">
-    <value>序列</value>
+    <value>动画</value>
   </data>
   <data name="Page_Textures" xml:space="preserve">
     <value>纹理</value>
@@ -865,7 +864,7 @@
     <value>平铺</value>
   </data>
   <data name="Scene_Triangles" xml:space="preserve">
-    <value> · {0} 三角形</value>
+    <value> · {0} 三角面</value>
   </data>
   <data name="Scene_ViewNotInitialized" xml:space="preserve">
     <value>视图尚未初始化，无法截图。</value>
@@ -970,13 +969,13 @@
     <value>运动类型</value>
   </data>
   <data name="Sequence_NextSequence" xml:space="preserve">
-    <value>下一序列</value>
+    <value>下一动画</value>
   </data>
   <data name="Sequence_NoSequenceSelected" xml:space="preserve">
-    <value>未选择序列</value>
+    <value>未选择动画</value>
   </data>
   <data name="Sequence_NoSequences" xml:space="preserve">
-    <value>模型没有序列</value>
+    <value>模型没有动画</value>
   </data>
   <data name="Sequence_NodeFlags" xml:space="preserve">
     <value>节点标志</value>
@@ -997,16 +996,16 @@
     <value>删除事件</value>
   </data>
   <data name="Sequence_Section" xml:space="preserve">
-    <value>序列</value>
+    <value>动画</value>
   </data>
   <data name="Sequence_SequenceFps" xml:space="preserve">
-    <value>序列 FPS</value>
+    <value>动画 FPS</value>
   </data>
   <data name="Sequence_SequenceGroup" xml:space="preserve">
-    <value>序列组</value>
+    <value>动画组</value>
   </data>
   <data name="Sequence_SequenceName" xml:space="preserve">
-    <value>序列名称</value>
+    <value>动画名称</value>
   </data>
   <data name="Settings_AntiAliasing.Text" xml:space="preserve">
     <value>抗锯齿</value>
@@ -1083,6 +1082,9 @@
   <data name="Settings_Scene.Text" xml:space="preserve">
     <value>场景</value>
   </data>
+  <data name="Settings_ShowSceneStats.Content" xml:space="preserve">
+    <value>显示三维视图统计信息</value>
+  </data>
   <data name="Settings_Theme.Text" xml:space="preserve">
     <value>主题</value>
   </data>
@@ -1098,17 +1100,8 @@
   <data name="Settings_Title.Text" xml:space="preserve">
     <value>设置</value>
   </data>
-  <data name="Status_AllTabsClosed" xml:space="preserve">
-    <value>所有标签页已关闭。</value>
-  </data>
   <data name="Status_Error" xml:space="preserve">
     <value>错误：{0}</value>
-  </data>
-  <data name="Status_ModelSummary" xml:space="preserve">
-    <value>{0} · {1} 骨骼 · {2} 序列 · {3} 纹理</value>
-  </data>
-  <data name="Status_ModelSummaryDiagnostics" xml:space="preserve">
-    <value>{0} · {1} 条诊断</value>
   </data>
   <data name="Status_NoChangesToSave" xml:space="preserve">
     <value>没有需要保存的修改。</value>
@@ -1124,15 +1117,6 @@
   </data>
   <data name="Status_OpenFailed" xml:space="preserve">
     <value>打开失败（{0}）：{1}</value>
-  </data>
-  <data name="Status_OpenPrompt" xml:space="preserve">
-    <value>打开或拖入 .mdl 模型以开始。</value>
-  </data>
-  <data name="Status_Playback" xml:space="preserve">
-    <value>{0} · 帧 {1}/{2} · {3} 三角形 · 距离 {4} · {5} FPS</value>
-  </data>
-  <data name="Status_Ready.Text" xml:space="preserve">
-    <value>就绪</value>
   </data>
   <data name="Status_SaveFailed" xml:space="preserve">
     <value>保存 {0} 失败：{1}</value>
@@ -1390,6 +1374,6 @@
     <value>缩放部件</value>
   </data>
   <data name="Transform_SequenceBBoxes" xml:space="preserve">
-    <value>序列包围盒</value>
+    <value>动画包围盒</value>
   </data>
 </root>

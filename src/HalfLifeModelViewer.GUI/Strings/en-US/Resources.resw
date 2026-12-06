@@ -13,8 +13,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="About_Description" xml:space="preserve">
-    <value>GoldSrc StudioModel (IDST v10) viewer and editor.
-Texture names/flags and sequence events can be edited; Save (Ctrl+S) writes them back to the .mdl file.</value>
+    <value>GoldSrc StudioModel (IDST v10) model viewer.</value>
   </data>
   <data name="App_ProductName" xml:space="preserve">
     <value>HalfLifeModelViewer-Next</value>
@@ -1083,6 +1082,9 @@ Save before closing?</value>
   <data name="Settings_Scene.Text" xml:space="preserve">
     <value>Scene</value>
   </data>
+  <data name="Settings_ShowSceneStats.Content" xml:space="preserve">
+    <value>Show 3D view statistics</value>
+  </data>
   <data name="Settings_Theme.Text" xml:space="preserve">
     <value>Theme</value>
   </data>
@@ -1098,17 +1100,8 @@ Save before closing?</value>
   <data name="Settings_Title.Text" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="Status_AllTabsClosed" xml:space="preserve">
-    <value>All tabs closed.</value>
-  </data>
   <data name="Status_Error" xml:space="preserve">
     <value>Error: {0}</value>
-  </data>
-  <data name="Status_ModelSummary" xml:space="preserve">
-    <value>{0} · {1} bones · {2} sequences · {3} textures</value>
-  </data>
-  <data name="Status_ModelSummaryDiagnostics" xml:space="preserve">
-    <value>{0} · {1} diagnostics</value>
   </data>
   <data name="Status_NoChangesToSave" xml:space="preserve">
     <value>No changes to save.</value>
@@ -1124,15 +1117,6 @@ Save before closing?</value>
   </data>
   <data name="Status_OpenFailed" xml:space="preserve">
     <value>Failed to open ({0}): {1}</value>
-  </data>
-  <data name="Status_OpenPrompt" xml:space="preserve">
-    <value>Open or drop a .mdl model to start.</value>
-  </data>
-  <data name="Status_Playback" xml:space="preserve">
-    <value>{0} · frame {1}/{2} · {3} triangles · Distance {4} · {5} FPS</value>
-  </data>
-  <data name="Status_Ready.Text" xml:space="preserve">
-    <value>Ready</value>
   </data>
   <data name="Status_SaveFailed" xml:space="preserve">
     <value>Failed to save {0}: {1}</value>

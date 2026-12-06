@@ -12,6 +12,9 @@ public sealed record AppSettings
     /// <summary>新打开标签的默认背景色，"#RRGGBB"；只影响之后打开的标签。</summary>
     public string BackgroundColor { get; init; } = SceneColor.DefaultBackgroundHex;
 
+    /// <summary>是否显示三维视图左上角的统计信息。</summary>
+    public bool ShowSceneStats { get; init; } = true;
+
     /// <summary>界面主题："System"（跟随系统）、"Light" 或 "Dark"。</summary>
     public string Theme { get; init; } = AppTheme.System;
 

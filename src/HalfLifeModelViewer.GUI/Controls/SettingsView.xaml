@@ -108,6 +108,11 @@
                         x:Name="FrameRateCombo"
                         MinWidth="260"
                         HorizontalAlignment="Left" />
+
+                    <CheckBox
+                        x:Name="ShowSceneStatsCheck"
+                        x:Uid="Settings_ShowSceneStats"
+                        Margin="0,12,0,0" />
                 </StackPanel>
 
                 <!-- 右列：文件与场景 -->

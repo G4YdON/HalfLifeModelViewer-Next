@@ -90,11 +90,11 @@ public sealed partial class DocumentView : UserControl
         UpdateViewModeButton();
     }
 
-    /// <summary>应用全局显示选项（抗锯齿、帧率上限）到本标签的三维视图。</summary>
+    /// <summary>应用全局显示选项（抗锯齿、帧率上限、三维视图统计信息）到本标签的三维视图。</summary>
     public void ApplySettings(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        Scene.ApplyDisplaySettings(settings.SampleCount, settings.FrameRateLimit);
+        Scene.ApplyDisplaySettings(settings.SampleCount, settings.FrameRateLimit, settings.ShowSceneStats);
     }
 
     /// <summary>

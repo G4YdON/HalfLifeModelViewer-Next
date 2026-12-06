@@ -12,7 +12,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 
 /// <summary>
 /// Bone 列表：显示全部或单独选中一根，可编辑名称、Position / PositionScale / Rotation / RotationScale，
-/// 并在属性区显示父骨骼、Flags 与当前挂接的控制器（可多条，每条一行）。详情区固定构建一次，没有选中条目时空白并禁用。
+/// 并在属性区显示父骨骼与当前挂接的控制器（可多条，每条一行）。详情区固定构建一次，没有选中条目时空白并禁用。
 /// 修改通过撤销栈进入文档，保存时由 <c>StudioModelWriter</c> 写回骨骼表。
 /// </summary>
 internal sealed class BonesPage : InspectorPageBase
@@ -26,7 +26,6 @@ internal sealed class BonesPage : InspectorPageBase
     private TextBox? _nameBox;
     private TextBlock? _parentNameText;
     private TextBlock? _parentIndexText;
-    private TextBlock? _flagsText;
     private TextBlock? _controllerText;
     private NumberBox[] _position = [];
     private NumberBox[] _positionScale = [];
@@ -67,7 +66,6 @@ internal sealed class BonesPage : InspectorPageBase
         _nameBox = null;
         _parentNameText = null;
         _parentIndexText = null;
-        _flagsText = null;
         _controllerText = null;
         _position = [];
         _positionScale = [];
@@ -108,7 +106,6 @@ internal sealed class BonesPage : InspectorPageBase
         _nameBox = AddNameEditor();
         _parentNameText = AddRow(Strings.Get("Bones_ParentBone"), string.Empty);
         _parentIndexText = AddRow(Strings.Get("Bones_ParentIndex"), string.Empty);
-        _flagsText = AddRow(Strings.Get("Common_Flags"), string.Empty);
         _controllerText = AddRow(Strings.Get("Bones_Controllers"), string.Empty);
 
         AddSection(Strings.Get("Bones_Transform"));
@@ -230,7 +227,6 @@ internal sealed class BonesPage : InspectorPageBase
                 _nameBox!.Text = string.Empty;
                 _parentNameText!.Text = string.Empty;
                 _parentIndexText!.Text = string.Empty;
-                _flagsText!.Text = string.Empty;
                 _controllerText!.Text = string.Empty;
 
                 SetBoxes(_position, Vector3.Zero);
@@ -249,7 +245,6 @@ internal sealed class BonesPage : InspectorPageBase
 
             _parentNameText!.Text = bone.Parent?.Name ?? Strings.Get("Common_None");
             _parentIndexText!.Text = bone.ParentIndex.ToString(CultureInfo.InvariantCulture);
-            _flagsText!.Text = bone.Flags.ToString(CultureInfo.InvariantCulture);
 
             SetBoxes(_position, new Vector3(bone.Values[0], bone.Values[1], bone.Values[2]));
             SetBoxes(_positionScale, new Vector3(bone.Scales[0], bone.Scales[1], bone.Scales[2]));
@@ -292,7 +287,6 @@ internal sealed class BonesPage : InspectorPageBase
         double opacity = enabled ? 1 : 0.4;
         _parentNameText!.Opacity = opacity;
         _parentIndexText!.Opacity = opacity;
-        _flagsText!.Opacity = opacity;
         _controllerText!.Opacity = opacity;
     }
 

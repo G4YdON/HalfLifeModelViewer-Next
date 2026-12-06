@@ -322,7 +322,6 @@
                     x:Name="StatusText"
                     VerticalAlignment="Center"
                     FontSize="13"
-                    x:Uid="Status_Ready"
                     Foreground="Black"
                     TextTrimming="CharacterEllipsis"
                     TextWrapping="NoWrap" />

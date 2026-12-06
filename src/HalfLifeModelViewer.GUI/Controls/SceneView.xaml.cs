@@ -63,6 +63,7 @@ public sealed partial class SceneView : UserControl
     private int _appliedSequence = int.MinValue;
     private float _appliedFrame = float.NaN;
     private int _lastReportedFrame = -1;
+    private bool _showSceneStats = true;
 
     /// <summary>运行时控制器输入（0–255），只影响姿态、不写回模型；null 表示中性值。</summary>
     private readonly byte?[] _controllerInputs = new byte?[4];
@@ -112,13 +113,15 @@ public sealed partial class SceneView : UserControl
     /// 应用全局显示选项。抗锯齿变化会重建交换链；帧率上限在渲染循环中限制绘制频率。
     /// 视图尚未初始化时只记录数值，初始化时使用。
     /// </summary>
-    public void ApplyDisplaySettings(int sampleCount, int frameRateLimit)
+    public void ApplyDisplaySettings(int sampleCount, int frameRateLimit, bool showSceneStats)
     {
         int sanitizedSampleCount = sampleCount is 2 or 4 or 8 ? sampleCount : 1;
         bool recreate = sanitizedSampleCount != _sampleCount;
 
         _sampleCount = sanitizedSampleCount;
         _frameRateLimit = Math.Max(0, frameRateLimit);
+        _showSceneStats = showSceneStats;
+        UpdateSceneStatsVisibility();
 
         if (recreate && _isInitialized)
         {
@@ -740,6 +743,7 @@ public sealed partial class SceneView : UserControl
         }
         catch (Exception ex)
         {
+            StatsPanel.Visibility = Visibility.Visible;
             StatsText.Text = Strings.Format("Scene_GraphicsInitFailed", ex.Message);
             return;
         }
@@ -751,6 +755,7 @@ public sealed partial class SceneView : UserControl
         _framesInWindow = 0;
         CompositionTarget.Rendering += OnRendering;
         _isRendering = true;
+        UpdateSceneStatsVisibility();
 
         // 在首次合成前先画一帧，避免交换链尚未呈现内容时闪出空白背景。
         RenderFrame();
@@ -1144,8 +1149,13 @@ public sealed partial class SceneView : UserControl
     {
         _isRendering = false;
         CompositionTarget.Rendering -= OnRendering;
+        StatsPanel.Visibility = Visibility.Visible;
         StatsText.Text = message;
     }
+
+    /// <summary>按全局设置显示或隐藏左上角统计信息；错误消息会临时强制显示。</summary>
+    private void UpdateSceneStatsVisibility()
+        => StatsPanel.Visibility = _showSceneStats ? Visibility.Visible : Visibility.Collapsed;
 
     private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
     {

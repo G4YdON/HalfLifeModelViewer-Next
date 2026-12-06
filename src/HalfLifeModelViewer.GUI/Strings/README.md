@@ -34,8 +34,8 @@
 | Attachment | Attachment | GoldSrc 格式术语，不翻译；导航、页标题与字段名也统一写 Attachment |
 | Hitbox | 碰撞盒 | |
 | Hitgroup | 打击组 | |
-| Sequence | 序列 | |
-| Sequence Event | 序列事件 | |
+| Sequence | 动画 | 界面统一用“动画” |
+| Sequence Event | 动画事件 | |
 | Texture | 纹理 | 统一用“纹理”，不写“贴图”；`UV 贴图` 作为固定组合保留 |
 | Skin Family | 皮肤族 | |
 | Model Header | 模型头 | |

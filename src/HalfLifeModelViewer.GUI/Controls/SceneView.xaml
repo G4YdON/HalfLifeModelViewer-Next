@@ -19,6 +19,7 @@
             Visibility="Collapsed" />
 
         <Border
+            x:Name="StatsPanel"
             Margin="12"
             Padding="8,4"
             HorizontalAlignment="Left"

@@ -61,6 +61,7 @@ public sealed partial class SettingsView : UserControl
         SelectByTag(LanguageCombo, AppLanguage.Normalize(settings.Language));
         SelectByTag(SampleCountCombo, settings.SampleCount);
         SelectByTag(FrameRateCombo, settings.FrameRateLimit);
+        ShowSceneStatsCheck.IsChecked = settings.ShowSceneStats;
         SelectByTag(OpenModeCombo, settings.OpenInNewInstance);
         BackgroundColorPicker.Color = SceneColor.ToColor(SceneColor.FromHex(settings.BackgroundColor));
         UpdateRestartInfoBar();
@@ -116,6 +117,7 @@ public sealed partial class SettingsView : UserControl
         int sampleCount = SampleCountCombo.SelectedItem is ComboBoxItem { Tag: int sample } ? sample : _baseline.SampleCount;
         int frameRate = FrameRateCombo.SelectedItem is ComboBoxItem { Tag: int fps } ? fps : _baseline.FrameRateLimit;
         bool openInNewInstance = OpenModeCombo.SelectedItem is ComboBoxItem { Tag: bool flag } ? flag : _baseline.OpenInNewInstance;
+        bool showSceneStats = ShowSceneStatsCheck.IsChecked == true;
         string background = SceneColor.ToHex(SceneColor.FromColor(BackgroundColorPicker.Color));
         return _baseline with
         {
@@ -123,6 +125,7 @@ public sealed partial class SettingsView : UserControl
             Language = language,
             SampleCount = sampleCount,
             FrameRateLimit = frameRate,
+            ShowSceneStats = showSceneStats,
             OpenInNewInstance = openInNewInstance,
             BackgroundColor = background,
         };
