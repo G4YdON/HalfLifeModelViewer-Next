@@ -81,9 +81,9 @@ public sealed class StudioModelDocument
 
     public event EventHandler<ModelChangedEventArgs>? Changed;
 
-    internal void RaiseChanged(ModelChangeKind kind)
+    internal void RaiseChanged(ModelChangeKind kind, IReadOnlyCollection<int>? affectedTextures = null)
     {
         IsModified = true;
-        Changed?.Invoke(this, new ModelChangedEventArgs(kind));
+        Changed?.Invoke(this, new ModelChangedEventArgs(kind, affectedTextures));
     }
 }

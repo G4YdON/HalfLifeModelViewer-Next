@@ -14,6 +14,12 @@ public interface IModelCommand
     /// <summary>本命令影响的刷新范围。</summary>
     ModelChangeKind ChangeKind { get; }
 
+    /// <summary>
+    /// 本命令改动到的纹理索引；<see langword="null"/> 表示全部纹理（例如调色板级变化）。
+    /// 渲染层据此只重传受影响的纹理，而不是整份纹理表。
+    /// </summary>
+    IReadOnlyCollection<int>? AffectedTextures => null;
+
     /// <summary>把新值写入文档。</summary>
     void Execute(StudioModelDocument document);
 

@@ -1,0 +1,15 @@
+Model: player.mdl  bones=34 sequences=191 textures=11
+{
+  "model": "player.mdl",
+  "bones": 34,
+  "sequences": 191,
+  "textures": 11,
+  "workloads": {
+    "boneEvaluate": { "nsPerOp": 2401.8, "opsPerSec": 416356 },
+    "skinAllVertices": { "nsPerOp": 24631.0, "opsPerSec": 40599 },
+    "frameSkinUncached": { "nsPerOp": 73757.0, "opsPerSec": 13558 },
+    "textureConvert": { "nsPerOp": 205064.5, "opsPerSec": 4877 },
+    "triangleDecodeAll": { "nsPerOp": 87264.5, "opsPerSec": 11459 },
+    "modelLoad": { "nsPerOp": 360250.6, "opsPerSec": 2776 }
+  }
+}

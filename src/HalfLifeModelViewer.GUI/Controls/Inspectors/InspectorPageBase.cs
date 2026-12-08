@@ -327,6 +327,4 @@ internal abstract class InspectorPageBase : UserControl, IInspectorPage
         Root.Children.Add(button);
         return button;
     }
-
-    protected static void SetSettings(SceneView scene, RenderSettings settings) => scene.Settings = settings;
 }

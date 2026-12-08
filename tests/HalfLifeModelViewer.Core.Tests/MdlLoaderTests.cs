@@ -271,6 +271,19 @@ internal static class TestPaths
         }
     }
 
+    /// <summary>test-models/ 下所有可用的 .mdl；用于“对所有模型都成立”的不变量测试。</summary>
+    public static IReadOnlyList<string> AllModels()
+    {
+        string directory = Path.Combine(RepositoryRoot, "test-models");
+        if (!Directory.Exists(directory))
+        {
+            return [PlayerModel];
+        }
+
+        string[] models = Directory.GetFiles(directory, "*.mdl");
+        return models.Length == 0 ? [PlayerModel] : models;
+    }
+
     public static string CreateTempDirectory()
     {
         string directory = Path.Combine(

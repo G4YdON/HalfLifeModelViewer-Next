@@ -18,15 +18,6 @@ public readonly record struct BoneControllerState(
     public static BoneControllerState From(StudioBoneController controller)
         => new(controller.Start, controller.End, controller.Rest, controller.UserIndex, controller.Type, controller.BoneIndex);
 
-    /// <summary>把控制器连接到指定骨骼轴（0–5）。</summary>
-    public static BoneControllerState OnBoneAxis(
-        float start,
-        float end,
-        int rest,
-        int userIndex,
-        int boneIndex,
-        int axis)
-        => new(start, end, rest, userIndex, 1 << axis, boneIndex);
 }
 
 /// <summary>

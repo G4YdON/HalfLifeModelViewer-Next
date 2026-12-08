@@ -19,10 +19,22 @@ public enum ModelChangeKind
 
 public sealed class ModelChangedEventArgs : EventArgs
 {
-    public ModelChangedEventArgs(ModelChangeKind kind)
+    public ModelChangedEventArgs(
+        ModelChangeKind kind,
+        IReadOnlyCollection<int>? affectedTextures = null)
     {
         Kind = kind;
+        AffectedTextures = affectedTextures;
     }
 
     public ModelChangeKind Kind { get; }
+
+    /// <summary>
+    /// 本次变更精确涉及的纹理索引；<see langword="null"/> 表示未指明，
+    /// 需要按全部纹理处理（撤销/重做之外的调色板级变化、旧调用方）。
+    /// </summary>
+    public IReadOnlyCollection<int>? AffectedTextures { get; }
+
+    /// <summary>未指明具体索引时，是否应当重传全部纹理。</summary>
+    public bool AffectsAllTextures => AffectedTextures is null;
 }

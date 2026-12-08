@@ -800,11 +800,15 @@ public sealed class SceneHelperRenderer : IDisposable
             return;
         }
 
-        int bytes = vertices.Length * sizeof(T);
+        Box? box = BufferUpload.ComputeBox<T>(vertices.Length);
+        if (box is null)
+        {
+            return;
+        }
+
         fixed (T* pointer = vertices)
         {
-            var box = new Box(0, 0, 0, bytes, 1, 1);
-            context.UpdateSubresource(buffer, 0, box, (nint)pointer, 0, 0);
+            context.UpdateSubresource(buffer, 0, box.Value, (nint)pointer, 0, 0);
         }
     }
 

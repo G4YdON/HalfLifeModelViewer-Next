@@ -4,8 +4,6 @@ namespace HalfLifeModelViewer.Core.Mdl;
 
 public sealed class StudioAttachment
 {
-    public const int VectorCount = 3;
-
     public int Index { get; set; }
 
     public string Name { get; set; } = string.Empty;

@@ -1,0 +1,16 @@
+{
+  "model": "hgrunt.mdl",
+  "bones": 58,
+  "sequences": 95,
+  "textures": 45,
+  "workloads": {
+    "boneEvaluate": { "nsPerOp": 10739.4, "opsPerSec": 93115 },
+    "skinAllVertices": { "nsPerOp": 171608.3, "opsPerSec": 5827 },
+    "frameSkinUncached": { "nsPerOp": 509927.9, "opsPerSec": 1961 },
+    "textureReloadAll": { "nsPerOp": 13208700.0, "opsPerSec": 76 },
+    "textureReloadOne": { "nsPerOp": 1134073.9, "opsPerSec": 882 },
+    "textureConvert": { "nsPerOp": 1110276.2, "opsPerSec": 901 },
+    "triangleDecodeAll": { "nsPerOp": 1152062.6, "opsPerSec": 868 },
+    "modelLoad": { "nsPerOp": 2612938.3, "opsPerSec": 383 }
+  }
+}

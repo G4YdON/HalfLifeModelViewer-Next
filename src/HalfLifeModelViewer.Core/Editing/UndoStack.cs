@@ -47,7 +47,7 @@ public sealed class UndoStack
         _undo.Add(command);
         _redo.Clear();
 
-        Notify(command.ChangeKind);
+        Notify(command);
     }
 
     /// <summary>撤销最近一条命令；栈为空时返回 false。</summary>
@@ -63,7 +63,7 @@ public sealed class UndoStack
         command.Undo(_document);
         _redo.Add(command);
 
-        Notify(command.ChangeKind);
+        Notify(command);
         return true;
     }
 
@@ -80,7 +80,7 @@ public sealed class UndoStack
         command.Execute(_document);
         _undo.Add(command);
 
-        Notify(command.ChangeKind);
+        Notify(command);
         return true;
     }
 
@@ -97,9 +97,9 @@ public sealed class UndoStack
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private void Notify(ModelChangeKind kind)
+    private void Notify(IModelCommand command)
     {
-        _document.RaiseChanged(kind);
+        _document.RaiseChanged(command.ChangeKind, command.AffectedTextures);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }

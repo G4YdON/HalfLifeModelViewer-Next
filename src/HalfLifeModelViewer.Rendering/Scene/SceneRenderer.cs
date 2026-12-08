@@ -43,6 +43,12 @@ public sealed class SceneRenderer : IDisposable
     private Vector3 _modelOffset;
     private bool _disposed;
 
+    /// <summary>
+    /// 姿态版本号。同一帧内模型会被绘制多次（主绘制、线框叠加、阴影），
+    /// 每次都用同一组骨骼矩阵；版本号让蒙皮与顶点上传每帧只发生一次。
+    /// </summary>
+    private int _poseVersion;
+
     public SceneRenderer(GraphicsDevice device, StudioModelDocument document)
     {
         ArgumentNullException.ThrowIfNull(device);
@@ -103,6 +109,27 @@ public sealed class SceneRenderer : IDisposable
 
         for (int i = 0; i < _textures.Length && i < _document.Textures.Count; i++)
         {
+            _textures[i]?.Dispose();
+            _textures[i] = TryCreateTextureView(_document.Textures[i]);
+        }
+    }
+
+    /// <summary>
+    /// 只重传指定纹理。编辑单张纹理时比 <see cref="ReloadTextures"/> 少做
+    /// “其余纹理的转换 + GPU 上传”，大模型上差距与纹理数量成正比。
+    /// </summary>
+    public void ReloadTextures(IReadOnlyCollection<int> textureIndices)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(textureIndices);
+
+        foreach (int i in textureIndices)
+        {
+            if ((uint)i >= (uint)_textures.Length || i >= _document.Textures.Count)
+            {
+                continue;
+            }
+
             _textures[i]?.Dispose();
             _textures[i] = TryCreateTextureView(_document.Textures[i]);
         }
@@ -225,6 +252,9 @@ public sealed class SceneRenderer : IDisposable
         {
             _boneMatrices[i] = Matrix4x4.Identity;
         }
+
+        // 新姿态使所有批次已上传的顶点过期。
+        _poseVersion++;
     }
 
     /// <summary>
@@ -418,9 +448,16 @@ public sealed class SceneRenderer : IDisposable
         MeshBatch batch,
         ModelConstants constants)
     {
-        SkinBatch(batch);
+        // 同一帧内批次会被绘制多次（主绘制 / 线框叠加 / 阴影），
+        // 蒙皮与顶点上传只在姿态变化后的第一次发生时进行。
+        if (batch.UploadedPoseVersion != _poseVersion)
+        {
+            SkinBatch(batch);
+            context.UpdateSubresource(batch.SkinnedVertices, batch.VertexBuffer);
+            batch.UploadedPoseVersion = _poseVersion;
+        }
+
         context.UpdateSubresource(in constants, _constantBuffer);
-        context.UpdateSubresource(batch.SkinnedVertices, batch.VertexBuffer);
         context.IASetVertexBuffer(0, batch.VertexBuffer, PackedVertex.SizeInBytes, 0);
         context.IASetIndexBuffer(batch.IndexBuffer, Format.R32_UInt, 0);
         var view = constants.Options.X > 0.5f && batch.TextureIndex >= 0
@@ -432,37 +469,7 @@ public sealed class SceneRenderer : IDisposable
 
     /// <summary>按当前骨骼矩阵把基础顶点变换到模型空间，写入可上传的顶点数组。</summary>
     private void SkinBatch(MeshBatch batch)
-    {
-        var source = batch.SourceVertices;
-        var target = batch.SkinnedVertices;
-
-        for (int i = 0; i < source.Length; i++)
-        {
-            var vertex = source[i];
-            var matrix = (uint)vertex.BoneIndex < (uint)_boneMatrices.Length
-                ? _boneMatrices[vertex.BoneIndex]
-                : Matrix4x4.Identity;
-
-            var position = Vector3.Transform(vertex.Position, matrix);
-            var normal = Vector3.TransformNormal(vertex.Normal, matrix);
-            float lengthSquared = normal.LengthSquared();
-            if (lengthSquared > 1e-12f && float.IsFinite(lengthSquared))
-            {
-                normal /= MathF.Sqrt(lengthSquared);
-            }
-            else
-            {
-                normal = Vector3.UnitZ;
-            }
-
-            // 蒙皮后直接写入 GoldSrc 坐标，场景全程使用该坐标系。
-            // UV 必须在此处同样归一化，否则会把纹素坐标重新写回顶点缓冲。
-            target[i] = new PackedVertex(
-                position,
-                normal,
-                new Vector2(vertex.TexCoord.X * batch.UvScale.X, vertex.TexCoord.Y * batch.UvScale.Y));
-        }
-    }
+        => Skinner.Skin(batch.SourceVertices, batch.SkinnedVertices, _boneMatrices, batch.UvScale);
 
     private MeshBatch CreateBatch(DecodedMesh mesh, int textureIndex)
     {
@@ -624,6 +631,9 @@ public sealed class SceneRenderer : IDisposable
 
         /// <summary>FULLBRIGHT 纹理：不参与光照，直接输出纹理颜色。</summary>
         public required bool FullBright { get; init; }
+
+        /// <summary>已上传顶点对应的姿态版本；与渲染器的当前版本不一致时需要重新蒙皮。</summary>
+        public int UploadedPoseVersion { get; set; } = -1;
 
         public int TriangleCount => IndexCount / 3;
 

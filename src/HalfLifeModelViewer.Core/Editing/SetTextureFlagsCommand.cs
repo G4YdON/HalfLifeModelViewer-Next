@@ -11,6 +11,8 @@ public sealed class SetTextureFlagsCommand(int textureIndex, StudioTextureFlags 
 
     public ModelChangeKind ChangeKind => ModelChangeKind.Textures;
 
+    public IReadOnlyCollection<int> AffectedTextures => [textureIndex];
+
     public void Execute(StudioModelDocument document)
     {
         StudioTexture texture = Get(document);

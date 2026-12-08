@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Numerics;
 using HalfLifeModelViewer.Core.Mdl;
+using HalfLifeModelViewer.Core.Presentation;
 
 namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 
@@ -27,72 +28,20 @@ internal static class InspectorFormat
             : "—";
 
     /// <summary>GoldSrc 索引式写法：$attachment 索引 "骨骼名" x y z。</summary>
-    public static string AttachmentQc(StudioAttachment a)
-    {
-        string bone = a.Bone?.Name ?? a.BoneIndex.ToString(CultureInfo.InvariantCulture);
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"$attachment {a.Index} \"{bone}\" {a.Origin.X:0.000000} {a.Origin.Y:0.000000} {a.Origin.Z:0.000000}");
-    }
+    public static string AttachmentQc(StudioAttachment a) => ModelQcFormat.Attachment(a);
 
     /// <summary>
     /// GoldSrc 写法：<c>$controller 序号 "骨骼名" 轴 起点 终点</c>。序号 4 及以上写作 <c>mouth</c>；
     /// 控制器没有连接到骨骼时只写 <c>$controller 序号</c>，与参考项目的 QC 数据页一致。
     /// </summary>
     public static string BoneControllerQc(StudioBoneController controller, StudioBone? bone)
-    {
-        ArgumentNullException.ThrowIfNull(controller);
-
-        string id = controller.UserIndex >= 4
-            ? "mouth"
-            : controller.UserIndex.ToString(CultureInfo.InvariantCulture);
-
-        string command = $"$controller {id}";
-        if (bone is null)
-        {
-            return command;
-        }
-
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"{command} \"{bone.Name}\" {AxisCode(controller.Type)} {controller.Start:0.######} {controller.End:0.######}");
-    }
-
-    /// <summary>控制器的单轴标志转成 QC 轴名；多轴组合等异常值原样输出数字。</summary>
-    private static string AxisCode(int type) => type switch
-    {
-        (int)StudioMotionFlags.X => "X",
-        (int)StudioMotionFlags.Y => "Y",
-        (int)StudioMotionFlags.Z => "Z",
-        (int)StudioMotionFlags.XRotation => "XR",
-        (int)StudioMotionFlags.YRotation => "YR",
-        (int)StudioMotionFlags.ZRotation => "ZR",
-        _ => type.ToString(CultureInfo.InvariantCulture),
-    };
+        => ModelQcFormat.BoneController(controller, bone);
 
     /// <summary>GoldSrc 写法：$hitbox 组号 "骨骼名" 最小点 最大点。</summary>
-    public static string HitboxQc(StudioHitbox h)
-    {
-        string bone = h.Bone?.Name ?? h.BoneIndex.ToString(CultureInfo.InvariantCulture);
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"$hitbox {h.Group} \"{bone}\" {h.Min.X:0.000000} {h.Min.Y:0.000000} {h.Min.Z:0.000000}"
-                + $" {h.Max.X:0.000000} {h.Max.Y:0.000000} {h.Max.Z:0.000000}");
-    }
+    public static string HitboxQc(StudioHitbox h) => ModelQcFormat.Hitbox(h);
 
     /// <summary>把 StudioMotionFlags 的轴位展开为 X / Y / Z / XR / YR / ZR。</summary>
-    public static string MotionAxes(int type)
-    {
-        var flags = (StudioMotionFlags)type;
-        var axes = new List<string>(6);
-        if (flags.HasFlag(StudioMotionFlags.X)) axes.Add("X");
-        if (flags.HasFlag(StudioMotionFlags.Y)) axes.Add("Y");
-        if (flags.HasFlag(StudioMotionFlags.Z)) axes.Add("Z");
-        if (flags.HasFlag(StudioMotionFlags.XRotation)) axes.Add("XR");
-        if (flags.HasFlag(StudioMotionFlags.YRotation)) axes.Add("YR");
-        if (flags.HasFlag(StudioMotionFlags.ZRotation)) axes.Add("ZR");
-        return axes.Count == 0 ? type.ToString(CultureInfo.InvariantCulture) : string.Join(" / ", axes);
-    }
+    public static string MotionAxes(int type) => ModelQcFormat.MotionAxes(type);
 
     public static string ModelFlags(StudioModelFlags flags)
     {

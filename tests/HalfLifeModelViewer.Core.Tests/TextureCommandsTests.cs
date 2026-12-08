@@ -79,5 +79,52 @@ public sealed class TextureCommandsTests
         }
     }
 
+    [Fact]
+    public void SetFlags_DeclaresExactlyTheAffectedTextureIndex()
+    {
+        IModelCommand command = new SetTextureFlagsCommand(3, StudioTextureFlags.Chrome);
+
+        Assert.NotNull(command.AffectedTextures);
+        Assert.Equal([3], command.AffectedTextures);
+    }
+
+    [Fact]
+    public void Rename_DoesNotDeclareTextureRange_BecauseItChangesNoPixels()
+    {
+        IModelCommand command = new RenameTextureCommand(3, "x.bmp");
+
+        Assert.Null(command.AffectedTextures);
+    }
+
+    [Fact]
+    public void Changed_Notification_CarriesAffectedTextureRange_ForEveryUndoRedo()
+    {
+        StudioModelDocument document = Load();
+        var stack = new UndoStack(document);
+        var reported = new List<IReadOnlyCollection<int>?>();
+        document.Changed += (_, e) => reported.Add(e.AffectedTextures);
+
+        stack.Execute(new SetTextureFlagsCommand(2, StudioTextureFlags.Additive));
+        stack.Undo();
+        stack.Redo();
+
+        Assert.Equal(3, reported.Count);
+        Assert.All(reported, range => Assert.Equal([2], range));
+    }
+
+    [Fact]
+    public void Changed_Notification_ReportsNullRange_ForCommandsThatTouchNoTexture()
+    {
+        StudioModelDocument document = Load();
+        var stack = new UndoStack(document);
+        ModelChangedEventArgs? received = null;
+        document.Changed += (_, e) => received = e;
+
+        stack.Execute(new SetHitboxGroupCommand(0, 4));
+
+        Assert.NotNull(received);
+        Assert.True(received.AffectsAllTextures);
+    }
+
     private static StudioModelDocument Load() => StudioModelLoader.Load(TestPaths.PlayerModel).Document;
 }

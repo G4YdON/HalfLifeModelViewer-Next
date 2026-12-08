@@ -383,7 +383,7 @@ public sealed partial class SceneView : UserControl
     /// 编辑命令改变模型后，按影响范围刷新渲染资源。纹理变化时像素（遮罩透明）与批次分类
     /// （铬面、加法、遮罩）都会变，所以先重传纹理再重建批次。皮肤与身体部件选择不受影响。
     /// </summary>
-    public void RefreshDocument(ModelChangeKind kind)
+    public void RefreshDocument(ModelChangeKind kind, IReadOnlyCollection<int>? affectedTextures = null)
     {
         if (!_isInitialized || _modelRenderer is null)
         {
@@ -392,7 +392,15 @@ public sealed partial class SceneView : UserControl
 
         if ((kind & ModelChangeKind.Textures) != 0)
         {
-            _modelRenderer.ReloadTextures();
+            // 只改一张纹理时只重传那一张；未指明范围（例如调色板级变化）才全量重传。
+            if (affectedTextures is null)
+            {
+                _modelRenderer.ReloadTextures();
+            }
+            else
+            {
+                _modelRenderer.ReloadTextures(affectedTextures);
+            }
         }
 
         if ((kind & (ModelChangeKind.Geometry | ModelChangeKind.Textures)) != 0)
@@ -523,12 +531,18 @@ public sealed partial class SceneView : UserControl
     /// 第一人称是 V 模型视角，模型按自身原点绘制，不能做这个抬升。
     /// </summary>
     private Vector3 GetModelOffset()
-        => _document is not null
-            && _camera.Kind != CameraKind.FirstPerson
-            && _sequenceIndex >= 0
-            && _sequenceIndex < _document.Sequences.Count
-            ? new Vector3(0f, 0f, -_document.Sequences[_sequenceIndex].BoundsMin.Z)
-            : Vector3.Zero;
+    {
+        // 第一人称是 V 模型视角，模型按自身原点绘制，不做离地抬升。
+        if (_document is null
+            || _camera.Kind == CameraKind.FirstPerson
+            || _sequenceIndex < 0
+            || _sequenceIndex >= _document.Sequences.Count)
+        {
+            return Vector3.Zero;
+        }
+
+        return GroundOffset.ForSequence(_document.Sequences[_sequenceIndex]);
+    }
 
     /// <summary>
     /// 按模型静止姿态的顶点包围盒设置轨道中心与距离，使任意尺寸的模型都能完整入镜。

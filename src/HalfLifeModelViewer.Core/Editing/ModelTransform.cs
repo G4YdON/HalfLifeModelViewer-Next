@@ -55,7 +55,5 @@ public readonly record struct ModelTransform
 
     public bool HasRotation => RotationDegrees != Vector3.Zero;
 
-    public bool HasScale => Scale != 1f;
-
     public bool HasOffset => Offset != Vector3.Zero;
 }

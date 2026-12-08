@@ -316,7 +316,7 @@ public sealed partial class DocumentView : UserControl
     /// <summary>编辑命令完成后：按影响范围刷新三维视图，再回填当前信息页。</summary>
     private void OnDocumentChanged(object? sender, ModelChangedEventArgs e)
     {
-        Scene.RefreshDocument(e.Kind);
+        Scene.RefreshDocument(e.Kind, e.AffectedTextures);
 
         // 序列改名或改帧率后，时间轴的序列列表与 FPS 显示要跟着变。
         if ((e.Kind & ModelChangeKind.Sequences) != 0)

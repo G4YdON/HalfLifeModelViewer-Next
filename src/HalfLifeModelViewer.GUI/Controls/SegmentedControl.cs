@@ -69,9 +69,6 @@ internal sealed class SegmentedControl : UserControl
         _container.HorizontalAlignment = HorizontalAlignment.Stretch;
     }
 
-    /// <summary>选中最左一段并高亮，不触发 <see cref="SelectionChanged"/>。</summary>
-    public void SelectFirst() => Select(0, notify: false);
-
     /// <summary>
     /// 选中指定段。<paramref name="notify"/> 为 true 时触发 <see cref="SelectionChanged"/>，
     /// 供程序化设置初始状态时使用 false，避免与调用方自己的初始化互相触发。

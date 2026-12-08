@@ -17,7 +17,6 @@ internal sealed class CommonStates : IDisposable
     private readonly ID3D11BlendState _additiveBlend;
     private readonly ID3D11SamplerState _linearWrap;
     private readonly ID3D11SamplerState _linearClamp;
-    private readonly ID3D11SamplerState _linearMirror;
 
     public CommonStates(ID3D11Device device)
     {
@@ -74,7 +73,6 @@ internal sealed class CommonStates : IDisposable
 
         _linearWrap = CreateSampler(device, TextureAddressMode.Wrap);
         _linearClamp = CreateSampler(device, TextureAddressMode.Clamp);
-        _linearMirror = CreateSampler(device, TextureAddressMode.Mirror);
     }
 
     public ID3D11RasterizerState SolidNoCull => _solidNoCull;
@@ -100,8 +98,6 @@ internal sealed class CommonStates : IDisposable
     public ID3D11SamplerState LinearWrap => _linearWrap;
 
     public ID3D11SamplerState LinearClamp => _linearClamp;
-
-    public ID3D11SamplerState LinearMirror => _linearMirror;
 
     private static ID3D11SamplerState CreateSampler(ID3D11Device device, TextureAddressMode addressMode)
         => device.CreateSamplerState(new SamplerDescription
@@ -131,7 +127,6 @@ internal sealed class CommonStates : IDisposable
 
     public void Dispose()
     {
-        _linearMirror.Dispose();
         _linearClamp.Dispose();
         _linearWrap.Dispose();
         _additiveBlend.Dispose();

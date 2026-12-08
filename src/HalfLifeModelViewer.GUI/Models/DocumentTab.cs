@@ -36,9 +36,6 @@ public sealed class DocumentTab
 
     public string Title => Path.GetFileName(SourcePath);
 
-    /// <summary>是否存在警告或错误诊断。</summary>
-    public int DiagnosticCount => Diagnostics.Count(d => d.Severity >= DiagnosticSeverity.Warning);
-
     /// <summary>
     /// 是否有未保存的修改：编辑后置位，保存成功后由 <c>StudioModelWriter</c> 清除；
     /// 全部撤销后仍为 true（不跟踪“与磁盘一致”的精确状态）。

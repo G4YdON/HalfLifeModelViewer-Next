@@ -1,0 +1,14 @@
+Model: hgrunt.mdl  bones=58 sequences=95 textures=45
+{
+  "model": "hgrunt.mdl",
+  "bones": 58,
+  "sequences": 95,
+  "textures": 45,
+  "workloads": {
+    "boneEvaluate": { "nsPerOp": 4158.8, "opsPerSec": 240455 },
+    "skinAllVertices": { "nsPerOp": 65086.3, "opsPerSec": 15364 },
+    "textureConvert": { "nsPerOp": 438262.8, "opsPerSec": 2282 },
+    "triangleDecodeAll": { "nsPerOp": 267370.6, "opsPerSec": 3740 },
+    "modelLoad": { "nsPerOp": 1361733.3, "opsPerSec": 734 }
+  }
+}

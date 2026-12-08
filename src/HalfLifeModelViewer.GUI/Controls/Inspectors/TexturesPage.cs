@@ -1,5 +1,6 @@
 using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
+using HalfLifeModelViewer.Core.Presentation;
 using HalfLifeModelViewer.Core.Textures;
 using HalfLifeModelViewer.GUI.Models;
 using HalfLifeModelViewer.GUI.Services;
@@ -941,14 +942,14 @@ internal sealed class TexturesPage : InspectorPageBase
         }
 
         // 多于一个网格时提供 “All”；只有一个网格时它等同于 “All”，直接选中它。
-        bool hasAll = _meshes.Count > 1;
-        int allIndex = _meshes.Count;
-        if (hasAll)
+        // 条目数/选中项由纯函数计算，保证索引永远落在范围内。
+        MeshSelection selection = MeshComboModel.For(_meshes.Count, meshIndex);
+        if (selection.HasAll)
         {
             combo.Items.Add(Strings.Get("Texture_All"));
         }
 
-        combo.SelectedIndex = meshIndex >= 0 && meshIndex < _meshes.Count ? meshIndex : (hasAll ? allIndex : 0);
+        combo.SelectedIndex = selection.SelectedIndex;
         combo.SelectionChanged += (_, _) =>
         {
             if (view is null)
@@ -956,7 +957,7 @@ internal sealed class TexturesPage : InspectorPageBase
                 return;
             }
 
-            view.MeshIndex = hasAll && combo.SelectedIndex == allIndex ? -1 : combo.SelectedIndex;
+            view.MeshIndex = MeshComboModel.ToMeshIndex(selection, combo.SelectedIndex);
             view.RenderPreview();
         };
         return combo;

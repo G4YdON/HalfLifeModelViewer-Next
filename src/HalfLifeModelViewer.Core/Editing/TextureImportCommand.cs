@@ -27,6 +27,8 @@ public sealed class ImportTextureCommand : IModelCommand
 
     public ModelChangeKind ChangeKind => ModelChangeKind.Textures;
 
+    public IReadOnlyCollection<int> AffectedTextures => [_textureIndex];
+
     /// <summary>
     /// 尺寸能否改变。多个皮肤族共用同一批网格的 S/T 时，如果该纹理只被其中一部分皮肤族使用，
     /// 改尺寸会让其它皮肤的 UV 错位，因此必须保持原尺寸（与参考项目的校验一致）。

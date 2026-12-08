@@ -1,0 +1,16 @@
+{
+  "model": "player.mdl",
+  "bones": 34,
+  "sequences": 191,
+  "textures": 11,
+  "workloads": {
+    "boneEvaluate": { "nsPerOp": 6503.1, "opsPerSec": 153772 },
+    "skinAllVertices": { "nsPerOp": 66460.1, "opsPerSec": 15047 },
+    "frameSkinUncached": { "nsPerOp": 200532.7, "opsPerSec": 4987 },
+    "textureReloadAll": { "nsPerOp": 2123400.0, "opsPerSec": 471 },
+    "textureReloadOne": { "nsPerOp": 596245.3, "opsPerSec": 1677 },
+    "textureConvert": { "nsPerOp": 585701.6, "opsPerSec": 1707 },
+    "triangleDecodeAll": { "nsPerOp": 342538.2, "opsPerSec": 2919 },
+    "modelLoad": { "nsPerOp": 1008267.5, "opsPerSec": 992 }
+  }
+}

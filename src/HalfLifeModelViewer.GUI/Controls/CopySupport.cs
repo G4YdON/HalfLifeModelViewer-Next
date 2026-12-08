@@ -55,13 +55,6 @@ internal static class CopySupport
         block.ContextFlyout = menu;
     }
 
-    /// <summary>更新要复制的值；传 null 表示退回控件当前文本。</summary>
-    public static void SetCopyValue(TextBlock block, string? value)
-    {
-        ArgumentNullException.ThrowIfNull(block);
-        block.SetValue(CopyValueProperty, value);
-    }
-
     private static void OnTapped(object sender, TappedRoutedEventArgs e)
     {
         if (sender is TextBlock block)
