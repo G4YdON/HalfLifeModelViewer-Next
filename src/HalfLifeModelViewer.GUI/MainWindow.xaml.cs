@@ -980,16 +980,39 @@ public sealed partial class MainWindow : Window
 
     private async Task ShowAboutDialogAsync()
     {
+        // 作者与开源地址不翻译，直接写死在代码里。
+        var content = new StackPanel { Spacing = 6 };
+        content.Children.Add(new TextBlock
+        {
+            Text = Strings.Get("About_Description"),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        content.Children.Add(new TextBlock
+        {
+            Text = $"By {AboutAuthor}",
+            Margin = new Thickness(0, 4, 0, 0),
+        });
+        content.Children.Add(new HyperlinkButton
+        {
+            Content = AboutSourceUrl,
+            NavigateUri = new Uri(AboutSourceUrl),
+            Padding = new Thickness(0),
+        });
+
         var dialog = new ContentDialog
         {
             XamlRoot = Root.XamlRoot,
             Title = Strings.Get("App_ProductName"),
-            Content = Strings.Get("About_Description"),
+            Content = content,
             CloseButtonText = Strings.Get("Common_Close"),
         };
 
         await dialog.ShowAsync();
     }
+
+    private const string AboutAuthor = "G4Yd0N";
+
+    private const string AboutSourceUrl = "https://gitee.com/g4ymc/half-life-model-viewer-next";
 
     private void OnOpenAccelerator(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
