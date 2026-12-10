@@ -35,9 +35,12 @@ namespace HalfLifeModelViewer.GUI
         /// </summary>
         public App()
         {
+            StartupProbe.Mark("app-ctor");
             InitializeComponent();
+            StartupProbe.Mark("app-resources");
             Options = CommandLineOptions.Parse(Environment.GetCommandLineArgs().Skip(1));
             Settings = SettingsService.Load();
+            StartupProbe.Mark("app-config");
             UnhandledException += OnUnhandledException;
         }
 
@@ -70,9 +73,12 @@ namespace HalfLifeModelViewer.GUI
         /// <param name="args">Details about the launch request and process.</param>
         protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
+            StartupProbe.Mark("launched");
             _window = new MainWindow();
+            StartupProbe.Mark("window-built");
             Shell = (MainWindow)_window;
             _window.Activate();
+            StartupProbe.Mark("activated");
         }
     }
 }

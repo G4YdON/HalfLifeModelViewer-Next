@@ -40,38 +40,32 @@ public sealed partial class MainWindow : Window
     /// <summary>关闭提示框正在显示，避免连点关闭按钮时弹出多个对话框。</summary>
     private bool _closePromptOpen;
 
+    /// <summary>首帧之后才执行的启动工作队列，见 <see cref="DeferUntilFirstFrame"/>。</summary>
+    private readonly Queue<Action> _deferredStartup = new();
+
+    private bool _deferredStartupScheduled;
+
+    private bool _firstFrameRendered;
+
     public MainWindow()
     {
+        StartupProbe.Mark("window-ctor");
+
         InitializeComponent();
+        StartupProbe.Mark("window-xaml");
         Title = Strings.Get("App_ProductName");
 
-        // 工具栏的提示文字含快捷键，放在代码里统一从资源取；导航项则直接绑定 Content。
-        ToolTipService.SetToolTip(OpenButton, Strings.Get("Main_OpenToolTip"));
-        ToolTipService.SetToolTip(SaveButton, Strings.Get("Main_SaveToolTip"));
-        ToolTipService.SetToolTip(ScreenshotButton, Strings.Get("Main_ScreenshotToolTip"));
-        ToolTipService.SetToolTip(UndoButton, Strings.Get("Main_UndoToolTip"));
-        ToolTipService.SetToolTip(RedoButton, Strings.Get("Main_RedoToolTip"));
-
-        // 标题栏、任务栏与 Alt-Tab 共用 Assets/app.ico；ApplicationIcon 只嵌入 exe，不会复制到输出目录。
-        string appIconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
-        if (File.Exists(appIconPath))
-        {
-            AppWindow.SetIcon(appIconPath);
-        }
-
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1440, 900));
-
-        // 状态栏的统计信息与文件路径是只读文本：支持点击/右键复制。
-        CopySupport.Attach(StatusText);
-        CopySupport.Attach(FilePathText);
+        StartupProbe.Mark("window-chrome");
 
         _themeMode = AppTheme.Parse(App.Settings.Theme);
         ConfigureTitleBar();
-        UpdateLanguageButton();
+        StartupProbe.Mark("window-titlebar");
         AppWindow.Closing += OnAppWindowClosing;
 
-        // 显式选中默认页，避免 NavigationView 在绑定前选中第一个可用项。
+        // 显式选中默认页：XAML 虽有 IsSelected="True"，但不同步 SelectedItem 时
+        // NavigationView 会在加载阶段再做一次选择校正，多出一轮侧栏布局，首帧反而更晚。
         Sections.SelectedItem = ModelDataSection;
+        StartupProbe.Mark("section-selected");
 
         bool firstLoaded = true;
         foreach (var path in App.Options.Files)
@@ -84,12 +78,152 @@ public sealed partial class MainWindow : Window
 
         UpdateContentVisibility();
         UpdateFilePath();
+        StartupProbe.Mark("window-ready");
+
+        // 下面这些都不影响第一帧，排到窗口画出来之后再执行：
+        // 工具栏提示与复制支持、语言按钮的提示，以及单实例管道订阅。
+        DeferUntilFirstFrame(ApplyStartupBackdrop);
+
+        // 系统绘制按钮的颜色是 10 次同步 DWM 调用，放到低优先级队列：
+        // 三维视图初始化在常规优先级上排队会先跑，模型因此更早画出来。
+        DeferUntilFirstFrame(() => DispatcherQueue.TryEnqueue(
+            Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ApplyStartupSystemColors));
+        DeferUntilFirstFrame(ApplyStartupLocalizationAndCopySupport);
 
         // 之后由资源管理器打开的模型会转发到这里：在已有窗口里加标签页。
-        SingleInstance.Subscribe(OnFilesFromShell);
+        // 窗口建好前收到的路径由 SingleInstance 排队，Subscribe 会补发，因此放晚不会丢。
+        DeferUntilFirstFrame(() => SingleInstance.Subscribe(OnFilesFromShell));
     }
 
-    private DocumentView? ActiveView => (Tabs.SelectedItem as TabViewItem)?.Content as DocumentView;
+    /// <summary>
+    /// 窗口背景与图标：紧跟首帧执行。Mica 晚挂会让窗口先露出一帧纯色背景，
+    /// 所以这两项不走低优先级队列。
+    /// </summary>
+    private void ApplyStartupBackdrop()
+    {
+        // 标题栏、任务栏与 Alt-Tab 共用 Assets/app.ico；ApplicationIcon 只嵌入 exe，不会复制到输出目录。
+        string appIconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
+        if (File.Exists(appIconPath))
+        {
+            AppWindow.SetIcon(appIconPath);
+        }
+
+        // Mica 只在支持的系统上挂：Windows 10 上没有这层材质，留给系统默认背景。
+        if (Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported())
+        {
+            SystemBackdrop = new MicaBackdrop();
+        }
+
+        StartupProbe.Mark("backdrop");
+    }
+
+    /// <summary>系统绘制的最小化/最大化/关闭按钮与状态栏文字颜色：10 次同步 DWM 调用。</summary>
+    private void ApplyStartupSystemColors()
+    {
+        ApplyThemeColors(Root.ActualTheme == ElementTheme.Dark);
+        StartupProbe.Mark("system-colors");
+    }
+
+    /// <summary>工具栏提示、状态栏复制支持与语言按钮文案：只影响文字，不影响布局。</summary>
+    private void ApplyStartupLocalizationAndCopySupport()
+    {
+        // 工具栏的提示文字含快捷键，放在代码里统一从资源取；导航项则直接绑定 Content。
+        ToolTipService.SetToolTip(OpenButton, Strings.Get("Main_OpenToolTip"));
+        ToolTipService.SetToolTip(SaveButton, Strings.Get("Main_SaveToolTip"));
+        ToolTipService.SetToolTip(ScreenshotButton, Strings.Get("Main_ScreenshotToolTip"));
+        ToolTipService.SetToolTip(UndoButton, Strings.Get("Main_UndoToolTip"));
+        ToolTipService.SetToolTip(RedoButton, Strings.Get("Main_RedoToolTip"));
+
+        // 状态栏的统计信息与文件路径是只读文本：支持点击/右键复制。
+        CopySupport.Attach(StatusText);
+        CopySupport.Attach(FilePathText);
+
+        UpdateLanguageButton();
+    }
+
+    /// <summary>
+    /// 把不影响第一帧的启动工作排到窗口画出来之后（Loaded 之后的下一个合成帧）。
+    /// 首帧已经画过时立即执行，队列不会滞留。
+    /// </summary>
+    private void DeferUntilFirstFrame(Action action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        if (_firstFrameRendered)
+        {
+            action();
+            return;
+        }
+
+        _deferredStartup.Enqueue(action);
+        if (_deferredStartupScheduled)
+        {
+            return;
+        }
+
+        _deferredStartupScheduled = true;
+        Root.Loaded += OnRootLoadedDeferredStartup;
+    }
+
+    private void OnRootLoadedDeferredStartup(object sender, RoutedEventArgs e)
+    {
+        Root.Loaded -= OnRootLoadedDeferredStartup;
+        StartupProbe.Mark("window-loaded");
+        CompositionTarget.Rendering += OnDeferredStartupFrame;
+    }
+
+    /// <summary>首个合成帧出现：首帧已经呈现，执行排队的启动工作。</summary>
+    private void OnDeferredStartupFrame(object? sender, object e)
+    {
+        CompositionTarget.Rendering -= OnDeferredStartupFrame;
+        _firstFrameRendered = true;
+        StartupProbe.Mark("first-frame");
+
+        if (_deferredStartup.Count == 0)
+        {
+            return;
+        }
+
+        // 先取空队列再执行：执行过程中再次调用 DeferUntilFirstFrame 会直接执行，不会滞留。
+        Action[] pending = [.. _deferredStartup];
+        _deferredStartup.Clear();
+        foreach (Action action in pending)
+        {
+            action();
+        }
+    }
+
+    /// <summary>
+    /// 标签视图按需创建：启动时通常一个模型都没打开，构造 TabView 并解析它整套模板
+    /// 纯属浪费首帧时间。第一个标签出现时才建出来，加到 ContentHost 里与 XAML 顺序一致。
+    /// </summary>
+    private TabView? _tabs;
+
+    private TabView Tabs => _tabs ??= CreateTabs();
+
+    private TabView CreateTabs()
+    {
+        var tabs = new TabView
+        {
+            VerticalAlignment = VerticalAlignment.Stretch,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+            CloseButtonOverlayMode = TabViewCloseButtonOverlayMode.OnPointerOver,
+            IsAddTabButtonVisible = true,
+            TabWidthMode = TabViewWidthMode.SizeToContent,
+        };
+
+        tabs.AddTabButtonClick += OnAddTabClick;
+        tabs.SelectionChanged += OnTabSelectionChanged;
+        tabs.TabCloseRequested += OnTabCloseRequested;
+
+        _tabs = tabs;
+        ContentHost.Children.Add(tabs);
+        return tabs;
+    }
+
+    private DocumentView? ActiveView => (_tabs?.SelectedItem as TabViewItem)?.Content as DocumentView;
 
     /// <summary>
     /// 自定义标题栏：只有左侧 <see cref="AppTitleBar"/> 是拖动区域，右上角的语言/主题按钮
@@ -99,9 +233,13 @@ public sealed partial class MainWindow : Window
     private void ConfigureTitleBar()
     {
         ExtendsContentIntoTitleBar = true;
+        StartupProbe.Mark("bar-extend");
         SetTitleBar(AppTitleBar);
+        StartupProbe.Mark("bar-set");
         UpdateTitleBarPadding();
-        ApplyThemeMode();
+        StartupProbe.Mark("bar-padding");
+        ApplyThemeMode(deferSystemColors: true);
+        StartupProbe.Mark("bar-theme");
 
         // 系统主题变化（未手动切换时）跟随更新标题栏按钮与状态栏文字颜色。
         Root.ActualThemeChanged += (_, _) => ApplyThemeColors(Root.ActualTheme == ElementTheme.Dark);
@@ -203,11 +341,14 @@ public sealed partial class MainWindow : Window
         ApplyThemeMode();
         UpdateLanguageButton();
 
-        foreach (TabViewItem item in Tabs.TabItems.OfType<TabViewItem>())
+        if (_tabs is not null)
         {
-            if (item.Content is DocumentView view)
+            foreach (TabViewItem item in _tabs.TabItems.OfType<TabViewItem>())
             {
-                view.Relocalize();
+                if (item.Content is DocumentView view)
+                {
+                    view.Relocalize();
+                }
             }
         }
 
@@ -269,14 +410,22 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>把当前主题模式写入 <see cref="FrameworkElement.RequestedTheme"/> 并刷新图标、提示与颜色。</summary>
-    private void ApplyThemeMode()
+    private void ApplyThemeMode(bool deferSystemColors = false)
     {
-        Root.RequestedTheme = _themeMode switch
+        ElementTheme theme = _themeMode switch
         {
             AppThemeMode.Light => ElementTheme.Light,
             AppThemeMode.Dark => ElementTheme.Dark,
             _ => ElementTheme.Default,
         };
+
+        // 只在真正需要时写 RequestedTheme：赋值会让整棵界面树重新解析主题资源。
+        // 跟随系统时值本来就是 Default，多写一次只是白花时间。
+        if (Root.RequestedTheme != theme)
+        {
+            Root.RequestedTheme = theme;
+        }
+        StartupProbe.Mark("theme-set");
 
         // 图标表示当前模式：显示器=跟随系统，太阳=浅色，月亮=深色。
         ThemeIcon.Glyph = _themeMode switch
@@ -301,6 +450,13 @@ public sealed partial class MainWindow : Window
         string text = Strings.Format("Theme_ButtonToolTip", label, next);
         ToolTipService.SetToolTip(ThemeButton, text);
         AutomationProperties.SetName(ThemeButton, text);
+
+        // 启动路径上系统绘制按钮的颜色推迟到首帧之后再铺（见 ApplyStartupChrome），
+        // 那 10 次属性写入都要等一次 DWM 响应，放在这里会直接拖慢窗口出现。
+        if (deferSystemColors)
+        {
+            return;
+        }
 
         ApplyThemeColors(Root.ActualTheme == ElementTheme.Dark);
     }
@@ -362,10 +518,14 @@ public sealed partial class MainWindow : Window
 
         try
         {
+            StartupProbe.Mark("model-load-start");
             var result = StudioModelLoader.Load(path);
+            StartupProbe.Mark("model-load-end");
             var tab = new DocumentTab(path, result.Document, result.Diagnostics);
             var view = new DocumentView();
+            StartupProbe.Mark("view-built");
             view.Load(tab);
+            StartupProbe.Mark("view-loaded");
             view.ApplySettings(App.Settings);
             view.ApplyStartupBackground(SceneColor.FromHex(App.Settings.BackgroundColor));
             view.FilesDropped += OnViewFilesDropped;
@@ -743,7 +903,9 @@ public sealed partial class MainWindow : Window
     }
 
     private List<DocumentTab> ModifiedTabs()
-        => Tabs.TabItems.OfType<TabViewItem>()
+        => _tabs is null
+            ? []
+            : _tabs.TabItems.OfType<TabViewItem>()
             .Select(item => (item.Content as DocumentView)?.Tab)
             .OfType<DocumentTab>()
             .Where(tab => tab.IsModified)
@@ -1044,9 +1206,14 @@ public sealed partial class MainWindow : Window
     /// <summary>无标签时显示拖放占位控件，有标签时显示 TabView。</summary>
     private void UpdateContentVisibility()
     {
-        bool empty = Tabs.TabItems.Count == 0;
+        bool empty = _tabs is null || _tabs.TabItems.Count == 0;
         DropPlaceholder.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-        Tabs.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+
+        // 标签视图还没建出来时不用管它的可见性，空启动因此不必构造它。
+        if (_tabs is not null)
+        {
+            _tabs.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        }
     }
 
     private void OnPlaceholderDragOver(object sender, DragEventArgs e)

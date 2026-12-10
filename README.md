@@ -124,6 +124,41 @@ WinUI 控件自身的翻译资源，不是本应用的界面文本（后者在 `
 - 裁剪（`PublishTrimmed`）能把自包含版压到 86 MB，但 Vortice/COM 互操作被裁掉后
   Direct3D 初始化直接失败，WinUI 也不支持裁剪，不可用。
 
+### 启动耗时
+
+启动路径按「首帧之前只做必须做的事」整理过：能推迟到第一帧之后的界面工作都推迟了
+（工具栏提示、复制与语言按钮文案、标题栏图标、Mica 背景、系统绘制按钮的颜色、单实例管道订阅），
+`TabView` 改为打开第一个标签时才创建，`settings.json` 一个进程只读一次。
+
+Release 自包含版实测（Lenovo 82TF / RTX 3060 + 虚拟显示适配器，交替各 7 次取中位数）：
+
+| 场景 | 窗口出现 | 内容就绪 |
+|---|---|---|
+| 空启动（优化前） | 374 ms | 466 ms |
+| 空启动（优化后） | 358 ms | 451 ms |
+| 带模型启动（优化前） | 482 ms | 853 ms |
+| 带模型启动（优化后） | 469 ms | 853 ms |
+
+剩下的大头是 Windows App SDK 自己的固定开销：CLR 与 WinRT 初始化约 56 ms、
+`Application.Start` 到 `App` 构造约 55 ms、激活回调到主窗口构造约 53 ms、
+`Window` 基类建 HWND 约 22 ms、`Activate` 约 22 ms、首次布局约 70 ms。
+自绘标题栏（`ExtendsContentIntoTitleBar`）单步约 47 ms，是这套标题栏设计必须付的代价；
+带模型时的 D3D 建设备约 40 ms、建渲染器与编译着色器约 45 ms 发生在首帧之后，不影响窗口出现。
+
+测量方式（必须用发布产物，Debug 的代码生成不可比）：
+
+```powershell
+dotnet publish .\src\HalfLifeModelViewer.GUI\HalfLifeModelViewer.GUI.csproj -c Release -r win-x64 `
+  --self-contained true -p:WindowsAppSDKSelfContained=true -p:Platform=x64 -o .\artifacts\startup\cur
+
+pwsh -File .\bench\startup\measure-startup.ps1 -Exe .\artifacts\startup\cur\HalfLifeModelViewer-Next.exe -Runs 11
+pwsh -File .\bench\startup\measure-startup.ps1 -Exe .\artifacts\startup\cur\HalfLifeModelViewer-Next.exe -Runs 11 -File .\test-models\player.mdl
+```
+
+脚本用「主窗口句柄出现」判窗口出现，用探针的 `first-frame`（空启动）或
+`scene-first-render`（带模型）判内容就绪，并打印每个阶段的中位数，定位是哪一段变慢。
+细节见 `bench/startup/README.md`。
+
 
 ## 测试模型
 

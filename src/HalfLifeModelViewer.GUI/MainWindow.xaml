@@ -7,9 +7,10 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <Window.SystemBackdrop>
-        <MicaBackdrop />
-    </Window.SystemBackdrop>
+    <!--
+        Mica 背景不在 XAML 里设置：设置它会同步等待合成器与 DWM 建立材质，
+        窗口刚建好时做这一趟纯属拖慢首帧。MainWindow 在首帧画出来之后再挂上。
+    -->
 
     <Grid
         x:Name="Root"
@@ -310,18 +311,11 @@
                                 Opacity="0.5" />
                         </Grid>
 
-                        <TabView
-                            x:Name="Tabs"
-                            VerticalAlignment="Stretch"
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Stretch"
-                            VerticalContentAlignment="Stretch"
-                            AddTabButtonClick="OnAddTabClick"
-                            CloseButtonOverlayMode="OnPointerOver"
-                            IsAddTabButtonVisible="True"
-                            SelectionChanged="OnTabSelectionChanged"
-                            TabCloseRequested="OnTabCloseRequested"
-                            TabWidthMode="SizeToContent" />
+                        <!--
+                            TabView 不在 XAML 里实例化：启动时通常一个标签都没有，
+                            构造它并解析模板会白白拖慢首帧。打开第一个模型时由
+                            MainWindow.CreateTabs 建出来并加到这里，位置与视觉顺序不变。
+                        -->
                     </Grid>
                 </NavigationView.Content>
             </NavigationView>

@@ -12,6 +12,8 @@ public static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        StartupProbe.Mark("main");
+
         try
         {
             if (TryRedirectToRunningInstance(args))
@@ -25,8 +27,11 @@ public static class Program
             ErrorLog.Write("Program.Main", ex);
         }
 
+        StartupProbe.Mark("single-instance");
+
         // 在任何 XAML/资源查找之前定下本次进程的语言；运行中可在标题栏或设置页热切换。
         AppLanguage.Apply(SettingsService.Load().Language);
+        StartupProbe.Mark("app-language");
         XamlGeneratedProgram.XamlGeneratedMain();
     }
 

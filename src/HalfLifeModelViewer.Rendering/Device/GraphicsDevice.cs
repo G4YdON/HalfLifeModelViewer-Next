@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using SharpGen.Runtime;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
@@ -49,8 +50,9 @@ public sealed class GraphicsDevice : IDisposable
     /// <summary>创建硬件设备；硬件不可用时回退到 WARP。</summary>
     public static GraphicsDevice Create()
     {
-        // 调试层仅用于开发机；缺少 SDK 层时创建会失败，必须回退。
-        if (TryCreateDevice(DriverType.Hardware, enableDebugLayer: true, out var device, out var context)
+        // 调试层只在开发机上带调试器时请求：带调试层的设备创建与之后每个 D3D 调用都要走校验，
+        // 发布版没必要为此付启动时间；缺少 SDK 层的机器还会白白失败一次再重试。
+        if (TryCreateDevice(DriverType.Hardware, UseDebugLayer(), out var device, out var context)
             || TryCreateDevice(DriverType.Hardware, enableDebugLayer: false, out device, out context)
             || TryCreateDevice(DriverType.Warp, enableDebugLayer: false, out device, out context))
         {
@@ -70,6 +72,16 @@ public sealed class GraphicsDevice : IDisposable
         }
 
         throw new InvalidOperationException("Cannot create Direct3D 11 device.");
+    }
+
+    /// <summary>是否需要带 D3D 调试层创建设备；只在 Debug 构建且调试器已挂载时为真。</summary>
+    private static bool UseDebugLayer()
+    {
+#if DEBUG
+        return Debugger.IsAttached;
+#else
+        return false;
+#endif
     }
 
     private static bool TryCreateDevice(

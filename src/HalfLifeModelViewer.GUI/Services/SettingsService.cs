@@ -11,9 +11,17 @@ public static class SettingsService
 {
     public const string FileName = "settings.json";
 
+    /// <summary>
+    /// 进程内缓存。启动路径上 Program.Main、App 构造函数都要读设置，这里读一次文件就够；
+    /// 保存时同步更新缓存，之后再用到的仍是刚保存的值。
+    /// </summary>
+    private static AppSettings? _cached;
+
     public static string FilePath => Path.Combine(AppContext.BaseDirectory, FileName);
 
-    public static AppSettings Load()
+    public static AppSettings Load() => _cached ??= LoadFromDisk();
+
+    private static AppSettings LoadFromDisk()
     {
         try
         {
@@ -36,10 +44,12 @@ public static class SettingsService
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        string json = JsonSerializer.Serialize(settings.Sanitized(), new JsonSerializerOptions
+        AppSettings sanitized = settings.Sanitized();
+        string json = JsonSerializer.Serialize(sanitized, new JsonSerializerOptions
         {
             WriteIndented = true,
         });
         File.WriteAllText(FilePath, json);
+        _cached = sanitized;
     }
 }

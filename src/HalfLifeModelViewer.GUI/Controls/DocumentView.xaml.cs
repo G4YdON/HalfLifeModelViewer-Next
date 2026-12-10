@@ -101,7 +101,9 @@ public sealed partial class DocumentView : UserControl
         ArgumentNullException.ThrowIfNull(tab);
 
         _tab = tab;
+        StartupProbe.Mark("view-load-start");
         Scene.LoadDocument(tab.Document);
+        StartupProbe.Mark("view-scene");
         Scene.FrameChanged += OnSceneFrameChanged;
         Scene.SequenceChanged += OnSceneSequenceChanged;
         Scene.StatisticsUpdated += OnSceneStatistics;
@@ -119,8 +121,10 @@ public sealed partial class DocumentView : UserControl
 
         FrameSlider.IsEnabled = false;
         ShowInspector(_page);
+        StartupProbe.Mark("view-inspector");
         UpdateFrameDisplay();
         UpdateViewModeButton();
+        StartupProbe.Mark("view-load-end");
     }
 
     /// <summary>应用全局显示选项（抗锯齿、帧率上限、三维视图统计信息）到本标签的三维视图。</summary>

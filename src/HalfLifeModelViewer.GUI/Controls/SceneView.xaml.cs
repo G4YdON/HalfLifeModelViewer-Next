@@ -757,9 +757,11 @@ public sealed partial class SceneView : UserControl
             return;
         }
 
+        StartupProbe.Mark("scene-init");
         try
         {
             InitializeGraphics();
+            StartupProbe.Mark("scene-graphics");
         }
         catch (Exception ex)
         {
@@ -779,6 +781,7 @@ public sealed partial class SceneView : UserControl
 
         // 在首次合成前先画一帧，避免交换链尚未呈现内容时闪出空白背景。
         RenderFrame();
+        StartupProbe.Mark("scene-first-render");
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e) => PauseRendering();
@@ -816,12 +819,15 @@ public sealed partial class SceneView : UserControl
     private void InitializeGraphics()
     {
         var device = GraphicsService.Current.Device;
+        StartupProbe.Mark("d3d-device");
 
         var (pixelWidth, pixelHeight) = GetPixelSize();
         _target = SwapChainTarget.Create(device, pixelWidth, pixelHeight, _sampleCount);
         BindToPanel(_target);
         _target.SetCompositionScale(Panel.CompositionScaleX, Panel.CompositionScaleY);
+        StartupProbe.Mark("d3d-swapchain");
         CreateSceneRenderer();
+        StartupProbe.Mark("d3d-renderers");
         _isInitialized = true;
     }
 
