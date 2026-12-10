@@ -221,6 +221,62 @@ public sealed class MdlLoaderTests
     }
 
     [Fact]
+    public void ModelWithoutTextureTable_LoadsTexturesFromSiblingTFile()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string path = CreateTextureTablelessModel(directory, "outside.mdl");
+        File.WriteAllBytes(Path.Combine(directory, "outsideT.mdl"), File.ReadAllBytes(TestPaths.PlayerModel));
+
+        LoadResult result = StudioModelLoader.Load(path);
+
+        // 主文件 numtextures == 0：纹理表与皮肤表都来自同目录的 <name>T.mdl。
+        Assert.Equal(11, result.Document.Textures.Count);
+        Assert.All(result.Document.Textures, texture =>
+        {
+            Assert.NotEmpty(texture.Name);
+            Assert.True(texture.IsExternal);
+            Assert.Equal(texture.Width * texture.Height, texture.Pixels.Length);
+            Assert.Equal(768, texture.Palette.Length);
+        });
+
+        StudioSkinFamily family = Assert.Single(result.Document.SkinFamilies);
+        Assert.Equal(11, family.TextureIndices.Count);
+        Assert.All(family.TextureIndices, index => Assert.InRange(index, 0, result.Document.Textures.Count - 1));
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning);
+    }
+
+    [Fact]
+    public void ModelWithoutTextureTable_MissingTFile_FallsBackToWhiteModel()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string path = CreateTextureTablelessModel(directory, "nooutside.mdl");
+
+        LoadResult result = StudioModelLoader.Load(path);
+
+        Assert.Empty(result.Document.Textures);
+        Assert.Empty(result.Document.SkinFamilies);
+        Assert.Contains(result.Diagnostics, diagnostic =>
+            diagnostic.Severity == DiagnosticSeverity.Warning
+            && diagnostic.Message.Contains("nooutsideT.mdl", StringComparison.Ordinal)
+            && diagnostic.Message.Contains("white", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ModelWithoutTextureTable_CorruptTFile_FallsBackToWhiteModel()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string path = CreateTextureTablelessModel(directory, "badoutside.mdl");
+        File.WriteAllBytes(Path.Combine(directory, "badoutsideT.mdl"), "IDST"u8.ToArray());
+
+        LoadResult result = StudioModelLoader.Load(path);
+
+        Assert.Empty(result.Document.Textures);
+        Assert.Contains(result.Diagnostics, diagnostic =>
+            diagnostic.Severity == DiagnosticSeverity.Warning
+            && diagnostic.Message.Contains("Cannot use external texture file", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void MissingSequenceGroup_ProducesWarning()
     {
         string directory = TestPaths.CreateTempDirectory();
@@ -234,6 +290,18 @@ public sealed class MdlLoaderTests
             diagnostic.Severity == DiagnosticSeverity.Warning
             && diagnostic.Message.Contains("nogroup01.mdl", StringComparison.Ordinal));
     }
+
+    /// <summary>主文件的纹理表与皮肤表都置 0：GoldSrc 把贴图放进同目录 <c>&lt;name&gt;T.mdl</c> 的形态。</summary>
+    private static string CreateTextureTablelessModel(string directory, string fileName)
+        => CreatePatchedModel(
+            directory,
+            fileName,
+            (180, BitConverter.GetBytes(0)),
+            (184, BitConverter.GetBytes(0)),
+            (188, BitConverter.GetBytes(0)),
+            (192, BitConverter.GetBytes(0)),
+            (196, BitConverter.GetBytes(0)),
+            (200, BitConverter.GetBytes(0)));
 
     private static string CreatePatchedModel(
         string directory,

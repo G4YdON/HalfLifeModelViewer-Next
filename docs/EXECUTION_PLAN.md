@@ -33,7 +33,7 @@
 | 类别 | 已实现 |
 |---|---|
 | 打开 | 文件选择器、拖放、命令行参数、一次打开多个文件、Ctrl+O；从资源管理器打开时默认转到已运行实例的新标签页（单实例，见 §5.8） |
-| 解析 | IDST v10 主文件、同目录 `<name>T.mdl`、同目录 `<name>01.mdl` 序列组、大小写不敏感查找、诊断列表 |
+| 解析 | IDST v10 主文件、同目录 `<name>T.mdl`（主文件 `numtextures == 0` 或纹理表偏移为 0 时自动加载，缺失则白模）、同目录 `<name>01.mdl` 序列组、大小写不敏感查找、诊断列表 |
 | 多标签 | 每标签独立文档、相机、序列、帧、渲染设置；切换标签暂停渲染但保留 GPU 资源；关闭标签释放资源 |
 | 三维 | D3D11 FL11_0、SwapChainPanel、MSAA 1/2/4/8、DPI 缩放、WARP 回退、设备失效提示 |
 | 相机 | 轨道 / 自由 / 第一人称三种相机；透视与正交投影；FOV 可调；左键旋转（轨道为绕中心，自由/第一称为转头）、右键平移、滚轮缩放（自由相机为前后移动）；加载时自动取景、重置相机、第一人称对准模型视点 |
@@ -310,7 +310,7 @@ App（WinUI 3）
 - 序列事件表：每条序列的 `numevents` / `eventindex` 指向主文件里的一张事件表（偏移是相对文件开头的绝对值）。事件数量与磁盘一致时原地改写该表；增删事件会改变表的大小，此时把这条序列的新表**追加到文件末尾**（4 字节对齐）、把序列头的偏移与数量指过去，并同步更新文件头 `length`。旧表变成无用字节，不影响其它数据；每次增删只增加事件表大小的字节数（事件 76 字节 × 数量）。
 - 事件总在主文件里：序列组文件不存事件，所以事件改动只写主文件；全部事件删光时只把数量改成 0，不追加、不改变文件长度。
 - 保存前校验：序列数量、碰撞盒数量与磁盘不一致（文件被别的程序改过）时拒绝保存；两条序列共用同一张事件表且内容不再一致时拒绝保存，避免改一条破坏另一条；事件选项无法用 Windows-1252 表示时整次保存失败，文件保持原状。
-- 外部纹理（主文件 `textureindex == 0`，纹理在 `<name>T.mdl` 里）：纹理改动写到那个文件；同一次保存里如果事件也改了，主文件同样会写。找不到外部文件时抛 `MdlSaveException`，此时一个文件都还没写。
+- 外部纹理（主文件 `numtextures == 0` 或 `textureindex == 0`，纹理在 `<name>T.mdl` 里）：纹理改动写到那个文件；同一次保存里如果事件也改了，主文件同样会写。找不到外部文件时抛 `MdlSaveException`，此时一个文件都还没写。
 - 落盘顺序：先在内存里打完所有补丁（任何校验失败都发生在写盘之前），再写 `T.mdl`、最后写主文件。单个文件用「同目录临时文件 → `File.Replace`」替换，保留原文件属性与 ACL。只读文件会在替换时失败，状态栏提示原因，文件保持原状；不会留下写了一半的模型。
 - 保存前重新读盘并校验：IDST、版本 10、声明长度、纹理表位置与数量、序列表位置与数量。数量与内存中的文档不一致（文件被别的程序改过）时拒绝保存，提示重新打开。
 - 名称编码：`NameCodec.TryEncode` 按 Windows-1252 写进定长字段；无法表示的字符在 `RenameTextureCommand.IsValidName` 阶段就被拒绝，保存时再兜底检查一次。
@@ -1020,7 +1020,7 @@ artifacts\HalfLifeModelViewer-Next-0.2.0-x64.msi
 | Core.Tests | `AnimationTests.cs` | 全序列全帧有限正交矩阵、绑定姿态、控制器、缩放、混合、帧越界、矩阵缓冲过小 |
 | Core.Tests | `TextureConverterTests.cs` | 调色板映射、遮罩透明、重映射 |
 | Core.Tests | `UndoStackTests.cs`、`TextureCommandsTests.cs` | 栈行为、修改标记、变更 Kind；纹理标志与名称命令；名称可编码校验 |
-| Core.Tests | `StudioModelWriterTests.cs` | 保存后重新加载得到名称/标志、其余字节不变、短名清尾、无纹理不写文件、外部纹理只写 `T.mdl`、外部文件缺失与非法名称报错、撤销后保存回原值、`NameCodec` 往返 |
+| Core.Tests | `StudioModelWriterTests.cs` | 保存后重新加载得到名称/标志、其余字节不变、短名清尾、无纹理不写文件、外部纹理只写 `T.mdl`（含主文件 `numtextures == 0` 的形态）、外部文件缺失与非法名称报错、撤销后保存回原值、`NameCodec` 往返 |
 | Core.Tests | `SequenceEventCommandsTests.cs` | 改事件的帧号/编号/选项与撤销重做、增删事件与撤销重做、索引越界、选项编码与 63 字节上限、帧号范围 |
 | Core.Tests | `SequenceEventWriterTests.cs` | 事件字段原地改写且文件长度不变、增事件追加事件表并更新文件头长度、删掉唯一事件不改变长度、编辑顺序保留、选项不可编码时文件不变、序列数量变化时拒绝保存、保存两次后仍可加载、没有纹理时仍写事件 |
 | Core.Tests | `HitboxCommandsTests.cs` | 改 Hitgroup 与撤销/重做、负值与越界索引、`IsValidGroup` |
@@ -1229,3 +1229,4 @@ Textures 页未做（参考 Half-Life Asset Manager 的纹理面板）：Import 
 | v3.32 | 2026-12-06 | 分发体积与运行时升级：全项目目标框架 `net8.0` → `net10.0`（App 为 `net10.0-windows10.0.19041.0`）；`SceneView.GetPanelNative` 的 `Marshal.QueryInterface` 由 `ref iid` 改为 `in iid`（.NET 10 起该参数是 `in Guid`，否则触发 CS9191，在 TreatWarningsAsErrors 下直接失败）；`Microsoft.WindowsAppSDK` 元包换成 Base/Foundation/InteractiveExperiences/WinUI/Runtime/DWrite 组件包，去掉用不到的 AI/ML（onnxruntime 23.6 MB、DirectML 18.7 MB）、Search、Widgets，省约 53 MB；关闭 `PublishReadyToRun`（启动无可测差异：553 ms 对 567 ms，却让 `Microsoft.Windows.SDK.NET.dll` 56.7 → 24.9 MB，省约 50 MB）；`publish-portable.ps1` 新增 `-Mode SelfContained|FrameworkDependent` 与 `-SevenZip`：精简版目录 40 MB（ZIP 11.2 MB / 7z 6.5 MB，要求 .NET 10 Desktop Runtime 与 Windows App Runtime 2.7），自包含版目录 174 MB（ZIP 70.3 MB）；`build-msi.ps1` 固定用自包含发布。实测 Core 140 + Rendering 74 全部通过，两种形态均能打开 `player.mdl`（119 FPS）。裁剪版（86 MB）因 Vortice/COM 被裁后 Direct3D 初始化失败，确认不可用。同步 §1.1/1.2/1.4、§2 D15、§3、§4、§10.2/10.4、README |
 | v4.0 | 2026-12-08 | 版本 0.2.0：性能与可测试性改造。蒙皮按姿态版本去重（每帧 3 次 → 1 次，实测 3.0×）；`IModelCommand.AffectedTextures` + `ModelChangedEventArgs.AffectedTextures` 让单张纹理编辑只重传该纹理（45 纹理模型实测 11.7×，11 纹理 3.6×）；`SkinBatch` 抽为纯函数 `Rendering/Scene/Skinner`。可测性抽层：`Core/Presentation/ModelQcFormat`（QC 串）、`Core/Presentation/MeshComboModel`（下拉框索引）、`Core/Mdl/GroundOffset`（离地偏移）、`Rendering/Device/BufferUpload`（上传 Box）。删除 10 个全库无引用成员（73 行）。测试 214 → 284（新增 QC 格式、网格下拉框、离地偏移、上传范围、不变量、模糊测试、撤销代数律、名称编解码穷举、引用完整性），新增 `bench/` 基准工程与 `docs/BUG_PROPERTY_MAP.md`、`docs/DELETION_AUDIT.md`、`docs/INVARIANTS.md` |
 | v4.1 | 2026-12-10 | 启动耗时优化：新增 `Services/StartupProbe`（由 `HLMV_STARTUP_LOG` 环境变量开启，未设置时零开销）与 `bench/startup/measure-startup.ps1`、`capture-window.ps1`；主窗口把不影响首帧的工作推迟到首帧之后（`DeferUntilFirstFrame`：工具栏提示、复制支持、语言按钮文案、标题栏图标、Mica 背景、系统绘制按钮颜色、单实例管道订阅）；`TabView` 改为打开第一个标签时才创建（`CreateTabs`）；`settings.json` 进程内只读一次（`SettingsService` 缓存，`Save` 同步更新）；`ApplyThemeMode` 仅在取值变化时写 `RequestedTheme`，并可推迟系统按钮颜色；`GraphicsDevice` 只在 Debug 构建且挂了调试器时才请求 D3D 调试层；Mica 只在 `MicaController.IsSupported()` 为真时挂上；`ModifiedTabs` 与 `RelocalizeShell` 在 `_tabs` 为空时不碰 `TabView`。窗口外观拆成两段：`backdrop`（图标与 Mica）紧跟首帧，`system-colors`（10 次同步 DWM 调用）走低优先级队列，带模型时让三维视图初始化先跑。Release 自包含版实测（同机交替各 3 轮 × 7 次、取中位数）：空启动窗口出现 374 → 358 ms、首帧 466 → 451 ms；带模型窗口出现 482 → 469 ms、模型首帧 853 → 853 ms（无变化，D3D 建设备与着色器编译本来就在首帧之后）。测试 284/284 通过，构建 0 警告。同步 README「启动耗时」与 `bench/startup/README.md` |
+| v4.2 | 2026-12-10 | 外部纹理 `T.mdl` 适配：`StudioModelLoader.ReadTextures` 的触发条件由「`numtextures > 0` 且纹理表偏移为 0」改为「`numtextures <= 0` 或纹理表偏移为 0」，覆盖 studiomdl 的两种外部纹理形态。Sven Co-op 的 `babygarg.mdl` 主文件 `numtextures`/`textureindex`/`texturedata` 与皮肤表三项全是 0，贴图全在 `babygargT.mdl`（`numtextures=20`、`numskinref=20`、`numskinfamilies=1`），旧条件对这类模型永远不成立，因此以前只能显示白模。现在按大小写不敏感查找加载 T 文件的纹理表与皮肤表（`IsExternal = true`）；T 文件缺失或损坏（`MdlFormatException` / `IOException` / `UnauthorizedAccessException`）时给出告警并回退白模（着色器 `Options.x == 0` 时基色纯白）。`StudioModelWriter` 的外部纹理判定同步改为「主文件纹理数量为 0 或纹理表偏移为 0」，编辑 T 模型贴图后保存只写 `T.mdl`、不动主文件。新增 `ModelWithoutTextureTable_LoadsTexturesFromSiblingTFile`、`ModelWithoutTextureTable_MissingTFile_FallsBackToWhiteModel`、`ModelWithoutTextureTable_CorruptTFile_FallsBackToWhiteModel` 与 `Save_ModelWithoutTextureTable_WritesTextureFileOnly`；测试 Core 201/201、Rendering 87/87，构建 0 警告。真实模型实测：带 T 文件 20 张纹理全部解析（`file[0] refs=20`，20 个网格 SkinRef 无一落空，窗口截图见纹理正常），删掉 T 文件后同一模型显示白模。同步 README、§1.2、§5.9、§11.2、`docs/INVARIANTS.md` |

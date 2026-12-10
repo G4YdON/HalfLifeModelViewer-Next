@@ -148,6 +148,65 @@ public sealed class StudioModelWriterTests
     }
 
     [Fact]
+    public void Save_ModelWithoutTextureTable_WritesTextureFileOnly()
+    {
+        // 主文件 numtextures == 0：贴图在 <name>T.mdl 里，保存必须只动那个文件。
+        string path = CopyModel("tableless.mdl");
+        byte[] mainBefore = File.ReadAllBytes(path);
+        byte[] patched = (byte[])mainBefore.Clone();
+        foreach (int offset in new[] { 180, 184, 188, 192, 196, 200 })
+        {
+            BitConverter.GetBytes(0).CopyTo(patched, offset);
+        }
+
+        File.WriteAllBytes(path, patched);
+
+        string texturePath = Path.Combine(Path.GetDirectoryName(path)!, "tablelessT.mdl");
+        File.WriteAllBytes(texturePath, mainBefore);
+
+        StudioModelDocument document = StudioModelLoader.Load(path).Document;
+        Assert.Equal(11, document.Textures.Count);
+        Assert.All(document.Textures, texture => Assert.True(texture.IsExternal));
+
+        var stack = new UndoStack(document);
+        stack.Execute(new SetTextureFlagsCommand(2, StudioTextureFlags.FullBright));
+
+        IReadOnlyList<string> written = StudioModelWriter.Save(document);
+
+        Assert.Single(written);
+        Assert.Equal(texturePath, written[0]);
+        Assert.Equal(patched, File.ReadAllBytes(path));
+        Assert.Equal(
+            StudioTextureFlags.FullBright,
+            StudioModelLoader.Load(path).Document.Textures[2].Flags);
+    }
+
+    [Fact]
+    public void Save_ModelWithoutTextureTable_TextureFileMissing_Throws()
+    {
+        string path = CopyModel("tablelessmissing.mdl");
+        byte[] patched = File.ReadAllBytes(path);
+        foreach (int offset in new[] { 180, 184, 188, 192, 196, 200 })
+        {
+            BitConverter.GetBytes(0).CopyTo(patched, offset);
+        }
+
+        File.WriteAllBytes(path, patched);
+
+        string texturePath = Path.Combine(Path.GetDirectoryName(path)!, "tablelessmissingT.mdl");
+        File.WriteAllBytes(texturePath, File.ReadAllBytes(TestPaths.PlayerModel));
+
+        StudioModelDocument document = StudioModelLoader.Load(path).Document;
+        Assert.Equal(11, document.Textures.Count);
+        Assert.All(document.Textures, texture => Assert.True(texture.IsExternal));
+
+        // 加载之后外部纹理文件被移走：保存必须报错，不能把纹理写进本来就没有纹理表的主文件。
+        File.Delete(texturePath);
+
+        Assert.Throws<MdlSaveException>(() => StudioModelWriter.Save(document));
+    }
+
+    [Fact]
     public void Save_RejectsUnencodableName()
     {
         string path = CopyModel("badname.mdl");

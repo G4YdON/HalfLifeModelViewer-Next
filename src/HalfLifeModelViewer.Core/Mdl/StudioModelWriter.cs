@@ -125,7 +125,8 @@ public static class StudioModelWriter
 
         if (document.Textures.Count > 0)
         {
-            if (layout.Count > 0 && layout.Index == 0)
+            // 主文件没有纹理表（numtextures == 0，GoldSrc 的 <name>T.mdl 惯例）同样表示纹理在外部文件里。
+            if (layout.Count == 0 || layout.Index == 0)
             {
                 // 纹理表在主文件之外：改 <name>T.mdl，主文件不动。
                 string fileName = ModelFiles.SidecarName(mainPath, "T");

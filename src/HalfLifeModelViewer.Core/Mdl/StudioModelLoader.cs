@@ -596,7 +596,11 @@ public static class StudioModelLoader
         StudioHeader textureHeader = header;
         bool isExternal = false;
 
-        if (header.NumTextures > 0 && header.TextureIndex == 0)
+        // GoldSrc 的惯例：纹理表可以整体放在同目录的 <name>T.mdl 里。这类模型的主文件把
+        // 纹理数量与纹理表偏移都写成 0（studiomdl 早期输出的一种形态），贴图与皮肤表都在
+        // T 文件里。因此「没有纹理」（numtextures <= 0）和「纹理表偏移为 0」（指向外部文件）
+        // 两种迹象都当作「贴图在 T 文件里」。
+        if (header.NumTextures <= 0 || header.TextureIndex == 0)
         {
             string fileName = ModelFiles.SidecarName(fullPath, "T");
             string? texturePath = ModelFiles.FindSibling(fullPath, fileName);
@@ -605,7 +609,7 @@ public static class StudioModelLoader
             {
                 diagnostics.Add(new LoadDiagnostic(
                     DiagnosticSeverity.Warning,
-                    $"External texture file {fileName} does not exist, texture unavailable.",
+                    $"External texture file {fileName} does not exist, the model is shown as a white model.",
                     fullPath));
                 return (Array.Empty<StudioTexture>(), Array.Empty<StudioSkinFamily>());
             }
@@ -616,9 +620,9 @@ public static class StudioModelLoader
                 var buffer = new MdlBuffer(bytes, texturePath);
                 StudioHeader externalHeader = ReadHeader(buffer, requireName: false);
 
-                if (externalHeader.NumTextures == 0)
+                if (externalHeader.NumTextures <= 0 || externalHeader.TextureIndex == 0)
                 {
-                    throw new MdlFormatException("Texture file contains no textures.");
+                    throw new MdlFormatException("Texture file contains no texture table.");
                 }
 
                 textureBuffer = buffer;
@@ -633,7 +637,7 @@ public static class StudioModelLoader
                     texturePath));
                 return (Array.Empty<StudioTexture>(), Array.Empty<StudioSkinFamily>());
             }
-            catch (IOException ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 diagnostics.Add(new LoadDiagnostic(
                     DiagnosticSeverity.Warning,
