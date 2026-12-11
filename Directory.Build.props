@@ -15,4 +15,13 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
+  <!--
+    Release 不生成调试符号：分发目录（Portable ZIP / MSI）里的 exe 与 dll 不带 .pdb，
+    由工程配置保证，不依赖发布脚本事后删除。Debug 配置照常生成完整符号便于调试。
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
 </Project>

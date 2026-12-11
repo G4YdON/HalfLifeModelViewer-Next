@@ -47,7 +47,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "发布失败，退出码 $LASTEXITCODE"
 }
 
-# 发布包不包含调试符号。
+# 工程在 Release 下已声明 DebugType=none，发布目录本来就没有 PDB；这里保留一次清理作为兜底。
 Get-ChildItem $outputDir -Filter *.pdb -Recurse | Remove-Item -Force -Confirm:$false
 
 # 许可文件随发布包分发，满足 MIT 的“附带版权与许可声明”要求。
