@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 
 /// <summary>Render Mode、Opacity与Display开关。</summary>
-internal sealed class ModelDisplayPage : InspectorPageBase
+internal sealed partial class ModelDisplayPage : InspectorPageBase
 {
     private static readonly string[] ModeNames =
     {

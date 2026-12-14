@@ -10,7 +10,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// 光照设置：光源方向用“水平 / 垂直角度”两个滑条调整，光色用调色器改；
 /// 方向以单位向量存进 <see cref="RenderSettings.LightDirection"/>，角度只在这里换算。
 /// </summary>
-internal sealed class LightingPage : InspectorPageBase
+internal sealed partial class LightingPage : InspectorPageBase
 {
     private double _yawDegrees;
     private double _pitchDegrees;

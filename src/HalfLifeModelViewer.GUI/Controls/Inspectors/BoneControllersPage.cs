@@ -1,4 +1,4 @@
-﻿using HalfLifeModelViewer.Core.Editing;
+using HalfLifeModelViewer.Core.Editing;
 using HalfLifeModelViewer.Core.Mdl;
 using HalfLifeModelViewer.Rendering;
 using HalfLifeModelViewer.GUI.Services;
@@ -13,7 +13,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// Show All 与 Selectable 控制三维显示与鼠标点选。
 /// 控件只构建一次，切换条目时只回填数值，避免重播控件动画。
 /// </summary>
-internal sealed class BoneControllersPage : InspectorPageBase
+internal sealed partial class BoneControllersPage : InspectorPageBase
 {
     private static readonly string[] AxisNames = ["X", "Y", "Z", "XR", "YR", "ZR"];
 

@@ -19,7 +19,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// <see cref="TextureView"/> 里（与参考项目一致），倍率与 UV 开关由它保存；
 /// 标志、名称与导入通过撤销栈进入文档。
 /// </summary>
-internal sealed class TexturesPage : InspectorPageBase
+internal sealed partial class TexturesPage : InspectorPageBase
 {
     private const double SliderLabelWidth = 120;
 

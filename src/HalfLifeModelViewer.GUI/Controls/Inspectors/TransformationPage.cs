@@ -11,7 +11,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// 整体变换：旋转、缩放与位移。与参考项目不同，这里的数值是绝对量——每次都从模型加载时的
 /// 数据重新计算，重复应用同一个数值不会累积；撤销栈里的一条命令对应一次 Apply。
 /// </summary>
-internal sealed class TransformationPage : InspectorPageBase
+internal sealed partial class TransformationPage : InspectorPageBase
 {
     private enum TransformMode
     {

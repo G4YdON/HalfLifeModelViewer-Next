@@ -19,7 +19,7 @@ namespace HalfLifeModelViewer.GUI.Controls;
 /// 左键拖动平移，右键拖动或滚轮缩放，可选叠加 UV 线框。
 /// 倍率与 UV 选项保存在本实例中，切换纹理时保留；位图在 CPU 上合成，不占用 GPU 资源。
 /// </summary>
-internal sealed class TextureView : UserControl
+internal sealed partial class TextureView : UserControl
 {
     public const double ScaleMinimum = 0.1;
     public const double ScaleMaximum = 20;

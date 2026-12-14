@@ -1,6 +1,7 @@
-﻿# 生成每用户 MSI：先做自包含发布，再把 artifacts\app-win-x64 打进安装包。
+# 生成每用户 MSI：先做自包含发布，再把 artifacts\app-win-x64 打进安装包。
 [CmdletBinding()]
 param(
+    [ValidateSet('Release')]
     [string] $Configuration = 'Release'
 )
 
@@ -30,7 +31,7 @@ if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($version)) {
     throw '无法读取版本号'
 }
 
-& (Join-Path $PSScriptRoot 'publish-portable.ps1') -Configuration $Configuration -Mode SelfContained
+& (Join-Path $PSScriptRoot 'publish-portable.ps1') -Configuration $Configuration
 
 $publishDir = Join-Path $root 'artifacts\app-win-x64'
 $msiPath = Join-Path $root "artifacts\HalfLifeModelViewer-Next-$version-x64.msi"

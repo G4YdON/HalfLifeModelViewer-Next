@@ -10,7 +10,7 @@ namespace HalfLifeModelViewer.GUI.Controls;
 /// <c>SegmentContainerStyle</c> / <c>SegmentToggleStyle</c> 里，XAML 与代码共用）。
 /// 再次点击已选中的段不会取消选择。
 /// </summary>
-internal sealed class SegmentedControl : UserControl
+internal sealed partial class SegmentedControl : UserControl
 {
     private readonly List<ToggleButton> _buttons = [];
     private readonly Grid _segments;

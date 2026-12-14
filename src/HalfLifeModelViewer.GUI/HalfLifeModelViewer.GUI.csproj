@@ -20,21 +20,32 @@
     -->
     <EnableMsixTooling>true</EnableMsixTooling>
     <Nullable>enable</Nullable>
+    <!-- CsWinRT 的 AOT 代码生成会为泛型 WinRT 投影发出 unsafe 代码。 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- 发布未显式指定配置时也默认使用 Release，从而应用下面的发布设置。 -->
+    <PublishRelease>true</PublishRelease>
     <!-- 自己提供入口点（Program.cs）：要在 Application.Start 之前决定本次启动是转发给已运行的实例还是自己开窗口。 -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
 
   <!--
-    发布：默认自包含 .NET 与 Windows App SDK（自包含版），发布脚本用命令行覆盖成精简版。
-    裁剪关闭：WinUI 与 Vortice/COM 互操作不支持裁剪，裁剪后 Direct3D 初始化直接失败。
-    R2R 关闭：实测对启动时间没有可测收益，却让 Microsoft.Windows.SDK.NET.dll 从 25 MB 涨到 57 MB，
-    整个发布目录多出约 50 MB。
+    发布：自包含 .NET 与 Windows App SDK。Release 启用 Native AOT、ReadyToRun 与裁剪，
+    优化首次冷启动；发布脚本不再覆盖这些发布状态。
   -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <SelfContained>true</SelfContained>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <PublishTrimmed>false</PublishTrimmed>
-    <PublishReadyToRun>false</PublishReadyToRun>
+    <PublishAot>true</PublishAot>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!--
+      SharpGen.Runtime 2.4.2-beta（Vortice 的依赖）的反射回退路径会报 IL2067/IL2072；
+      Direct3D 路径已由生成的静态 COM 绑定覆盖并在实测中正常工作。只放宽这两条第三方
+      裁剪分析警告，其余 C#、WinRT 与 ILC 警告仍按错误处理。
+    -->
+    <NoWarn>$(NoWarn);IL2067;IL2072</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

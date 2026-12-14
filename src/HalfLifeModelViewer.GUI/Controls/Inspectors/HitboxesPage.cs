@@ -13,7 +13,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// 详情区只构建一次：没有选中条目时控件仍然显示，只是空白并禁用，
 /// 与 Attachments / Bone Controllers 页的布局一致。文档变化时只回填数值。
 /// </summary>
-internal sealed class HitboxesPage : InspectorPageBase
+internal sealed partial class HitboxesPage : InspectorPageBase
 {
     private CheckBox? _showAll;
     private CheckBox? _selectable;

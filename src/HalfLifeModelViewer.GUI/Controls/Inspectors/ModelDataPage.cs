@@ -14,7 +14,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// 修改通过撤销栈进入文档；名称、ID/版本、长度、结构计数与诊断信息保持只读。
 /// 页面只构建一次，编辑后就地回填，避免每次提交都丢失焦点。
 /// </summary>
-internal sealed class ModelDataPage : InspectorPageBase
+internal sealed partial class ModelDataPage : InspectorPageBase
 {
     private static readonly (StudioModelFlags Flag, string Label)[] FlagOptions =
     [

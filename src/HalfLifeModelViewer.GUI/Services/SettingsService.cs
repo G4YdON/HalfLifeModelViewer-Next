@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace HalfLifeModelViewer.GUI.Services;
 
@@ -31,7 +32,7 @@ public static class SettingsService
             }
 
             string json = File.ReadAllText(FilePath);
-            var settings = JsonSerializer.Deserialize<AppSettings>(json);
+            var settings = JsonSerializer.Deserialize(json, SettingsJsonContext.Default.AppSettings);
             return (settings ?? AppSettings.Default).Sanitized();
         }
         catch (Exception)
@@ -45,11 +46,15 @@ public static class SettingsService
         ArgumentNullException.ThrowIfNull(settings);
 
         AppSettings sanitized = settings.Sanitized();
-        string json = JsonSerializer.Serialize(sanitized, new JsonSerializerOptions
-        {
-            WriteIndented = true,
-        });
+        string json = JsonSerializer.Serialize(sanitized, SettingsJsonContext.Default.AppSettings);
         File.WriteAllText(FilePath, json);
         _cached = sanitized;
     }
+}
+
+/// <summary>settings.json 的 System.Text.Json 源生成上下文；Native AOT 下不依赖反射序列化。</summary>
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(AppSettings))]
+internal partial class SettingsJsonContext : JsonSerializerContext
+{
 }

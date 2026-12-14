@@ -236,60 +236,60 @@
             SelectionChanged="OnSectionChanged">
                 <NavigationView.MenuItems>
                     <NavigationViewItemHeader x:Name="NavViewHeader" x:Uid="Nav_View" />
-                    <NavigationViewItem x:Name="NavCamerasItem" x:Uid="Nav_Cameras" Tag="Cameras" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavCamerasItem" x:Uid="Nav_Cameras" Tag="Cameras">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE722;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavSceneItem" x:Uid="Nav_Scene" Tag="Scene" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavSceneItem" x:Uid="Nav_Scene" Tag="Scene">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE74C;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavModelDisplayItem" x:Uid="Nav_ModelDisplay" Tag="ModelDisplay" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavModelDisplayItem" x:Uid="Nav_ModelDisplay" Tag="ModelDisplay">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE7B3;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavLightingItem" x:Uid="Nav_Lighting" Tag="Lighting" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavLightingItem" x:Uid="Nav_Lighting" Tag="Lighting">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xEA80;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
                     <NavigationViewItemHeader x:Name="NavModelHeader" x:Uid="Nav_Model" />
-                    <NavigationViewItem x:Name="ModelDataSection" x:Uid="Nav_ModelData" Tag="ModelData" IsSelected="True" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="ModelDataSection" x:Uid="Nav_ModelData" Tag="ModelData" IsSelected="True">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavSequencesItem" x:Uid="Nav_Sequences" Tag="Sequences" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavSequencesItem" x:Uid="Nav_Sequences" Tag="Sequences">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE768;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavBodyPartsItem" x:Uid="Nav_BodyParts" Tag="BodyParts" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavBodyPartsItem" x:Uid="Nav_BodyParts" Tag="BodyParts">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE81E;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavTexturesItem" x:Uid="Nav_Textures" Tag="Textures" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavTexturesItem" x:Uid="Nav_Textures" Tag="Textures">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE7AA;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
                     <NavigationViewItemHeader x:Name="NavStructureHeader" x:Uid="Nav_Structure" />
-                    <NavigationViewItem x:Name="NavBonesItem" x:Uid="Nav_Bones" Tag="Bones" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavBonesItem" x:Uid="Nav_Bones" Tag="Bones">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE776;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavBoneControllersItem" x:Uid="Nav_BoneControllers" Tag="BoneControllers" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavBoneControllersItem" x:Uid="Nav_BoneControllers" Tag="BoneControllers">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE9F5;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavAttachmentsItem" x:Uid="Nav_Attachments" Tag="Attachments" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavAttachmentsItem" x:Uid="Nav_Attachments" Tag="Attachments">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE718;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavHitboxesItem" x:Uid="Nav_Hitboxes" Tag="Hitboxes" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavHitboxesItem" x:Uid="Nav_Hitboxes" Tag="Hitboxes">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xF158;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
 
                     <NavigationViewItemSeparator />
                     <NavigationViewItemHeader x:Name="NavOtherHeader" x:Uid="Nav_Other" />
-                    <NavigationViewItem x:Name="NavTransformationItem" x:Uid="Nav_Transformation" Tag="Transformation" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}">
+                    <NavigationViewItem x:Name="NavTransformationItem" x:Uid="Nav_Transformation" Tag="Transformation">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE93A;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                 </NavigationView.MenuItems>
                 <NavigationView.FooterMenuItems>
-                    <NavigationViewItem x:Name="NavSettingsItem" x:Uid="Nav_Settings" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}" SelectsOnInvoked="False" Tapped="OnSettingsTapped">
+                    <NavigationViewItem x:Name="NavSettingsItem" x:Uid="Nav_Settings" SelectsOnInvoked="False" Tapped="OnSettingsTapped">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
-                    <NavigationViewItem x:Name="NavAboutItem" x:Uid="Nav_About" ToolTipService.ToolTip="{Binding Content, RelativeSource={RelativeSource Self}}" SelectsOnInvoked="False" Tapped="OnAboutTapped">
+                    <NavigationViewItem x:Name="NavAboutItem" x:Uid="Nav_About" SelectsOnInvoked="False" Tapped="OnAboutTapped">
                         <NavigationViewItem.Icon><FontIcon Glyph="&#xE946;" /></NavigationViewItem.Icon>
                     </NavigationViewItem>
                 </NavigationView.FooterMenuItems>
@@ -351,8 +351,7 @@
                     Foreground="Black"
                     TextAlignment="Right"
                     TextTrimming="CharacterEllipsis"
-                    TextWrapping="NoWrap"
-                    ToolTipService.ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                    TextWrapping="NoWrap" />
             </Grid>
         </Border>
     </Grid>

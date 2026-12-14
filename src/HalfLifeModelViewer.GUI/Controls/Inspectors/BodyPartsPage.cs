@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 
 /// <summary>身体Part页：Part、Submodel、Skin三段内容竖直平铺。</summary>
-internal sealed class BodyPartsPage : InspectorPageBase
+internal sealed partial class BodyPartsPage : InspectorPageBase
 {
     private ComboBox? _parts;
     private ComboBox? _subParts;

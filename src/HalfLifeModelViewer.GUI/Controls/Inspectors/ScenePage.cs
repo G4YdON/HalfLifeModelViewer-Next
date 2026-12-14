@@ -7,7 +7,7 @@ using Microsoft.UI.Xaml.Controls;
 namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 
 /// <summary>场景背景色、Ground与Reference Overlay开关。</summary>
-internal sealed class ScenePage : InspectorPageBase
+internal sealed partial class ScenePage : InspectorPageBase
 {
     public override void Refresh()
     {

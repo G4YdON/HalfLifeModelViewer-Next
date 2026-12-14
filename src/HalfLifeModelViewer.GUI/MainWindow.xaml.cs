@@ -127,7 +127,7 @@ public sealed partial class MainWindow : Window
     /// <summary>工具栏提示、状态栏复制支持与语言按钮文案：只影响文字，不影响布局。</summary>
     private void ApplyStartupLocalizationAndCopySupport()
     {
-        // 工具栏的提示文字含快捷键，放在代码里统一从资源取；导航项则直接绑定 Content。
+        // 工具栏的提示文字含快捷键，放在代码里统一从资源取；导航项提示也在首帧后由代码设置。
         ToolTipService.SetToolTip(OpenButton, Strings.Get("Main_OpenToolTip"));
         ToolTipService.SetToolTip(SaveButton, Strings.Get("Main_SaveToolTip"));
         ToolTipService.SetToolTip(ScreenshotButton, Strings.Get("Main_ScreenshotToolTip"));
@@ -139,6 +139,7 @@ public sealed partial class MainWindow : Window
         CopySupport.Attach(FilePathText);
 
         UpdateLanguageButton();
+        ApplyNavigationToolTips();
     }
 
     /// <summary>
@@ -317,6 +318,7 @@ public sealed partial class MainWindow : Window
         ToolTipService.SetToolTip(ScreenshotButton, Strings.Get("Main_ScreenshotToolTip"));
         ToolTipService.SetToolTip(UndoButton, Strings.Get("Main_UndoToolTip"));
         ToolTipService.SetToolTip(RedoButton, Strings.Get("Main_RedoToolTip"));
+        ApplyNavigationToolTips();
 
         NavViewHeader.Content = Strings.GetUid("Nav_View", "Content");
         NavCamerasItem.Content = Strings.GetUid("Nav_Cameras", "Content");
@@ -371,6 +373,29 @@ public sealed partial class MainWindow : Window
         string text = Strings.Format("Language_ButtonToolTip", current, target);
         ToolTipService.SetToolTip(LanguageButton, text);
         AutomationProperties.SetName(LanguageButton, text);
+    }
+
+    /// <summary>
+    /// 导航项提示文字。原先由 XAML 反射绑定到自身 Content；AOT 下改为直接取同一份本地化文案，
+    /// 同时保留首次绘制后再设置的启动顺序。
+    /// </summary>
+    private void ApplyNavigationToolTips()
+    {
+        ToolTipService.SetToolTip(NavCamerasItem, Strings.GetUid("Nav_Cameras", "Content"));
+        ToolTipService.SetToolTip(NavSceneItem, Strings.GetUid("Nav_Scene", "Content"));
+        ToolTipService.SetToolTip(NavModelDisplayItem, Strings.GetUid("Nav_ModelDisplay", "Content"));
+        ToolTipService.SetToolTip(NavLightingItem, Strings.GetUid("Nav_Lighting", "Content"));
+        ToolTipService.SetToolTip(ModelDataSection, Strings.GetUid("Nav_ModelData", "Content"));
+        ToolTipService.SetToolTip(NavSequencesItem, Strings.GetUid("Nav_Sequences", "Content"));
+        ToolTipService.SetToolTip(NavBodyPartsItem, Strings.GetUid("Nav_BodyParts", "Content"));
+        ToolTipService.SetToolTip(NavTexturesItem, Strings.GetUid("Nav_Textures", "Content"));
+        ToolTipService.SetToolTip(NavBonesItem, Strings.GetUid("Nav_Bones", "Content"));
+        ToolTipService.SetToolTip(NavBoneControllersItem, Strings.GetUid("Nav_BoneControllers", "Content"));
+        ToolTipService.SetToolTip(NavAttachmentsItem, Strings.GetUid("Nav_Attachments", "Content"));
+        ToolTipService.SetToolTip(NavHitboxesItem, Strings.GetUid("Nav_Hitboxes", "Content"));
+        ToolTipService.SetToolTip(NavTransformationItem, Strings.GetUid("Nav_Transformation", "Content"));
+        ToolTipService.SetToolTip(NavSettingsItem, Strings.GetUid("Nav_Settings", "Content"));
+        ToolTipService.SetToolTip(NavAboutItem, Strings.GetUid("Nav_About", "Content"));
     }
 
     /// <summary>深色模式按钮：按“跟随系统 → 浅色 → 深色”循环切换本窗口主题，并保存到 settings.json。</summary>
@@ -491,7 +516,11 @@ public sealed partial class MainWindow : Window
 
     /// <summary>顶部栏显示当前活动标签的模型完整路径；无模型时清空。</summary>
     private void UpdateFilePath()
-        => FilePathText.Text = ActiveView?.Tab?.SourcePath ?? string.Empty;
+    {
+        string path = ActiveView?.Tab?.SourcePath ?? string.Empty;
+        FilePathText.Text = path;
+        ToolTipService.SetToolTip(FilePathText, path);
+    }
 
     /// <summary>在状态栏显示错误信息；供未处理异常的全局处理使用。</summary>
     public void ReportError(string message)

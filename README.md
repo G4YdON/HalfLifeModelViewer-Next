@@ -75,30 +75,25 @@ dotnet run   --project .\src\HalfLifeModelViewer.GUI\HalfLifeModelViewer.GUI.csp
 
 ## 发布
 
-两种形态，按目标机是否愿意预装运行时选：
+只提供自包含的 Release 发布：目录自带 Windows App SDK 运行时，目标机不需要预装 .NET 或 Windows App Runtime。
+打包脚本只接受 Release 与 SelfContained，不再提供会绕过 AOT／裁剪设置的框架依赖精简版。
 
 ```powershell
-# 自包含（默认）：带 .NET 10 与 Windows App SDK 运行时，目标机什么都不用装，约 174 MB
+# 自包含 AOT 版：发布目录约 70 MB，ZIP 约 28 MB
 powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1
 
-# 精简版（不带运行时）：约 40 MB，目标机需预装 .NET 10 Desktop Runtime 与 Windows App Runtime 2.7
-powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1 -Mode FrameworkDependent
-
 # 额外生成 .7z（LZMA2，体积约为 ZIP 的 55–60%，需要本机装 7-Zip）
-powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1 -Mode FrameworkDependent -SevenZip
+powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1 -SevenZip
 
 # MSI 固定用自包含发布，先发布再打包
 powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1
 ```
 
-精简版要求目标机预装 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)与 [Windows App Runtime 2.7](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)（运行 `WindowsAppRuntimeInstall-x64.exe`）；自包含版两者都不需要。
-
 产物在 `artifacts/`（已忽略）：
 
 | 形态 | 发布目录 | 压缩包 |
 |---|---|---|
-| 自包含 | `artifacts/app-win-x64/` | `HalfLifeModelViewer-Next-<version>-win-x64-portable.zip`（`.7z` 可选） |
-| 精简版 | `artifacts/app-win-x64-lite/` | `HalfLifeModelViewer-Next-<version>-win-x64-lite.zip`（`.7z` 可选） |
+| 自包含 AOT | `artifacts/app-win-x64/` | `HalfLifeModelViewer-Next-<version>-win-x64-portable.zip`（`.7z` 可选） |
 | MSI | — | `HalfLifeModelViewer-Next-<version>-x64.msi` |
 
 MSI 用 `installer/HalfLifeModelViewer.wxs`（WiX v4 架构，WiX 5 构建）安装到
@@ -108,24 +103,23 @@ MSI 用 `installer/HalfLifeModelViewer.wxs`（WiX v4 架构，WiX 5 构建）安
 安装包和 exe 都没有代码签名，Windows 会提示「未知发布者」，SmartScreen 也可能拦一次。
 所以默认发 Portable ZIP：解压即用，升级就是覆盖目录；MSI 留给需要开始菜单入口和卸载项的场景。
 
-### 为什么精简版里没有那一堆 `xx-XX` 文件夹
-
-自包含发布把 Windows App SDK 的 WinUI 3 运行时整套带在目录里，其中包含 87 种语言的
-`Microsoft.ui.xaml.dll.mui` / `Microsoft.UI.Xaml.Phone.dll.mui`（合计约 3.8 MB）。这些是
-WinUI 控件自身的翻译资源，不是本应用的界面文本（后者在 `HalfLifeModelViewer-Next.pri`
-与 `Strings/` 里）。精简版不打包 Windows App SDK，语言资源由系统里的 Windows App Runtime
-提供，所以目录里不会出现。自包含版保留全套，删掉非中英文只省约 3 MB，不值得冒漏翻译的风险。
-
 ### 体积构成与取舍
 
 - `Microsoft.WindowsAppSDK` 元包会连带 AI/ML（onnxruntime 24 MB + DirectML 19 MB 等）、
   Search、Widgets，本应用一个都不用；工程已改为按组件包引用，省约 53 MB。
-- `PublishReadyToRun` 对启动时间没有可测收益（553 ms 对 567 ms），却让
-  `Microsoft.Windows.SDK.NET.dll` 从 25 MB 涨到 57 MB，因此关闭。
-- 裁剪（`PublishTrimmed`）能把自包含版压到 86 MB，但 Vortice/COM 互操作被裁掉后
-  Direct3D 初始化直接失败，WinUI 也不支持裁剪，不可用。
+- Release 发布配置启用 `PublishAot=true`、`PublishTrimmed=true`、`TrimMode=full` 与
+  `PublishReadyToRun=true`，同时保持 `SelfContained=true`、`WindowsAppSDKSelfContained=true`，
+  并在 Release 下不生成 PDB。
+- Native AOT 由 ILC 生成单个原生主程序（约 9.3 MB），不携带 CoreCLR／JIT 与托管 BCL；
+  发布目录约 70.5 MB，其中约 50.9 MB 是 Windows App SDK 的原生 DLL。Windows App SDK 自带
+  87 种语言的 WinUI 翻译资源（合计约 3.8 MB），删除非中英文只省约 3 MB，仍保留全套。
+- `PublishReadyToRun=true` 与原生 AOT 同时声明，但该产物不含 CoreCLR，R2R 无法再为它
+  预编译托管代码；实际冷启动收益来自 Native AOT 与裁剪。
 
 ### 启动耗时
+
+> 下表和分阶段结论记录的是启用 Native AOT 之前的 Release 自包含版基线；当前 Release 已切换为
+> Native AOT，尚未按相同口径重新整理对比数据。测量命令仍可直接用于当前发布产物。
 
 启动路径按「首帧之前只做必须做的事」整理过：能推迟到第一帧之后的界面工作都推迟了
 （工具栏提示、复制与语言按钮文案、标题栏图标、Mica 背景、系统绘制按钮的颜色、单实例管道订阅），

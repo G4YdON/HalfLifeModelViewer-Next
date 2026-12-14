@@ -841,7 +841,7 @@ public sealed partial class SceneView : UserControl
 
         try
         {
-            GetPanelNative().SetSwapChain(0);
+            SetPanelSwapChain(0);
         }
         catch (Exception)
         {
@@ -1003,7 +1003,7 @@ public sealed partial class SceneView : UserControl
 
     private void BindToPanel(SwapChainTarget target)
     {
-        var hr = GetPanelNative().SetSwapChain(target.NativeSwapChain);
+        var hr = SetPanelSwapChain(target.NativeSwapChain);
         if (hr < 0)
         {
             throw new InvalidOperationException(Strings.Format("Scene_SwapChainBindFailed", hr.ToString("X8")));
@@ -1011,23 +1011,26 @@ public sealed partial class SceneView : UserControl
     }
 
     /// <summary>
-    /// 取面板的 ISwapChainPanelNative。经典 COM 互操作：先 QI，再交给运行时创建 RCW，
-    /// 避免手工函数指针调用。
+    /// 通过 ISwapChainPanelNative::SetSwapChain 绑定交换链。WinUI 3 没有把该接口投影成
+    /// WinRT 类型；Native AOT 不支持把经典 [ComImport] 接口强转到 WinRT 对象上，所以这里
+    /// 先手工 QI，再按原生的 IUnknown 派生接口布局调用第 4 个虚表槽（索引 3）。
     /// </summary>
-    private ISwapChainPanelNative GetPanelNative()
+    private unsafe int SetPanelSwapChain(nint swapChain)
     {
-        var iid = typeof(ISwapChainPanelNative).GUID;
+        Guid iid = new("63aad0b8-7c24-40ff-85a8-640d944cc325");
         var unknown = ((WinRT.IWinRTObject)Panel).NativeObject.ThisPtr;
         // .NET 10 起 QueryInterface 的 IID 参数是 in Guid，传 ref 会触发 CS9191（本项目按错误处理）。
         var hr = Marshal.QueryInterface(unknown, in iid, out var nativePointer);
         if (hr < 0)
         {
-            throw new InvalidOperationException(Strings.Format("Scene_SwapChainPanelUnsupported", hr.ToString("X8")));
+            return hr;
         }
 
         try
         {
-            return (ISwapChainPanelNative)Marshal.GetObjectForIUnknown(nativePointer);
+            nint* vtable = *(nint**)nativePointer;
+            var setSwapChain = (delegate* unmanaged[Stdcall]<nint, nint, int>)vtable[3];
+            return setSwapChain(nativePointer, swapChain);
         }
         finally
         {
@@ -1419,7 +1422,7 @@ public sealed partial class SceneView : UserControl
         {
             try
             {
-                GetPanelNative().SetSwapChain(0);
+                SetPanelSwapChain(0);
             }
             catch (Exception)
             {
@@ -1441,17 +1444,4 @@ public sealed partial class SceneView : UserControl
 
         _isInitialized = false;
     }
-}
-
-/// <summary>
-/// SwapChainPanel 的原生绑定接口。WinUI 3 没有把它投影成 WinRT 类型，
-/// 只能按经典 COM 接口查询。
-/// </summary>
-[ComImport]
-[Guid("63aad0b8-7c24-40ff-85a8-640d944cc325")]
-[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-internal interface ISwapChainPanelNative
-{
-    [PreserveSig]
-    int SetSwapChain(nint swapChain);
 }

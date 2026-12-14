@@ -16,7 +16,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// 属性修改通过撤销栈进入文档；保存时由 <c>StudioModelWriter</c> 就地写回主文件的序列表项。
 /// 页面只构建一次，文档变化时就地回填，避免编辑器失去焦点或滚动位置跳回顶部。
 /// </summary>
-internal sealed class SequencesPage : InspectorPageBase
+internal sealed partial class SequencesPage : InspectorPageBase
 {
     /// <summary>混合轴下拉框的固定条目；与 <see cref="StudioMotionFlags"/> 的单轴位一一对应。</summary>
     private static readonly (int Type, string Label)[] BlendAxisOptions =

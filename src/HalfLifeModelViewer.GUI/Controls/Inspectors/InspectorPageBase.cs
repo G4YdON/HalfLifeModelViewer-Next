@@ -9,7 +9,7 @@ using HalfLifeModelViewer.GUI.Services;
 namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 
 /// <summary>信息页基类：提供统一的字段行、分组与控件构造，所有页面以代码构建 UI。</summary>
-internal abstract class InspectorPageBase : UserControl, IInspectorPage
+internal abstract partial class InspectorPageBase : UserControl, IInspectorPage
 {
     /// <summary>键值行的标签列宽度；所有信息页共用，保证左列对齐一致。</summary>
     protected const double LabelColumnWidth = 112;

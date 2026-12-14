@@ -9,7 +9,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// 相机参数：类型、投影、视场角与只读读数，以及“视点第一人称”和“重置”两个操作。
 /// 角度以度显示，弧度只在渲染层内部使用。
 /// </summary>
-internal sealed class CamerasPage : InspectorPageBase
+internal sealed partial class CamerasPage : InspectorPageBase
 {
     public override void Refresh()
     {

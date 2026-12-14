@@ -15,7 +15,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// 拖动时 <see cref="ColorChanged"/> 被合并到约 30 ms 一次（写入渲染设置），
 /// 十六进制文本在停止拖动后才刷新，避免每个指针事件都触发一次文本布局。
 /// </summary>
-internal sealed class ColorPanel : UserControl
+internal sealed partial class ColorPanel : UserControl
 {
     private static readonly TimeSpan UpdateInterval = TimeSpan.FromMilliseconds(30);
     private static readonly long IdleTicks = Stopwatch.Frequency / 4;

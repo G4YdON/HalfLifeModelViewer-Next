@@ -15,7 +15,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// 并在属性区显示父骨骼与当前挂接的控制器（可多条，每条一行）。详情区固定构建一次，没有选中条目时空白并禁用。
 /// 修改通过撤销栈进入文档，保存时由 <c>StudioModelWriter</c> 写回骨骼表。
 /// </summary>
-internal sealed class BonesPage : InspectorPageBase
+internal sealed partial class BonesPage : InspectorPageBase
 {
     private CheckBox? _showAll;
     private CheckBox? _selectable;

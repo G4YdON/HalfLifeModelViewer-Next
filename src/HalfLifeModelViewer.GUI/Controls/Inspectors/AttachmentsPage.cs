@@ -16,7 +16,7 @@ namespace HalfLifeModelViewer.GUI.Controls.Inspectors;
 /// Show All 与 Selectable 控制三维显示与鼠标点选。控件只构建一次，切换条目时只回填数值，
 /// 避免重播控件动画；名称在回车或失焦时提交，其余字段改动即提交。
 /// </summary>
-internal sealed class AttachmentsPage : InspectorPageBase
+internal sealed partial class AttachmentsPage : InspectorPageBase
 {
     private CheckBox? _showAll;
     private CheckBox? _selectable;
