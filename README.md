@@ -75,17 +75,18 @@ dotnet run   --project .\src\HalfLifeModelViewer.GUI\HalfLifeModelViewer.GUI.csp
 
 ## 发布
 
-只提供自包含的 Release 发布：目录自带 Windows App SDK 运行时，目标机不需要预装 .NET 或 Windows App Runtime。
-打包脚本只接受 Release 与 SelfContained，不再提供会绕过 AOT／裁剪设置的框架依赖精简版。
+只提供 Release AOT 发布：.NET 由 Native AOT 自包含；不随包打包 Windows SDK 或 Windows App SDK
+运行时，WinUI 使用目标机已安装的 Windows App Runtime 2.7。目标机无需安装 .NET，但需要安装
+Windows App Runtime 2.7（x64）。
 
 ```powershell
-# 自包含 AOT 版：发布目录约 70 MB，ZIP 约 28 MB
+# AOT 发布：目录约 10.6 MB，ZIP 约 4.3 MB
 powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1
 
 # 额外生成 .7z（LZMA2，体积约为 ZIP 的 55–60%，需要本机装 7-Zip）
 powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1 -SevenZip
 
-# MSI 固定用自包含发布，先发布再打包
+# MSI 使用同样的发布目录，先发布再打包
 powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1
 ```
 
@@ -93,8 +94,11 @@ powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1
 
 | 形态 | 发布目录 | 压缩包 |
 |---|---|---|
-| 自包含 AOT | `artifacts/app-win-x64/` | `HalfLifeModelViewer-Next-<version>-win-x64-portable.zip`（`.7z` 可选） |
+| AOT + 系统 Windows App Runtime | `artifacts/app-win-x64/` | `HalfLifeModelViewer-Next-<version>-win-x64-portable.zip`（`.7z` 可选） |
 | MSI | — | `HalfLifeModelViewer-Next-<version>-x64.msi` |
+
+运行前需安装 [Windows App Runtime 2.7](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
+（运行 `WindowsAppRuntimeInstall-x64.exe`）。普通使用无需安装 .NET 运行时。
 
 MSI 用 `installer/HalfLifeModelViewer.wxs`（WiX v4 架构，WiX 5 构建）安装到
 `%LOCALAPPDATA%\Programs\HalfLifeModelViewer-Next`，每用户安装、不需要管理员权限，
@@ -108,11 +112,14 @@ MSI 用 `installer/HalfLifeModelViewer.wxs`（WiX v4 架构，WiX 5 构建）安
 - `Microsoft.WindowsAppSDK` 元包会连带 AI/ML（onnxruntime 24 MB + DirectML 19 MB 等）、
   Search、Widgets，本应用一个都不用；工程已改为按组件包引用，省约 53 MB。
 - Release 发布配置启用 `PublishAot=true`、`PublishTrimmed=true`、`TrimMode=full` 与
-  `PublishReadyToRun=true`，同时保持 `SelfContained=true`、`WindowsAppSDKSelfContained=true`，
-  并在 Release 下不生成 PDB。
-- Native AOT 由 ILC 生成单个原生主程序（约 9.3 MB），不携带 CoreCLR／JIT 与托管 BCL；
-  发布目录约 70.5 MB，其中约 50.9 MB 是 Windows App SDK 的原生 DLL。Windows App SDK 自带
-  87 种语言的 WinUI 翻译资源（合计约 3.8 MB），删除非中英文只省约 3 MB，仍保留全套。
+  `PublishReadyToRun=true`，保持 `SelfContained=true`，并设置 `WindowsAppSDKSelfContained=false`，
+  在 Release 下不生成 PDB。
+- Windows SDK 只参与构建，不会进入发布目录。`WindowsAppSDKSelfContained=false` 也不再复制
+  Windows App SDK 运行时：WinUI 的 DLL、`.winmd`、`.pri` 与多语言资源由系统的 Windows App
+  Runtime 2.7 提供。发布目录只保留主程序、应用资源、许可、AOT 运行需要的几个原生依赖以及连接
+  已安装运行时的 bootstrap DLL。
+- Native AOT 由 ILC 生成单个原生主程序（约 9.2 MB），不携带 CoreCLR／JIT 与托管 BCL；
+  发布目录共约 10.6 MB（9 个文件），ZIP 约 4.3 MB。
 - `PublishReadyToRun=true` 与原生 AOT 同时声明，但该产物不含 CoreCLR，R2R 无法再为它
   预编译托管代码；实际冷启动收益来自 Native AOT 与裁剪。
 

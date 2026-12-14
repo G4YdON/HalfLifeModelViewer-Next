@@ -29,12 +29,12 @@
   </PropertyGroup>
 
   <!--
-    发布：自包含 .NET 与 Windows App SDK。Release 启用 Native AOT、ReadyToRun 与裁剪，
-    优化首次冷启动；发布脚本不再覆盖这些发布状态。
+    发布：.NET 由 Native AOT 自包含，不随包携带 Windows SDK 或 Windows App SDK 运行时；
+    WinUI 使用目标机已安装的 Windows App Runtime 2.7。Release 启用 AOT、ReadyToRun 与裁剪。
   -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <SelfContained>true</SelfContained>
-    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <WindowsAppSDKSelfContained>false</WindowsAppSDKSelfContained>
     <PublishAot>true</PublishAot>
     <PublishReadyToRun>true</PublishReadyToRun>
     <PublishTrimmed>true</PublishTrimmed>

@@ -1,13 +1,9 @@
-# 生成自包含发布目录与压缩包。Release 已启用 Native AOT、R2R 与裁剪，
-# .NET 与 Windows App SDK 运行时都随包携带，目标机不需要预装运行时。
+# 生成 .NET AOT 发布目录与压缩包。Release 已启用 Native AOT、R2R 与裁剪；
+# Windows App SDK 不随包携带，WinUI 使用目标机已安装的 Windows App Runtime 2.7。
 [CmdletBinding()]
 param(
     [ValidateSet('Release')]
     [string] $Configuration = 'Release',
-
-    # Native AOT 与裁剪要求自包含发布，保留参数以兼容旧调用并拒绝无效模式。
-    [ValidateSet('SelfContained')]
-    [string] $Mode = 'SelfContained',
 
     # 额外生成 .7z（LZMA2 压缩，体积约为 ZIP 的 55–60%）。需要目标机已安装 7-Zip。
     [switch] $SevenZip
@@ -30,7 +26,7 @@ if (Test-Path $outputDir) {
     Remove-Item $outputDir -Recurse -Force -Confirm:$false
 }
 
-# 自包含、AOT、裁剪与 R2R 都由工程文件的 Release 配置决定，这里不再覆盖。
+# .NET AOT、Windows App SDK 框架依赖、裁剪与 R2R 都由工程文件的 Release 配置决定。
 dotnet publish $project -c $Configuration -r win-x64 `
     -p:Platform=x64 `
     -o $outputDir
