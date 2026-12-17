@@ -86,8 +86,8 @@ powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1
 # 额外生成 .7z（LZMA2，体积约为 ZIP 的 55–60%，需要本机装 7-Zip）
 powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1 -SevenZip
 
-# MSI 使用同样的发布目录，先发布再打包
-powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1
+# 安装程序使用同样的发布目录，先发布再打包（需要 Inno Setup 6.7+，见下）
+powershell -ExecutionPolicy Bypass -File .\build\build-installer.ps1
 ```
 
 产物在 `artifacts/`（已忽略）：
@@ -95,17 +95,42 @@ powershell -ExecutionPolicy Bypass -File .\build\build-msi.ps1
 | 形态 | 发布目录 | 压缩包 |
 |---|---|---|
 | AOT + 系统 Windows App Runtime | `artifacts/app-win-x64/` | `HalfLifeModelViewer-Next-<version>-win-x64-portable.zip`（`.7z` 可选） |
-| MSI | — | `HalfLifeModelViewer-Next-<version>-x64.msi` |
+| 安装程序 | — | `HalfLifeModelViewer-NextSetup-v<version>.exe` |
 
 运行前需安装 [Windows App Runtime 2.7](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
 （运行 `WindowsAppRuntimeInstall-x64.exe`）。普通使用无需安装 .NET 运行时。
 
-MSI 用 `installer/HalfLifeModelViewer.wxs`（WiX v4 架构，WiX 5 构建）安装到
-`%LOCALAPPDATA%\Programs\HalfLifeModelViewer-Next`，每用户安装、不需要管理员权限，
-带开始菜单快捷方式和卸载项。构建前需要 `dotnet tool install --global wix --version 5.*`。
+安装程序用 `installer/HalfLifeModelViewer.iss`（Inno Setup 6.7.3 构建），采用 Inno Setup 自带的
+modern 向导（`WizardStyle=modern dynamic hidebevels`，与 LenovoLegionToolkit 同类风格），
+自动跟随 Windows 的浅色/深色外观，不使用自绘 UI。流程：
+欢迎 → 许可协议 → 选择目标目录 → 选择附加任务 → 准备安装 → 安装进度 → 完成（可勾选启动程序）。
+默认装到 `%LOCALAPPDATA%\Programs\HalfLifeModelViewer-Next`，每用户安装、不需要管理员权限；
+开始菜单快捷方式始终创建，支持覆盖升级与卸载。构建前需要安装 Inno Setup 6.7 或更高版本：
+
+```powershell
+winget install --id JRSoftware.InnoSetup -e --scope user
+```
+
+「选择目标目录」页可以浏览或直接编辑安装路径。「选择附加任务」页有两个复选框，默认都勾选：
+
+- **Create a desktop shortcut**：创建桌面快捷方式。
+- **Register as the default application for .mdl files**：把 GoldSrc StudioModel（`.mdl`）关联到本程序。
+  选中后安装包为当前用户写入 ProgID、`.mdl` 默认值、Open With 列表和「默认应用」注册信息
+  （`HKCU`，程序自身不写注册表），卸载时移除。Windows 10/11 若已经由用户指定了其他默认应用，
+  系统保护的用户选择不会被绕过，需要到「打开方式」或「设置 → 默认应用」中确认一次。
+
+安装界面提供英文与简体中文（跟随系统语言）。免交互安装可用 Inno Setup 的参数指定安装路径与任务：
+
+```powershell
+.\artifacts\HalfLifeModelViewer-NextSetup-v0.2.1.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART `
+  /DIR="D:\Apps\HalfLifeModelViewer-Next" /TASKS="desktopicon,associatemdl"
+```
+
+不需要某个可选任务时从 `/TASKS` 中去掉对应名称（`/TASKS=""` 表示两个都不启用）。
 
 安装包和 exe 都没有代码签名，Windows 会提示「未知发布者」，SmartScreen 也可能拦一次。
-所以默认发 Portable ZIP：解压即用，升级就是覆盖目录；MSI 留给需要开始菜单入口和卸载项的场景。
+所以默认发 Portable ZIP：解压即用、升级就是覆盖目录；安装程序留给需要开始菜单、桌面快捷方式、
+`.mdl` 默认关联和卸载项的场景。
 
 ### 体积构成与取舍
 

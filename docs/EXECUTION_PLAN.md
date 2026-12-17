@@ -48,7 +48,7 @@
 | 界面 | Mica 背景；自定义标题栏（系统绘制窗口按钮）；标题栏主题按钮支持跟随系统 / 浅色 / 深色，切换为即时生效 |
 | 设置 | 抗锯齿、帧率上限、三维视图左上角统计信息开关、启动默认背景色、界面主题（跟随系统 / 浅色 / 深色）、从资源管理器打开时复用已运行实例还是另开实例；`settings.json` 与程序同目录；保存失败在状态栏提示 |
 | 截图 | F10 或按钮，保存为 BMP，文件名带时间戳，位置在模型同目录 |
-| 打包 | `build/build.ps1`、`build/publish-portable.ps1`、`build/build-msi.ps1`；自包含与精简版双形态 Portable 发布目录；`installer/HalfLifeModelViewer.wxs`（WiX 5，每用户安装、开始菜单快捷方式、卸载项、图标、随包 LICENSE） |
+| 打包 | `build/build.ps1`、`build/publish-portable.ps1`、`build/build-installer.ps1`；AOT Portable 发布目录与 ZIP；`installer/HalfLifeModelViewer.iss`（Inno Setup 6.7.3，`WizardStyle=modern dynamic hidebevels` 标准现代向导，每用户安装、可改安装路径，可选桌面快捷方式与 `.mdl` 默认关联，支持覆盖升级/卸载，开始菜单快捷方式、图标、随包 LICENSE） |
 | 测试 | Core 197 项、Rendering 87 项，共 284 项，全部通过 |
 
 ### 1.3 未实现或未完成
@@ -62,10 +62,10 @@
 | 场景 | 背景图 API 存在但没有 UI；地面使用程序生成纹理，不能选择贴图；光照颜色/方向只读。背景图 UI 与光照编辑已按 2026-12-01 决定取消 |
 | 时间轴 | 没有播放倍率、混合/控制器滑块、事件跳转；没有 ±5 帧按钮（已移除） |
 | 全屏 | 没有 F11 全屏（按 2026-12-01 决定取消） |
-| 文件 | 没有最近文件、会话恢复、关闭全部；程序不注册 `.mdl` 关联，默认应用由 Windows 的「打开方式 / 默认应用」指定（Q7）；同一模型重复打开会得到多个标签 |
+| 文件 | 没有最近文件、会话恢复、关闭全部；程序自身不写注册表，`.mdl` 关联只由安装程序的可选任务在用户勾选时写入 HKCU（Q7）；同一模型重复打开会得到多个标签 |
 | 设置 | 没有光照默认值、鼠标灵敏度、纹理过滤、VSync 开关、窗口位置、最近文件 |
 | Portable | `--portable` 已解析但没有使用；设置始终写到 exe 目录 |
-| MSI | 已定每用户安装（Q3）；未签名，分发以 Portable 为主；干净机验收按决定取消，`.mdl` 关联（Q7）未做 |
+| 安装程序 | Inno Setup 6.7.3（2026-12-17 取代旧 WiX MSI），`WizardStyle=modern dynamic hidebevels` 自动跟随系统浅色/深色；每用户安装（Q3），可自定义安装路径，附加任务可选桌面快捷方式与 `.mdl` 默认关联（Q7）；未签名，分发以 Portable 为主；干净机验收按决定取消 |
 | 本地化 | 界面文本全部为英文 |
 | 测试 | 没有 GPU/UI 自动化测试（按 2026-12-01 决定不再补）；测试模型 `test-models/player.mdl` 未纳入版本控制 |
 
@@ -90,7 +90,7 @@ dotnet test  .\HalfLifeModelViewer-Next.slnx -c Debug -p:Platform=x64
 | 2 | 内存内编辑 | WP8.2–8.7 |
 
 - 理由：发布与查看体验已经够用（Portable 为主分发，见 §10.5；三维点选已补齐交互），剩下的是设置细节与编辑能力。
-- 取消项只从排期移除，不删代码：MSI 工程、`build-msi.ps1` 与现有测试继续保留；干净机验收、GPU/UI 自动化测试、`docs/TEST_CHECKLIST.md` 不再补。
+- 取消项只从排期移除，不删代码：安装工程与现有测试继续保留；干净机验收、GPU/UI 自动化测试、`docs/TEST_CHECKLIST.md` 不再补。
 - 优先级只影响排期，不改变 §2 已确认的产品决策，也不缩小 §2.1 的“不包含”范围。
 - 调整前 WP8.2/8.3 曾实现（v2.8），已于 2026-11-30 回退到基线，见 §16 v2.9。
 
@@ -162,9 +162,11 @@ E:\HalfLifeModelViewer-Next\
 ├─ build\
 │  ├─ build.ps1                           # 构建解决方案
 │  ├─ publish-portable.ps1                # 发布（自包含 / 精简版，可选 .7z）
-│  └─ build-msi.ps1                       # 先发布再打 MSI
+│  └─ build-installer.ps1                 # 先发布再打 Inno Setup 安装程序
 ├─ installer\
-│  └─ HalfLifeModelViewer.wxs              # WiX 5 安装工程（每用户，可选 .mdl 关联未做）
+│  ├─ HalfLifeModelViewer.iss              # Inno Setup 6.7 安装工程（modern 向导、任务、关联注册表）
+│  ├─ Languages\ChineseSimplified.isl      # 简体中文向导翻译（来自 LLT / Inno 社区翻译）
+
 ├─ src\
 │  ├─ HalfLifeModelViewer.GUI\            # WinUI App（exe 名 HalfLifeModelViewer-Next）
 │  │  ├─ App.xaml(.cs)
@@ -769,17 +771,17 @@ public static class SettingsService
 
 - `build/build.ps1`：构建解决方案。
 - `build/publish-portable.ps1`：Release / win-x64 自包含发布、删除 PDB、生成 Portable ZIP。
-- `build/build-msi.ps1`：检查 WiX 与安装脚本后调用 publish，再执行 `wix build`（传版本号/发布目录/仓库根，自动找 dotnet 全局工具）。
-- `installer/HalfLifeModelViewer.wxs`（`9f55316`）：WiX v4 架构、WiX 5 构建；每用户装到 `%LOCALAPPDATA%\Programs`，开始菜单快捷方式、卸载项、图标 `ARPPRODUCTICON`、随包 `LICENSE.txt`、`MajorUpgrade` 升级。
+- `build/build-installer.ps1`：定位 Inno Setup 6 的 ISCC，调用 `publish-portable.ps1` 发布 AOT 应用，再传版本号/发布目录/输出目录编译 `installer/HalfLifeModelViewer.iss` 生成 `artifacts\HalfLifeModelViewer-NextSetup-v<version>.exe`。
+- `installer/HalfLifeModelViewer.iss` + `build/build-installer.ps1`（2026-12-17，参考 LenovoLegionToolkit）：Inno Setup 6.7.3，`WizardStyle=modern dynamic hidebevels` 自动跟随系统深浅色；Welcome/License/SelectDir/SelectTasks/Ready/Installing/Finished 标准向导；每用户默认装到 `{userpf}\HalfLifeModelViewer-Next`（`%LOCALAPPDATA%\Programs\HalfLifeModelViewer-Next`，免管理员，安装路径可改）；开始菜单快捷方式始终创建，附加任务默认勾选桌面快捷方式与 `.mdl` 默认关联；写入 HKCU 的 ProgID `HalfLifeModelViewerNext.mdl`、`.mdl`、`OpenWithProgids`、`Applications`、`Capabilities` 与 `RegisteredApplications`，卸载时移除；提供英文与简体中文界面。
 - 版本 0.1.0 写入程序集；`app.ico`。
 - 本机回归：安装（`msiexec /i /qn`）→ 启动已安装 exe → 卸载（`msiexec /x /qn`）全部通过，见 §10.3。
 - Portable 在 `E:\测试 目录 空格\HalfLife 模型 查看器\` 下用中文模型名启动，正常渲染、无 `error.log`。
-- Q3 已定（2026-12-01）：MSI 固定每用户安装到 `%LOCALAPPDATA%\Programs`，不做每机器安装；因未签名，分发以 Portable 为主、MSI 为可选（见 §10.5）。
+- Q3 已定（2026-12-01）：安装程序固定每用户安装，默认 `%LOCALAPPDATA%\Programs`（安装目录页可改），不做每机器安装；因未签名，分发以 Portable 为主、安装程序可选（见 §10.5）。
 
 剩余：
 
-- 2026-12-01 决定：不再做干净虚拟机验收，也不做代码签名；分发以 Portable 为主、MSI 为可选（见 §10.5）。
-- 可选 `.mdl` 文件关联（Q7，默认关闭；程序本身不写注册表）。
+- 2026-12-01 决定：不再做干净虚拟机验收，也不做代码签名；分发以 Portable 为主、安装程序为可选（见 §10.5）。
+- `.mdl` 默认关联作为安装程序的附加任务提供（Q7）：默认勾选，写入当前用户 HKCU，程序本身不写注册表。
 
 #### WP11 测试与验收（已取消）
 
@@ -959,35 +961,34 @@ artifacts\HalfLifeModelViewer-Next-0.2.0-win-x64-lite.7z    # 只有加 -SevenZi
 - 体积取舍见 README「体积构成与取舍」：元包换组件包省约 53 MB，关 R2R 省约 50 MB；
   `PublishTrimmed` 能把自包含版压到 86 MB，但 Vortice/COM 被裁后 Direct3D 初始化失败，不可用。
 
-### 10.5 MSI
+### 10.5 安装程序（Inno Setup）
 
 ```powershell
-dotnet tool install --global wix --version 5.*   # 只装一次；v7 要接受 OSMF 协议，脚本会拒绝
-.\build\build-msi.ps1
+winget install --id JRSoftware.InnoSetup -e --scope user   # 需要 6.7 或更高；本机实际使用 6.7.3
+.\build\build-installer.ps1
 ```
 
-脚本先跑 `publish-portable.ps1`，再用 `wix build` 把 `artifacts\app-win-x64` 里的全部文件打进安装包，输出：
+脚本先跑 `publish-portable.ps1`，再用 `ISCC.exe` 把 `artifacts\app-win-x64` 里的全部文件打进安装程序，输出：
 
 ```
-artifacts\HalfLifeModelViewer-Next-0.2.0-x64.msi
+artifacts\HalfLifeModelViewer-NextSetup-v0.2.1.exe
 ```
 
-安装脚本要点（`installer/HalfLifeModelViewer.wxs`）：
+安装脚本要点（`installer/HalfLifeModelViewer.iss`）：
 
-- `Scope="perUser"`：固定每用户，装到 `%LOCALAPPDATA%\Programs\HalfLifeModelViewer-Next`，开始菜单快捷方式在用户目录下（Q3 于 2026-12-01 定案，不再做每机器安装）。
-  本机是非提权会话，卸载项被 Windows Installer 写进了 HKLM（应用和功能里可见，卸载后清除）。
-- 文件用 `<Files Include="$(var.PublishDir)\**">` 收发布目录（463 个文件、约 174 MB）；`LICENSE` 作为独立组件装成 `LICENSE.txt`。
-- 图标取自 exe（`ARPPRODUCTICON`），`MajorUpgrade` 处理版本升级，`ARPNOREPAIR` 隐藏修复按钮；不做 `.mdl` 文件关联（Q7）。
-- 本机回归（2026-12-01）：`msiexec /i ... /qn` → 524 个文件落到 `%LOCALAPPDATA%\Programs`、快捷方式在用户开始菜单、`msiexec /x ... /qn` 后目录/快捷方式/卸载项全部清除；安装后的 exe 能正常开窗并关闭。
-  2026-12-01 决定：干净虚拟机验收与代码签名都不再做，分发以 Portable 为主。
+- 参考 `LenovoLegionToolkit` 的 Inno Setup 现代向导，而不是自绘 UI 框架。`WizardStyle=modern dynamic hidebevels`：modern 向导版式，dynamic 自动跟随 Windows 浅色/深色，hidebevels 去掉旧式分隔线；`WizardSmallImageFile` 使用应用自己的 `AppIcon.png`，`SetupIconFile` 使用 `app.ico`。
+- 页面顺序：Welcome → License（仓库根 `LICENSE`，MIT）→ Select Destination Location（可编辑/浏览安装路径）→ Select Additional Tasks（两个选项）→ Ready → Installing → Finished（可勾选启动程序）。英文与简体中文跟随系统语言，中文翻译文件位于 `installer\Languages\ChineseSimplified.isl`。
+- `PrivilegesRequired=lowest`：每用户安装，免管理员。默认目录 `{userpf}\HalfLifeModelViewer-Next` = `%LOCALAPPDATA%\Programs\HalfLifeModelViewer-Next`。不默认 `Program Files` 是因为应用把 `settings.json` 写在 exe 同目录，只读目录会导致设置无法保存。升级使用同一 `AppId` 覆盖安装，卸载项在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{7044E579-4240-4ED2-A2F5-2A7045C62C9B}_is1`。
+- `[Tasks]`：`desktopicon`（创建桌面快捷方式）与 `associatemdl`（注册为 `.mdl` 默认打开程序），两项默认勾选；开始菜单快捷方式始终创建。
+- `.mdl` 关联只在 `associatemdl` 勾选时写入 `HKCU`，程序自身不写注册表：ProgID `HalfLifeModelViewerNext.mdl`（名称、DefaultIcon、打开命令）、`.mdl` 默认值与 `OpenWithProgids`、`Applications\HalfLifeModelViewer-Next.exe`（FriendlyAppName、图标、命令、SupportedTypes）以及 `Software\HalfLifeModelViewer-Next\Capabilities` + `RegisteredApplications`。卸载时移除自有键和写入的值；`.mdl` 是共享键，只删本程序的值并在键为空时清理，不整键删除其他应用的关联。Windows 10/11 的 `UserChoice` 由系统保护，已有用户默认应用时需用户在「打开方式/默认应用」确认。
+- 2026-12-17 静默回归（隔离测试产品，避免改动本机真实安装）：`/VERYSILENT /DIR="...\安装 测试\HLMV App" /TASKS="desktopicon,associatemdl"` 安装成功，9 个应用文件、开始菜单与桌面快捷方式、ProgID/`.mdl`/Applications/Capabilities/RegisteredApplications 全部落位；`/TASKS=""` 时只装应用与开始菜单；`/TASKS="associatemdl"` 时无桌面快捷方式但有完整关联；每种情况卸载后安装目录、快捷方式、写入的注册表值/自有键与卸载项全部清除。
+- 旧 WiX MSI 工程与 `build-msi.ps1` 已删除；原先由 MSI 安装的旧版本不会被 Inno 安装程序自动卸载。
 
 分发策略（2026-12-01 定案）：
 
-- 未做代码签名，安装包与 exe 都会触发「未知发布者」提示，SmartScreen 可能拦截。
-  因此**默认分发 Portable ZIP**（解压即用、无注册表与安装痕迹），**MSI 作为可选**（需要开始菜单与卸载项时）。
-- 将来引入代码签名后，再评估是否把 MSI 提为默认分发方式。
-
-
+- 未做代码签名，安装程序与 exe 都会触发「未知发布者」提示，SmartScreen 可能拦截。
+  因此**默认分发 Portable ZIP**（解压即用、无注册表与安装痕迹），**Inno Setup 安装程序作为可选**（需要开始菜单、桌面快捷方式、`.mdl` 关联与卸载项时）。
+- 将来引入代码签名后，再评估是否把安装程序提为默认分发方式。
 ---
 
 ## 11. 测试基线
@@ -1172,7 +1173,7 @@ Textures 页未做（参考 Half-Life Asset Manager 的纹理面板）：Import 
 | Q4 | 编辑功能优先级 | WP8 子项顺序 | 已定：整个编辑方向排最后（§1.5）；WP8 内部 8.2 → 8.7 的顺序仍待项目负责人确认 |
 | Q5 | 是否需要 Free/FirstPerson 相机 | WP12 范围 | 项目负责人 |
 | Q6 | 是否需要纹理导入/导出 | WP8.5 范围 | 项目负责人 |
-| Q7 | 是否注册 `.mdl` 文件关联 | 安装包行为 | 程序不自写注册表；用资源管理器「打开方式 → 始终」即可，单实例转发已实现（§5.8）。是否在 MSI 里带 ProgID 仍待定 |
+| Q7 | 是否注册 `.mdl` 文件关联 | 安装包行为 | 已定（2026-12-17）：程序不自写注册表；Inno Setup 安装向导的「附加任务」页提供「将本程序注册为 .mdl 文件的默认打开程序」复选框（默认勾选，任务名 `associatemdl`），写入 HKCU 的 ProgID 与关联信息并在卸载时移除；Windows 已保护的用户默认选择需用户在设置中确认 |
 | Q8 | 是否需要中文界面 | 本地化范围 | 项目负责人 |
 | Q9 | 是否需要事件音效 | 额外资源查找与播放 | 项目负责人 |
 | Q10 | `StbImageSharp` 保留还是移除 | 依赖体积 | WP8.5 |
