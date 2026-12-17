@@ -325,24 +325,24 @@ internal static class TestPaths
 {
     public static string RepositoryRoot { get; } = FindRepositoryRoot();
 
-    // 测试模型放在 test-models/（不在版本控制中）；缺失时给出明确提示，而不是让每个测试分别报错。
+    // 测试模型放在 tests/test-models/；缺失时给出明确提示，而不是让每个测试分别报错。
     public static string PlayerModel
     {
         get
         {
-            string path = Path.Combine(RepositoryRoot, "test-models", "player.mdl");
+            string path = Path.Combine(RepositoryRoot, "tests", "test-models", "player.mdl");
             return File.Exists(path)
                 ? path
                 : throw new FileNotFoundException(
-                    "test-models/player.mdl is missing. It is not tracked by git; copy it there before running tests.",
+                    "tests/test-models/player.mdl is missing. Copy it there before running tests.",
                     path);
         }
     }
 
-    /// <summary>test-models/ 下所有可用的 .mdl；用于“对所有模型都成立”的不变量测试。</summary>
+    /// <summary>tests/test-models/ 下所有可用的 .mdl；用于“对所有模型都成立”的不变量测试。</summary>
     public static IReadOnlyList<string> AllModels()
     {
-        string directory = Path.Combine(RepositoryRoot, "test-models");
+        string directory = Path.Combine(RepositoryRoot, "tests", "test-models");
         if (!Directory.Exists(directory))
         {
             return [PlayerModel];
@@ -366,7 +366,7 @@ internal static class TestPaths
 
         while (directory is not null)
         {
-            // 以已纳入版本控制的 Directory.Build.props 定位仓库根，不依赖 docs/ 或 .git。
+            // 以已纳入版本控制的 Directory.Build.props 定位仓库根，不依赖 .git。
             if (File.Exists(Path.Combine(directory.FullName, "Directory.Build.props")))
             {
                 return directory.FullName;
