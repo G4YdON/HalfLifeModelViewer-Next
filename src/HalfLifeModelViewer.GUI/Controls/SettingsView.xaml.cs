@@ -10,8 +10,20 @@ namespace HalfLifeModelViewer.GUI.Controls;
 /// </summary>
 public sealed partial class SettingsView : UserControl
 {
+    private enum MdlRegistrationNotice
+    {
+        None,
+        Registered,
+        NeedsConfirmation,
+        ThumbnailMissing,
+        ThumbnailMissingNeedsConfirmation,
+        Failed,
+    }
+
     private readonly Func<AppSettings, bool> _apply;
     private AppSettings _baseline;
+    private MdlRegistrationNotice _mdlNotice;
+    private string? _mdlRegistrationError;
 
     public SettingsView(AppSettings settings, Func<AppSettings, bool> apply)
     {
@@ -76,12 +88,16 @@ public sealed partial class SettingsView : UserControl
         SceneHeader.Text = Strings.GetUid("Settings_Scene");
         BackgroundColorLabel.Text = Strings.GetUid("Settings_BackgroundColor");
         ShowSceneStatsCheck.Content = Strings.GetUid("Settings_ShowSceneStats", "Content");
+        MdlAssociationLabel.Text = Strings.GetUid("Settings_MdlAssociation");
+        MdlAssociationDescription.Text = Strings.GetUid("Settings_MdlAssociationDescription");
+        RegisterMdlButton.Content = Strings.GetUid("Settings_RegisterMdl", "Content");
         CancelButton.Content = Strings.GetUid("Settings_Cancel", "Content");
         OkButton.Content = Strings.GetUid("Settings_Ok", "Content");
         ApplyButton.Content = Strings.GetUid("Settings_Apply", "Content");
 
         BuildOptions();
         LoadFrom(_baseline);
+        UpdateMdlRegistrationInfo();
     }
 
     private void LoadFrom(AppSettings settings)
@@ -174,6 +190,72 @@ public sealed partial class SettingsView : UserControl
 
     private void OnCancelClick(object sender, RoutedEventArgs e)
         => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnRegisterMdlClick(object sender, RoutedEventArgs e)
+    {
+        MdlAssociationResult result = default;
+        bool succeeded = false;
+        try
+        {
+            result = MdlAssociationService.Register();
+            _mdlNotice = (result.ThumbnailRegistered, result.IsEffectiveDefault) switch
+            {
+                (true, true) => MdlRegistrationNotice.Registered,
+                (true, false) => MdlRegistrationNotice.NeedsConfirmation,
+                (false, true) => MdlRegistrationNotice.ThumbnailMissing,
+                (false, false) => MdlRegistrationNotice.ThumbnailMissingNeedsConfirmation,
+            };
+            _mdlRegistrationError = null;
+            succeeded = true;
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("SettingsView.RegisterMdlAssociation", ex);
+            _mdlRegistrationError = ex.Message;
+            _mdlNotice = MdlRegistrationNotice.Failed;
+        }
+
+        UpdateMdlRegistrationInfo();
+
+        // Windows 10/11 不允许应用绕过已有的 UserChoice；打开系统设置让用户完成最后一步选择。
+        if (succeeded && !result.IsEffectiveDefault)
+        {
+            _ = MdlAssociationService.TryOpenDefaultAppsSettings();
+        }
+    }
+
+    private void UpdateMdlRegistrationInfo()
+    {
+        if (_mdlNotice == MdlRegistrationNotice.None)
+        {
+            MdlRegistrationInfo.IsOpen = false;
+            return;
+        }
+
+        (string titleKey, string messageKey, InfoBarSeverity severity) = _mdlNotice switch
+        {
+            MdlRegistrationNotice.Registered => (
+                "Settings_MdlRegistered_Title", "Settings_MdlRegistered_Message", InfoBarSeverity.Success),
+            MdlRegistrationNotice.NeedsConfirmation => (
+                "Settings_MdlNeedsConfirmation_Title", "Settings_MdlNeedsConfirmation_Message", InfoBarSeverity.Warning),
+            MdlRegistrationNotice.ThumbnailMissing => (
+                "Settings_MdlThumbnailMissing_Title", "Settings_MdlThumbnailMissing_Message", InfoBarSeverity.Warning),
+            MdlRegistrationNotice.ThumbnailMissingNeedsConfirmation => (
+                "Settings_MdlThumbnailMissingNeedsConfirmation_Title",
+                "Settings_MdlThumbnailMissingNeedsConfirmation_Message",
+                InfoBarSeverity.Warning),
+            MdlRegistrationNotice.Failed => (
+                "Settings_MdlRegistrationFailed_Title", "Settings_MdlRegistrationFailed_Message", InfoBarSeverity.Error),
+            _ => throw new InvalidOperationException("Unexpected registration notice."),
+        };
+
+        MdlRegistrationInfo.Title = Strings.Get(titleKey);
+        MdlRegistrationInfo.Message = _mdlNotice == MdlRegistrationNotice.Failed
+            ? Strings.Format(messageKey, _mdlRegistrationError ?? string.Empty)
+            : Strings.Get(messageKey);
+        MdlRegistrationInfo.Severity = severity;
+        MdlRegistrationInfo.IsOpen = true;
+    }
 
     private void OnApplyClick(object sender, RoutedEventArgs e)
         => TryApply();

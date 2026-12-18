@@ -127,6 +127,28 @@
                         HorizontalAlignment="Left" />
 
                     <TextBlock
+                        x:Name="MdlAssociationLabel" x:Uid="Settings_MdlAssociation"
+                        Margin="0,18,0,0"
+                        FontSize="14"
+                        FontWeight="SemiBold" />
+                    <TextBlock
+                        x:Name="MdlAssociationDescription" x:Uid="Settings_MdlAssociationDescription"
+                        Margin="0,4,0,0"
+                        FontSize="12"
+                        Opacity="0.65"
+                        TextWrapping="Wrap" />
+                    <Button
+                        x:Name="RegisterMdlButton" x:Uid="Settings_RegisterMdl"
+                        Margin="0,8,0,0"
+                        HorizontalAlignment="Left"
+                        Click="OnRegisterMdlClick" />
+                    <InfoBar
+                        x:Name="MdlRegistrationInfo"
+                        Margin="0,8,0,0"
+                        IsOpen="False"
+                        IsClosable="False" />
+
+                    <TextBlock
                         x:Name="SceneHeader" x:Uid="Settings_Scene"
                         Margin="0,20,0,0"
                         FontSize="14"

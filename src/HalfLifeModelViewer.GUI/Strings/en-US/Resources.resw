@@ -1049,6 +1049,42 @@ Save before closing?</value>
   <data name="Settings_Language_System" xml:space="preserve">
     <value>Follow system</value>
   </data>
+  <data name="Settings_MdlAssociation.Text" xml:space="preserve">
+    <value>Default app for .mdl files</value>
+  </data>
+  <data name="Settings_MdlAssociationDescription.Text" xml:space="preserve">
+    <value>Register this app for the current user so Explorer opens .mdl files with it and shows model thumbnails.</value>
+  </data>
+  <data name="Settings_MdlNeedsConfirmation_Message" xml:space="preserve">
+    <value>Windows is still using another app for .mdl files. Select HalfLifeModelViewer-Next as the default in Default apps to finish.</value>
+  </data>
+  <data name="Settings_MdlNeedsConfirmation_Title" xml:space="preserve">
+    <value>Registration complete; confirmation required</value>
+  </data>
+  <data name="Settings_MdlRegistered_Message" xml:space="preserve">
+    <value>Explorer will open .mdl files with this app and can display model thumbnails.</value>
+  </data>
+  <data name="Settings_MdlRegistered_Title" xml:space="preserve">
+    <value>Default app registered</value>
+  </data>
+  <data name="Settings_MdlRegistrationFailed_Message" xml:space="preserve">
+    <value>Failed: {0}</value>
+  </data>
+  <data name="Settings_MdlRegistrationFailed_Title" xml:space="preserve">
+    <value>Could not register .mdl association</value>
+  </data>
+  <data name="Settings_MdlThumbnailMissing_Message" xml:space="preserve">
+    <value>GoldSrcModelThumbnailProvider64.dll was not found next to the application. File opening is registered, but Explorer thumbnails require the complete package.</value>
+  </data>
+  <data name="Settings_MdlThumbnailMissing_Title" xml:space="preserve">
+    <value>Opening registered; thumbnails unavailable</value>
+  </data>
+  <data name="Settings_MdlThumbnailMissingNeedsConfirmation_Message" xml:space="preserve">
+    <value>The thumbnail DLL was not found next to the application, and Windows is still using another app for .mdl files. Select HalfLifeModelViewer-Next in Default apps to finish.</value>
+  </data>
+  <data name="Settings_MdlThumbnailMissingNeedsConfirmation_Title" xml:space="preserve">
+    <value>Opening registered; confirmation required</value>
+  </data>
   <data name="Settings_Ok.Content" xml:space="preserve">
     <value>OK</value>
   </data>
@@ -1060,6 +1096,9 @@ Save before closing?</value>
   </data>
   <data name="Settings_OpenMode_NewWindow" xml:space="preserve">
     <value>New window (separate instance)</value>
+  </data>
+  <data name="Settings_RegisterMdl.Content" xml:space="preserve">
+    <value>Register as default for .mdl</value>
   </data>
   <data name="Settings_Rendering.Text" xml:space="preserve">
     <value>Rendering</value>

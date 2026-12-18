@@ -29,7 +29,8 @@ GoldSrc StudioModel（IDST v10）模型的查看与编辑工具。WinUI 3 桌面
 - **保存**：Save / Ctrl+S 就地写回 `.mdl`；关闭窗口时若有未保存的模型会先询问。
 - **截图**：F10 保存 BMP 到模型所在目录。
 - **界面**：Mica 背景、自定义标题栏，主题可跟随系统或固定浅色 / 深色。界面语言为英文。
-- **资源管理器缩略图**：通过安装程序注册为 `.mdl` 默认打开方式后，资源管理器会用
+- **资源管理器缩略图**：在 **Settings → Files** 点击 **Register as default for .mdl**，或在安装时勾选
+  `.mdl` 默认关联，把本程序注册为默认打开方式后，资源管理器会用
   [GoldSrcModelThumbnailProvider](https://github.com/G4YdON/GoldSrcModelThumbnailProvider)
   渲染并显示模型的缩略图。
 
@@ -116,7 +117,7 @@ powershell -ExecutionPolicy Bypass -File .\build\build-installer.ps1
 并复制进发布目录与 ZIP。脚本会自动选择 v143 / v145 工具集，并通过 NuGet CLI 还原上游的
 `packages.config` 构建依赖（本机没有 NuGet CLI 时，会下载固定版本到
 `%LOCALAPPDATA%\HalfLifeModelViewer-Next\build-tools\`），首次构建需要联网。Portable ZIP 只携带 DLL，
-不写注册表；资源管理器缩略图由下面的安装程序关联任务启用。
+解压时不会写注册表；解压后可在设置页点击注册按钮，或使用下面的安装程序关联任务启用打开方式与缩略图。
 
 安装程序用 `installer/HalfLifeModelViewer.iss`（Inno Setup 6.7.3 构建），采用 Inno Setup 自带的
 modern 向导（`WizardStyle=modern dynamic hidebevels`，与 LenovoLegionToolkit 同类风格），
@@ -134,13 +135,21 @@ winget install --id JRSoftware.InnoSetup -e --scope user
 - **Create a desktop shortcut**：创建桌面快捷方式。
 - **Register as the default application for .mdl files**：把 GoldSrc StudioModel（`.mdl`）关联到本程序。
   选中后安装包为当前用户写入 ProgID、`.mdl` 默认值、Open With 列表和「默认应用」注册信息
-  （`HKCU`，程序自身不写注册表），同时为资源管理器注册缩略图提供程序，卸载时移除。
+  （`HKCU`），同时为资源管理器注册缩略图提供程序，卸载时移除。
   缩略图组件只挂在本程序的 ProgID 与「打开方式」应用条目（`Applications\HalfLifeModelViewer-Next.exe`）
   之下，不写扩展名级的 `.mdl\ShellEx`，所以只有把本程序选为 `.mdl` 的默认打开方式后才会使用它；
   其他程序作为默认打开方式时不受影响。若之前用上游的 `regsvr32` 方式全局注册过同一个 COM 类，
   启用此任务会把它的 `InProcServer32` 改为随应用安装的 DLL，并迁移掉旧的扩展名级挂钩。
   Windows 10/11 若已经由用户指定了其他默认应用，
   系统保护的用户选择不会被绕过，需要到「打开方式」或「设置 → 默认应用」中确认一次。
+
+安装后也可以随时在 **Settings → Files** 点击 **Register as default for .mdl**（中文界面为
+「注册为 .mdl 默认打开方式」）。按钮会按当前运行的 EXE 与旁边的
+`GoldSrcModelThumbnailProvider64.dll` 为当前用户写入上面同一组关联和缩略图注册，并通知 Shell 刷新；
+不需要管理员权限。若 DLL 与 EXE 不在同一目录，仍会注册打开方式，并用黄色提示说明缩略图不可用。
+Windows 10/11 的 `UserChoice` 若已经指向其他程序，应用不能直接覆盖它：注册完成后会自动打开系统
+「默认应用」设置，按提示确认 HalfLifeModelViewer-Next 即可。安装包卸载时会同时清理安装任务写入的项，
+以及指向本次安装 EXE 的自注册项；指向其他便携版目录的注册不会被误删。
 
 安装界面提供英文与简体中文（跟随系统语言）。免交互安装可用 Inno Setup 的参数指定安装路径与任务：
 

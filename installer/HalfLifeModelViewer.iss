@@ -97,7 +97,7 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchAfterInstall}"; Flags
 [Registry]
 ; ---------------------------------------------------------------------------
 ; 可选 .mdl 默认关联（仅 associatemdl 任务勾选时写入当前用户 HKCU，卸载时移除）。
-; 程序本身不写注册表。
+; 应用设置页的注册按钮也会为当前运行目录写入同一组每用户键，卸载时由 [Code] 清理。
 ;
 ; 1) ProgID：文件类型名称、默认图标与打开命令。本程序自有键，卸载时整键删除。
 Root: HKCU; Subkey: "Software\Classes\HalfLifeModelViewerNext.mdl"; ValueType: string; ValueData: "Half-Life StudioModel"; Tasks: associatemdl; Flags: uninsdeletekey
@@ -141,9 +141,9 @@ Root: HKCU; Subkey: "Software\Classes\HalfLifeModelViewerNext.mdl\ShellEx\{{e357
 Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{{507aeaaa-1c07-42b0-bc09-213f4ee640b8}"; Tasks: associatemdl
 
 [Code]
-// .mdl 默认关联由安装任务写入；Windows 10/11 已由用户选择的默认应用（UserChoice）
-// 由系统保护，安装程序不绕过它。若系统仍保留旧选择，请在「打开方式」或
-// 「设置 → 默认应用」中确认一次 HalfLifeModelViewer-Next。
+// .mdl 默认关联由安装任务或设置页按钮写入；Windows 10/11 已由用户选择的默认应用
+// （UserChoice）由系统保护，安装程序不绕过它。若系统仍保留旧选择，请在「打开方式」
+// 或「设置 → 默认应用」中确认一次 HalfLifeModelViewer-Next。
 
 const
   ThumbnailProviderClsid = '{507aeaaa-1c07-42b0-bc09-213f4ee640b8}';
@@ -167,6 +167,17 @@ begin
     (CompareText(ExistingClsid, ThumbnailProviderClsid) = 0);
 end;
 
+function OwnsFileAssociationRegistration: Boolean;
+var
+  RegisteredCommand: String;
+begin
+  Result := RegQueryStringValue(
+    HKCU, 'Software\Classes\HalfLifeModelViewerNext.mdl\shell\open\command', '',
+    RegisteredCommand) and
+    (CompareText(RegisteredCommand,
+      '"' + ExpandConstant('{app}\HalfLifeModelViewer-Next.exe') + '" "%1"') = 0);
+end;
+
 // 上游 README 的 regsvr32 会把同一个 CLSID 写到扩展名级 .mdl\ShellEx，使所有 .mdl 无论
 // 默认程序是谁都使用它。启用本程序关联时迁移掉这条旧挂钩；只在值确实指向该 CLSID 时删除，
 // 绝不触碰其他程序注册的缩略图处理器。卸载时再检查一次，避免升级或独立安装留下孤儿值。
@@ -180,6 +191,37 @@ begin
   end;
 end;
 
+procedure RemoveOwnedThumbnailProviderRegistration;
+begin
+  if OwnsThumbnailProviderRegistration then
+  begin
+    RemoveLegacyExtensionThumbnailRegistration;
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\CLSID\{507aeaaa-1c07-42b0-bc09-213f4ee640b8}');
+  end;
+end;
+
+// 安装时未勾选关联任务、之后由设置页按钮自注册的情况：仅当打开命令确实指向本次安装的
+// EXE 时清理，避免误删其他安装目录的便携版或用户后来指定的其他程序。
+procedure RemoveSelfRegisteredFileAssociation;
+var
+  ExistingProgId: String;
+begin
+  if OwnsFileAssociationRegistration then
+  begin
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\HalfLifeModelViewerNext.mdl');
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\Applications\HalfLifeModelViewer-Next.exe');
+    if RegQueryStringValue(HKCU, 'Software\Classes\.mdl', '', ExistingProgId) and
+      (CompareText(ExistingProgId, 'HalfLifeModelViewerNext.mdl') = 0) then
+      RegDeleteValue(HKCU, 'Software\Classes\.mdl', '');
+    RegDeleteValue(HKCU, 'Software\Classes\.mdl\OpenWithProgids', 'HalfLifeModelViewerNext.mdl');
+    RegDeleteKeyIfEmpty(HKCU, 'Software\Classes\.mdl\OpenWithProgids');
+    RegDeleteKeyIfEmpty(HKCU, 'Software\Classes\.mdl');
+    RegDeleteValue(HKCU, 'Software\RegisteredApplications', 'HalfLifeModelViewer-Next');
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\HalfLifeModelViewer-Next\Capabilities');
+    RegDeleteKeyIfEmpty(HKCU, 'Software\HalfLifeModelViewer-Next');
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('associatemdl') and OwnsThumbnailProviderRegistration then
@@ -188,6 +230,9 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if (CurUninstallStep = usUninstall) and OwnsThumbnailProviderRegistration then
-    RemoveLegacyExtensionThumbnailRegistration;
+  if CurUninstallStep = usUninstall then
+  begin
+    RemoveOwnedThumbnailProviderRegistration;
+    RemoveSelfRegisteredFileAssociation;
+  end;
 end;
