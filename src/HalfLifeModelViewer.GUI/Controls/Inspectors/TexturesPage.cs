@@ -50,6 +50,7 @@ internal sealed partial class TexturesPage : InspectorPageBase
     private ReadOnlyMemory<byte> _builtPixels;
     private ReadOnlyMemory<byte> _builtPalette;
     private string _builtSkins = string.Empty;
+    private int _builtSkinIndex = -1;
 
     private TextureView? View => Scene?.TextureView;
 
@@ -90,6 +91,7 @@ internal sealed partial class TexturesPage : InspectorPageBase
         _builtPixels = default;
         _builtPalette = default;
         _builtSkins = string.Empty;
+        _builtSkinIndex = -1;
         if (Tab is null)
         {
             View?.Clear();
@@ -238,6 +240,12 @@ internal sealed partial class TexturesPage : InspectorPageBase
             return false;
         }
 
+        if ((Scene?.SkinIndex ?? 0) != _builtSkinIndex)
+        {
+            // 网格到纹理的映射随所选皮肤族变化，需要按新映射重建。
+            return false;
+        }
+
         SyncName(texture);
         SyncFlags(texture);
 
@@ -331,6 +339,7 @@ internal sealed partial class TexturesPage : InspectorPageBase
         _builtPixels = texture.Pixels;
         _builtPalette = texture.Palette;
         _builtSkins = FormatSkinFamilies(texture.Index);
+        _builtSkinIndex = Scene?.SkinIndex ?? 0;
 
         _nameBox = AddNameEditor(texture);
         AddTextureFileButtons();
@@ -963,36 +972,10 @@ internal sealed partial class TexturesPage : InspectorPageBase
         return combo;
     }
 
-    /// <summary>
-    /// 找出引用该纹理的网格。皮肤引用按第一个皮肤族解析，与当前选择的皮肤无关。
-    /// </summary>
+    /// <summary>找出在当前所选皮肤族下引用该纹理的网格。</summary>
     private IReadOnlyList<(StudioSubModel SubModel, StudioMesh Mesh)> FindMeshes(int textureIndex)
     {
         ArgumentNullException.ThrowIfNull(Tab);
-        var document = Tab.Document;
-        StudioSkinFamily? family = document.SkinFamilies.Count > 0 ? document.SkinFamilies[0] : null;
-
-        var result = new List<(StudioSubModel, StudioMesh)>();
-        foreach (var bodyPart in document.BodyParts)
-        {
-            foreach (var subModel in bodyPart.SubModels)
-            {
-                foreach (var mesh in subModel.Meshes)
-                {
-                    int index = mesh.SkinRef;
-                    if (family is not null && (uint)index < (uint)family.TextureIndices.Count)
-                    {
-                        index = family.TextureIndices[index];
-                    }
-
-                    if (index == textureIndex)
-                    {
-                        result.Add((subModel, mesh));
-                    }
-                }
-            }
-        }
-
-        return result;
+        return SkinTextureResolver.FindMeshesUsingTexture(Tab.Document, Scene?.SkinIndex ?? 0, textureIndex);
     }
 }

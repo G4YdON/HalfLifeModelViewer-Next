@@ -43,7 +43,7 @@
     <value>网格 #{0}</value>
   </data>
   <data name="BodyPart_MeshSummary" xml:space="preserve">
-    <value>三角面 {0} · 法线 {1} · 皮肤 {2}</value>
+    <value>三角面 {0} · 法线 {1} · 皮肤引用 {2} → 纹理 {3}</value>
   </data>
   <data name="BodyPart_NoParts" xml:space="preserve">
     <value>模型没有身体部位</value>
@@ -65,6 +65,9 @@
   </data>
   <data name="BodyPart_Slot" xml:space="preserve">
     <value>槽位 #{0}</value>
+  </data>
+  <data name="BodyPart_SkinRefCount" xml:space="preserve">
+    <value>皮肤引用数量</value>
   </data>
   <data name="BodyPart_Base" xml:space="preserve">
     <value>基值</value>

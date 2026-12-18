@@ -1,3 +1,4 @@
+using HalfLifeModelViewer.Core.Presentation;
 using HalfLifeModelViewer.GUI.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -83,12 +84,13 @@ internal sealed partial class BodyPartsPage : InspectorPageBase
             {
                 _skins.Items.Add(Strings.Format("BodyPart_SkinFamily", i));
             }
-            _skins.SelectedIndex = 0;
+            _skins.SelectedIndex = Math.Clamp(Scene?.SkinIndex ?? 0, 0, families.Count - 1);
             _skins.SelectionChanged += (_, _) =>
             {
-                if (_skins.SelectedIndex >= 0 && Scene is not null)
+                if (_skins.SelectedIndex >= 0)
                 {
-                    Scene.SetSkin(_skins.SelectedIndex);
+                    Scene?.SetSkin(_skins.SelectedIndex);
+                    FillSubModels();
                 }
                 FillSkins();
             };
@@ -153,10 +155,14 @@ internal sealed partial class BodyPartsPage : InspectorPageBase
         AddRowTo(_subModelsHost, Strings.Get("BodyPart_MeshCount"), sub.Meshes.Count.ToString());
         AddRowTo(_subModelsHost, Strings.Get("BodyPart_VertexCount"), sub.Vertices.Count.ToString());
         AddRowTo(_subModelsHost, Strings.Get("BodyPart_NormalCount"), sub.Normals.Count.ToString());
+        int skinIndex = Scene?.SkinIndex ?? 0;
         foreach (var mesh in sub.Meshes)
         {
+            int textureIndex = SkinTextureResolver.ResolveTextureIndex(Tab.Document, skinIndex, mesh.SkinRef);
+            string texture = textureIndex >= 0 ? textureIndex.ToString() : Strings.Get("Common_Unknown");
             AddRowTo(_subModelsHost, Strings.Format("BodyPart_MeshItem", mesh.Index),
-                Strings.Format("BodyPart_MeshSummary", mesh.TriangleCount, mesh.NormalCount, mesh.SkinRef));
+                Strings.Format(
+                    "BodyPart_MeshSummary", mesh.TriangleCount, mesh.NormalCount, mesh.SkinRef, texture));
         }
     }
 
@@ -173,12 +179,17 @@ internal sealed partial class BodyPartsPage : InspectorPageBase
             return;
         }
 
-        var family = Tab.Document.SkinFamilies[_skins.SelectedIndex];
-        AddRowTo(_skinsHost, Strings.Get("BodyPart_TextureCount"), family.TextureIndices.Count.ToString());
-        for (int i = 0; i < family.TextureIndices.Count && i < 12; i++)
+        var document = Tab.Document;
+        var family = document.SkinFamilies[_skins.SelectedIndex];
+
+        // numtextures 是模型实际存储的纹理总数；numskinref 只是每个皮肤族的可替换槽位数，
+        // 同一槽位在不同皮肤族下可以映射到不同的纹理索引。
+        AddRowTo(_skinsHost, Strings.Get("BodyPart_TextureCount"), document.Textures.Count.ToString());
+        AddRowTo(_skinsHost, Strings.Get("BodyPart_SkinRefCount"), family.TextureIndices.Count.ToString());
+        for (int i = 0; i < family.TextureIndices.Count; i++)
         {
             int index = family.TextureIndices[i];
-            string name = Tab.Document.Textures.ElementAtOrDefault(index)?.Name ?? Strings.Get("Common_Unknown");
+            string name = document.Textures.ElementAtOrDefault(index)?.Name ?? Strings.Get("Common_Unknown");
             AddRowTo(_skinsHost, Strings.Format("BodyPart_Slot", i), $"{index}: {name}");
         }
     }

@@ -43,7 +43,7 @@
     <value>Mesh #{0}</value>
   </data>
   <data name="BodyPart_MeshSummary" xml:space="preserve">
-    <value>Triangles {0} · Normals {1} · Skin {2}</value>
+    <value>Triangles {0} · Normals {1} · SkinRef {2} → Texture {3}</value>
   </data>
   <data name="BodyPart_NoParts" xml:space="preserve">
     <value>Model has no body parts</value>
@@ -65,6 +65,9 @@
   </data>
   <data name="BodyPart_Slot" xml:space="preserve">
     <value>Slot #{0}</value>
+  </data>
+  <data name="BodyPart_SkinRefCount" xml:space="preserve">
+    <value>Skin Reference Count</value>
   </data>
   <data name="BodyPart_Base" xml:space="preserve">
     <value>Base</value>

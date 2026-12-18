@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using HalfLifeModelViewer.Core.Mdl;
+using HalfLifeModelViewer.Core.Presentation;
 using HalfLifeModelViewer.Core.Textures;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -512,21 +513,7 @@ public sealed class SceneRenderer : IDisposable
     }
 
     private int ResolveTextureIndex(int skinRef)
-    {
-        if (_document.SkinFamilies.Count == 0)
-        {
-            return skinRef;
-        }
-
-        var family = _document.SkinFamilies[Math.Clamp(_skinIndex, 0, _document.SkinFamilies.Count - 1)];
-        if ((uint)skinRef >= (uint)family.TextureIndices.Count)
-        {
-            return skinRef;
-        }
-
-        int index = family.TextureIndices[skinRef];
-        return (uint)index < (uint)_document.Textures.Count ? index : -1;
-    }
+        => SkinTextureResolver.ResolveTextureIndex(_document, _skinIndex, skinRef);
 
     private StudioTextureFlags GetTextureFlags(int textureIndex)
         => (uint)textureIndex < (uint)_document.Textures.Count

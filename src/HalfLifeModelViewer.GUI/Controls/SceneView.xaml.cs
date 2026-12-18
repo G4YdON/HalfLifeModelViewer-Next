@@ -58,6 +58,7 @@ public sealed partial class SceneView : UserControl
 
     private Matrix4x4[] _boneMatrices = Array.Empty<Matrix4x4>();
     private int _sequenceIndex = -1;
+    private int _skinIndex;
     private float _frame;
     private bool _isPlaying;
     private int _appliedSequence = int.MinValue;
@@ -366,6 +367,7 @@ public sealed partial class SceneView : UserControl
 
         _boneMatrices = new Matrix4x4[Math.Max(1, document.Bones.Count)];
         _sequenceIndex = -1;
+        _skinIndex = 0;
         _frame = 0f;
         _isPlaying = false;
         _appliedSequence = int.MinValue;
@@ -616,7 +618,21 @@ public sealed partial class SceneView : UserControl
     public void ReleaseResources() => Shutdown();
 
     /// <summary>切换皮肤族。</summary>
-    public void SetSkin(int skinIndex) => _modelRenderer?.SetSkin(skinIndex);
+    public void SetSkin(int skinIndex)
+    {
+        if (_document is null || _document.SkinFamilies.Count == 0)
+        {
+            _skinIndex = 0;
+            _modelRenderer?.SetSkin(0);
+            return;
+        }
+
+        _skinIndex = Math.Clamp(skinIndex, 0, _document.SkinFamilies.Count - 1);
+        _modelRenderer?.SetSkin(_skinIndex);
+    }
+
+    /// <summary>当前皮肤族索引；没有皮肤族时为 0。</summary>
+    public int SkinIndex => _skinIndex;
 
     /// <summary>读取某路用户控制器（0–3）当前值；未设置过时为 0，与参考查看器一致。</summary>
     public float GetControllerValue(int userIndex)
@@ -872,6 +888,7 @@ public sealed partial class SceneView : UserControl
         if (_document is not null)
         {
             _modelRenderer = new SceneRenderer(device, _document);
+            _modelRenderer.SetSkin(_skinIndex);
             _helpers = new SceneHelperRenderer(device, _document);
             _helpers.SetBackgroundImage(_backgroundImage);
             _modelRenderer.SetColormap(_topColor, _bottomColor);
