@@ -28,6 +28,9 @@ GoldSrc StudioModel（IDST v10）模型的查看与编辑工具。WinUI 3 桌面
 - **保存**：Save / Ctrl+S 就地写回 `.mdl`；关闭窗口时若有未保存的模型会先询问。
 - **截图**：F10 保存 BMP 到模型所在目录。
 - **界面**：Mica 背景、自定义标题栏，主题可跟随系统或固定浅色 / 深色。界面语言为英文。
+- **资源管理器缩略图**：通过安装程序注册为 `.mdl` 默认打开方式后，资源管理器会用
+  [GoldSrcModelThumbnailProvider](https://github.com/G4YdON/GoldSrcModelThumbnailProvider)
+  渲染并显示模型的缩略图。
 
 ## 使用
 
@@ -57,7 +60,14 @@ Attachments 页的名称在回车或失焦时提交，非法名称会回退；�
 
 - Windows 10 1809 或更高（x64）
 - .NET SDK 10（开发时使用 `10.0.402`；目标框架 `net10.0-windows10.0.19041.0`）
-- Visual Studio 2022 17.10+（可选，命令行构建不需要）
+- Visual Studio 2022 17.10+ 或更新版本。仅构建托管项目、运行单元测试或使用 AOT 发布需要 .NET SDK；
+  构建和发布缩略图组件还需要 Visual Studio 的「使用 C++ 的桌面开发」工作负载（x64 MSVC v143 / v145）。
+
+仓库用子模块引入缩略图组件。克隆后若 `third_party/GoldSrcModelThumbnailProvider` 为空，先执行：
+
+```powershell
+git submodule update --init --recursive
+```
 
 ## 构建、测试与运行
 
@@ -71,6 +81,7 @@ dotnet run   --project .\src\HalfLifeModelViewer.GUI\HalfLifeModelViewer.GUI.csp
 
 `HalfLifeModelViewer.Core` 负责 MDL 解析、动画、编辑命令与写回，`HalfLifeModelViewer.Rendering`
 负责 D3D11 渲染、相机与纹理，`HalfLifeModelViewer.GUI` 是 WinUI 3 应用。
+`third_party/GoldSrcModelThumbnailProvider` 是独立的原生 C++ COM 缩略图组件，版本由子模块提交固定。
 
 ## 发布
 
@@ -79,7 +90,7 @@ dotnet run   --project .\src\HalfLifeModelViewer.GUI\HalfLifeModelViewer.GUI.csp
 Windows App Runtime 2.7（x64）。
 
 ```powershell
-# AOT 发布：目录约 10.6 MB，ZIP 约 4.3 MB
+# AOT 发布：目录约 11.0 MB，ZIP 约 4.3 MB
 powershell -ExecutionPolicy Bypass -File .\build\publish-portable.ps1
 
 # 额外生成 .7z（LZMA2，体积约为 ZIP 的 55–60%，需要本机装 7-Zip）
@@ -93,11 +104,18 @@ powershell -ExecutionPolicy Bypass -File .\build\build-installer.ps1
 
 | 形态 | 发布目录 | 压缩包 |
 |---|---|---|
-| AOT + 系统 Windows App Runtime | `artifacts/app-win-x64/` | `HalfLifeModelViewer-Next-<version>-win-x64-portable.zip`（`.7z` 可选） |
+| AOT + 系统 Windows App Runtime + 缩略图组件 | `artifacts/app-win-x64/` | `HalfLifeModelViewer-Next-<version>-win-x64-portable.zip`（`.7z` 可选） |
 | 安装程序 | — | `HalfLifeModelViewer-NextSetup-v<version>.exe` |
 
 运行前需安装 [Windows App Runtime 2.7](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads)
 （运行 `WindowsAppRuntimeInstall-x64.exe`）。普通使用无需安装 .NET 运行时。
+
+带缩略图组件的发布由 `build/publish-portable.ps1` 自动完成：发布 .NET 应用后调用
+`build/build-thumbnail-provider.ps1`，从子模块编译 x64 的 `GoldSrcModelThumbnailProvider64.dll`
+并复制进发布目录与 ZIP。脚本会自动选择 v143 / v145 工具集，并通过 NuGet CLI 还原上游的
+`packages.config` 构建依赖（本机没有 NuGet CLI 时，会下载固定版本到
+`%LOCALAPPDATA%\HalfLifeModelViewer-Next\build-tools\`），首次构建需要联网。Portable ZIP 只携带 DLL，
+不写注册表；资源管理器缩略图由下面的安装程序关联任务启用。
 
 安装程序用 `installer/HalfLifeModelViewer.iss`（Inno Setup 6.7.3 构建），采用 Inno Setup 自带的
 modern 向导（`WizardStyle=modern dynamic hidebevels`，与 LenovoLegionToolkit 同类风格），
@@ -115,7 +133,12 @@ winget install --id JRSoftware.InnoSetup -e --scope user
 - **Create a desktop shortcut**：创建桌面快捷方式。
 - **Register as the default application for .mdl files**：把 GoldSrc StudioModel（`.mdl`）关联到本程序。
   选中后安装包为当前用户写入 ProgID、`.mdl` 默认值、Open With 列表和「默认应用」注册信息
-  （`HKCU`，程序自身不写注册表），卸载时移除。Windows 10/11 若已经由用户指定了其他默认应用，
+  （`HKCU`，程序自身不写注册表），同时为资源管理器注册缩略图提供程序，卸载时移除。
+  缩略图组件只挂在本程序的 ProgID 与「打开方式」应用条目（`Applications\HalfLifeModelViewer-Next.exe`）
+  之下，不写扩展名级的 `.mdl\ShellEx`，所以只有把本程序选为 `.mdl` 的默认打开方式后才会使用它；
+  其他程序作为默认打开方式时不受影响。若之前用上游的 `regsvr32` 方式全局注册过同一个 COM 类，
+  启用此任务会把它的 `InProcServer32` 改为随应用安装的 DLL，并迁移掉旧的扩展名级挂钩。
+  Windows 10/11 若已经由用户指定了其他默认应用，
   系统保护的用户选择不会被绕过，需要到「打开方式」或「设置 → 默认应用」中确认一次。
 
 安装界面提供英文与简体中文（跟随系统语言）。免交互安装可用 Inno Setup 的参数指定安装路径与任务：
@@ -143,7 +166,7 @@ winget install --id JRSoftware.InnoSetup -e --scope user
   Runtime 2.7 提供。发布目录只保留主程序、应用资源、许可、AOT 运行需要的几个原生依赖以及连接
   已安装运行时的 bootstrap DLL。
 - Native AOT 由 ILC 生成单个原生主程序（约 9.2 MB），不携带 CoreCLR／JIT 与托管 BCL；
-  发布目录共约 10.6 MB（9 个文件），ZIP 约 4.3 MB。
+  发布目录共约 11.0 MB（10 个文件，其中 `GoldSrcModelThumbnailProvider64.dll` 约 352 KB），ZIP 约 4.3 MB。
 - `PublishReadyToRun=true` 与原生 AOT 同时声明，但该产物不含 CoreCLR，R2R 无法再为它
   预编译托管代码；实际冷启动收益来自 Native AOT 与裁剪。
 

@@ -1,4 +1,4 @@
-# 生成 .NET AOT 发布目录与压缩包。Release 已启用 Native AOT、R2R 与裁剪；
+﻿# 生成 .NET AOT 发布目录与压缩包。Release 已启用 Native AOT、R2R 与裁剪；
 # Windows App SDK 不随包携带，WinUI 使用目标机已安装的 Windows App Runtime 2.7。
 [CmdletBinding()]
 param(
@@ -32,6 +32,12 @@ dotnet publish $project -c $Configuration -r win-x64 `
     -o $outputDir
 if ($LASTEXITCODE -ne 0) {
     throw "发布失败，退出码 $LASTEXITCODE"
+}
+
+# .mdl 缩略图 COM 组件由子模块构建，随应用一起发布；只有安装程序勾选关联任务时才注册。
+& (Join-Path $PSScriptRoot 'build-thumbnail-provider.ps1') -Configuration $Configuration -OutputDir $outputDir
+if ($LASTEXITCODE -ne 0) {
+    throw "缩略图提供程序构建失败，退出码 $LASTEXITCODE"
 }
 
 # 工程在 Release 下已声明 DebugType=none，发布目录本来就没有 PDB；这里保留一次清理作为兜底。

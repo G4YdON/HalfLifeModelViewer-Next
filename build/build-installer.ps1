@@ -1,4 +1,4 @@
-# 生成 Windows 安装程序：先做 Native AOT 发布，再用 Inno Setup 6.7+ 的 modern 向导
+﻿# 生成 Windows 安装程序：先做 Native AOT 发布，再用 Inno Setup 6.7+ 的 modern 向导
 # 把 artifacts\app-win-x64 打包成 HalfLifeModelViewer-NextSetup-v<version>.exe。
 [CmdletBinding()]
 param(

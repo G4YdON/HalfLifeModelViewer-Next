@@ -1,0 +1,3 @@
+[submodule "third_party/GoldSrcModelThumbnailProvider"]
+	path = third_party/GoldSrcModelThumbnailProvider
+	url = https://github.com/G4YdON/GoldSrcModelThumbnailProvider.git

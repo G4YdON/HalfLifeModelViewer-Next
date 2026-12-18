@@ -125,8 +125,69 @@ Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueN
 ; 本程序不使用 HKCU\Software\HalfLifeModelViewer-Next 保存设置，卸载时整键清理
 ; Capabilities 所在的父键（包括旧 MSI 留下的 Installed 标记）。
 Root: HKCU; Subkey: "Software\{#MyAppName}"; ValueType: none; Tasks: associatemdl; Flags: uninsdeletekey
+;
+; 5) .mdl 缩略图提供程序（third_party\GoldSrcModelThumbnailProvider 构建的本机 x64 COM 组件）。
+;    COM 类与上游 DllRegisterServer 的写法一致，但 InProcServer32 指向随本程序安装的 DLL。
+;    InProcServer32 在安装时覆盖为当前安装目录；卸载时删除该 COM 类。
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{507aeaaa-1c07-42b0-bc09-213f4ee640b8}"; ValueType: string; ValueData: "GoldSrc Model Thumbnail Provider"; Tasks: associatemdl; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{507aeaaa-1c07-42b0-bc09-213f4ee640b8}"; ValueType: dword; ValueName: "DisableProcessIsolation"; ValueData: "1"; Tasks: associatemdl
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{507aeaaa-1c07-42b0-bc09-213f4ee640b8}\InProcServer32"; ValueType: string; ValueData: "{app}\GoldSrcModelThumbnailProvider64.dll"; Tasks: associatemdl
+Root: HKCU; Subkey: "Software\Classes\CLSID\{{507aeaaa-1c07-42b0-bc09-213f4ee640b8}\InProcServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Apartment"; Tasks: associatemdl
+;
+;    缩略图只注册在本程序的 ProgID 与「打开方式」的应用条目下，不写扩展名级的 .mdl\ShellEx。
+;    因而仅当本程序是 .mdl 的实际默认打开方式（UserChoice 指向本程序）时 Explorer 才会调用它；
+;    Windows 对这两种 ProgID 的 ShellEx 查找均已实测。两个父键随关联主键卸载时一并清理。
+Root: HKCU; Subkey: "Software\Classes\HalfLifeModelViewerNext.mdl\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{{507aeaaa-1c07-42b0-bc09-213f4ee640b8}"; Tasks: associatemdl
+Root: HKCU; Subkey: "Software\Classes\Applications\{#MyAppExeName}\ShellEx\{{e357fccd-a995-4576-b01f-234630154e96}"; ValueType: string; ValueData: "{{507aeaaa-1c07-42b0-bc09-213f4ee640b8}"; Tasks: associatemdl
 
 [Code]
 // .mdl 默认关联由安装任务写入；Windows 10/11 已由用户选择的默认应用（UserChoice）
 // 由系统保护，安装程序不绕过它。若系统仍保留旧选择，请在「打开方式」或
 // 「设置 → 默认应用」中确认一次 HalfLifeModelViewer-Next。
+
+const
+  ThumbnailProviderClsid = '{507aeaaa-1c07-42b0-bc09-213f4ee640b8}';
+  ThumbnailProviderInProcKey = 'Software\Classes\CLSID\{507aeaaa-1c07-42b0-bc09-213f4ee640b8}\InProcServer32';
+  MdlShellExKey = 'Software\Classes\.mdl\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}';
+  MdlShellExParentKey = 'Software\Classes\.mdl\ShellEx';
+
+function OwnsThumbnailProviderRegistration: Boolean;
+var
+  RegisteredDll: String;
+begin
+  Result := RegQueryStringValue(HKCU, ThumbnailProviderInProcKey, '', RegisteredDll) and
+    (CompareText(RegisteredDll, ExpandConstant('{app}\GoldSrcModelThumbnailProvider64.dll')) = 0);
+end;
+
+function HasLegacyExtensionThumbnailRegistration: Boolean;
+var
+  ExistingClsid: String;
+begin
+  Result := RegQueryStringValue(HKCU, MdlShellExKey, '', ExistingClsid) and
+    (CompareText(ExistingClsid, ThumbnailProviderClsid) = 0);
+end;
+
+// 上游 README 的 regsvr32 会把同一个 CLSID 写到扩展名级 .mdl\ShellEx，使所有 .mdl 无论
+// 默认程序是谁都使用它。启用本程序关联时迁移掉这条旧挂钩；只在值确实指向该 CLSID 时删除，
+// 绝不触碰其他程序注册的缩略图处理器。卸载时再检查一次，避免升级或独立安装留下孤儿值。
+procedure RemoveLegacyExtensionThumbnailRegistration;
+begin
+  if HasLegacyExtensionThumbnailRegistration then
+  begin
+    RegDeleteValue(HKCU, MdlShellExKey, '');
+    RegDeleteKeyIfEmpty(HKCU, MdlShellExKey);
+    RegDeleteKeyIfEmpty(HKCU, MdlShellExParentKey);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('associatemdl') and OwnsThumbnailProviderRegistration then
+    RemoveLegacyExtensionThumbnailRegistration;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep = usUninstall) and OwnsThumbnailProviderRegistration then
+    RemoveLegacyExtensionThumbnailRegistration;
+end;
