@@ -50,6 +50,38 @@ public sealed class MdlLoaderTests
     }
 
     [Fact]
+    public void GroupedBodyPart_ReadsNumModelsBeforeBase()
+    {
+        // mstudiobodyparts_t 的 +64 是 nummodels、+68 是 base。把玩家模型的第一个部件改写成
+        // 两个子模型、base=3，验证加载器按结构顺序读取，而不是把 base 当数量。
+        string directory = TestPaths.CreateTempDirectory();
+        string path = Path.Combine(directory, "grouped.mdl");
+        byte[] bytes = File.ReadAllBytes(TestPaths.PlayerModel);
+        int partTable = BitConverter.ToInt32(bytes, 208);
+        BitConverter.GetBytes(2).CopyTo(bytes, partTable + 64);
+        BitConverter.GetBytes(3).CopyTo(bytes, partTable + 68);
+        File.WriteAllBytes(path, bytes);
+
+        StudioModelDocument document = StudioModelLoader.Load(path).Document;
+
+        StudioBodyPart first = document.BodyParts[0];
+        Assert.Equal(3, first.Base);
+        Assert.Equal(2, first.SubModels.Count);
+        Assert.Equal(0, first.SubModels[0].Index);
+        Assert.Equal(1, first.SubModels[1].Index);
+        Assert.Equal(document.BodyParts[1].SubModels[0].Name, first.SubModels[1].Name);
+        Assert.Single(document.BodyParts[1].SubModels);
+        Assert.Equal(2, document.BodyParts[1].SubModels[0].Index);
+        Assert.All(
+            first.SubModels,
+            subModel =>
+            {
+                Assert.NotEmpty(subModel.Vertices);
+                Assert.NotEmpty(subModel.Meshes);
+            });
+    }
+
+    [Fact]
     public void PlayerModel_BonesAndAttachments_ReferenceValidBones()
     {
         StudioModelDocument document = StudioModelLoader.Load(TestPaths.PlayerModel).Document;
@@ -180,6 +212,35 @@ public sealed class MdlLoaderTests
     }
 
     [Fact]
+    public void SequenceGroupFile_RedirectsToSiblingMainModel()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string mainPath = Path.Combine(directory, "hero.mdl");
+        File.Copy(TestPaths.PlayerModel, mainPath);
+        string groupPath = Path.Combine(directory, "hero01.mdl");
+        WriteSequenceGroupStub(groupPath);
+
+        LoadResult result = StudioModelLoader.Load(groupPath);
+
+        Assert.Equal(mainPath, result.Document.FilePath, ignoreCase: true);
+        Assert.Equal(2, result.Document.BodyParts.Count);
+        Assert.Equal(11, result.Document.Textures.Count);
+        Assert.Empty(result.Diagnostics);
+    }
+
+    [Fact]
+    public void SequenceGroupFile_WithoutSiblingMain_StillThrows()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string path = Path.Combine(directory, "orphan01.mdl");
+        WriteSequenceGroupStub(path);
+
+        var exception = Assert.Throws<MdlFormatException>(() => StudioModelLoader.Load(path));
+        Assert.Contains("IDSQ", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("sequence group", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void WrongVersion_Throws()
     {
         string directory = TestPaths.CreateTempDirectory();
@@ -302,6 +363,17 @@ public sealed class MdlLoaderTests
             (192, BitConverter.GetBytes(0)),
             (196, BitConverter.GetBytes(0)),
             (200, BitConverter.GetBytes(0)));
+
+    /// <summary>写一个只含 244 字节 <c>IDSQ</c> v10 头的序列组桩文件。</summary>
+    private static void WriteSequenceGroupStub(string path)
+    {
+        byte[] bytes = new byte[244];
+        "IDSQ"u8.CopyTo(bytes);
+        BitConverter.GetBytes(10).CopyTo(bytes, 4);
+        "models\\hero01.mdl"u8.CopyTo(bytes.AsSpan(8));
+        BitConverter.GetBytes(bytes.Length).CopyTo(bytes, 72);
+        File.WriteAllBytes(path, bytes);
+    }
 
     private static string CreatePatchedModel(
         string directory,

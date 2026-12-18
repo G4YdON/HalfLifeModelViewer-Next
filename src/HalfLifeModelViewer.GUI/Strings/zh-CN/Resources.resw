@@ -66,8 +66,8 @@
   <data name="BodyPart_Slot" xml:space="preserve">
     <value>槽位 #{0}</value>
   </data>
-  <data name="BodyPart_StartingSubmodel" xml:space="preserve">
-    <value>起始子模型</value>
+  <data name="BodyPart_Base" xml:space="preserve">
+    <value>基值</value>
   </data>
   <data name="BodyPart_Submodel" xml:space="preserve">
     <value>子模型</value>

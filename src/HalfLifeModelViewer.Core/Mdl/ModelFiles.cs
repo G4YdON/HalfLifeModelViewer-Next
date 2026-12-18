@@ -53,4 +53,21 @@ internal static class ModelFiles
 
         return null;
     }
+
+    /// <summary>
+    /// 外部动画序列组文件（<c>&lt;name&gt;01.mdl</c> 等，文件标识为 <c>IDSQ</c>）不含网格与骨骼，
+    /// 只能和主文件一起使用。按去掉末尾两位序号的文件名定位同目录主模型；找不到时返回 null。
+    /// </summary>
+    public static string? FindSequenceGroupMain(string groupPath)
+    {
+        string stem = Path.GetFileNameWithoutExtension(groupPath);
+
+        if (stem.Length <= 2 || !char.IsAsciiDigit(stem[^1]) || !char.IsAsciiDigit(stem[^2]))
+        {
+            return null;
+        }
+
+        string mainName = stem[..^2] + Path.GetExtension(groupPath);
+        return FindSibling(groupPath, mainName);
+    }
 }

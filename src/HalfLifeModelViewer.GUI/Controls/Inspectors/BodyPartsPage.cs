@@ -113,7 +113,7 @@ internal sealed partial class BodyPartsPage : InspectorPageBase
         _partsHost.Children.Clear();
         var part = Tab.Document.BodyParts[_parts.SelectedIndex];
         AddRowTo(_partsHost, Strings.Get("Common_Name"), part.Name);
-        AddRowTo(_partsHost, Strings.Get("BodyPart_StartingSubmodel"), part.Base.ToString());
+        AddRowTo(_partsHost, Strings.Get("BodyPart_Base"), part.Base.ToString());
         AddRowTo(_partsHost, Strings.Get("BodyPart_SubmodelCount"), part.SubModels.Count.ToString());
         AddRowTo(_partsHost, Strings.Get("BodyPart_MeshCount"), part.SubModels.Sum(s => s.Meshes.Count).ToString());
         AddRowTo(_partsHost, Strings.Get("BodyPart_VertexCount"), part.SubModels.Sum(s => s.Vertices.Count).ToString());

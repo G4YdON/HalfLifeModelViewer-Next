@@ -8,7 +8,7 @@ public sealed class StudioBodyPart
 
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>体部件在总子模型序列中的起始序号。</summary>
+    /// <summary>该部件在复合 body 值中的基数（<c>mstudiobodyparts_t::base</c>），用于按部件切换子模型。</summary>
     public int Base { get; set; }
 
     public IReadOnlyList<StudioSubModel> SubModels { get; set; } = Array.Empty<StudioSubModel>();

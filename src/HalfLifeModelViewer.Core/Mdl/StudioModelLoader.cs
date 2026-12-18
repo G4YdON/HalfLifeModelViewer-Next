@@ -17,6 +17,10 @@ public static class StudioModelLoader
     private const int SequencePivotSize = 20;
     private const int AttachmentSize = 88;
     private const int BodyPartSize = 76;
+    // mstudiobodyparts_t：name[64]，随后依次是 nummodels、base、modelindex。
+    private const int BodyPartSubModelCountOffset = 64;
+    private const int BodyPartBaseOffset = 68;
+    private const int BodyPartSubModelIndexOffset = 72;
     private const int SubModelSize = 112;
     private const int MeshSize = 20;
     private const int TextureSize = 80;
@@ -33,6 +37,9 @@ public static class StudioModelLoader
     private const int AttachmentNameBytes = 32;
 
     public static LoadResult Load(string path)
+        => Load(path, allowSequenceGroupRedirect: true);
+
+    private static LoadResult Load(string path, bool allowSequenceGroupRedirect)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -41,6 +48,20 @@ public static class StudioModelLoader
 
         string fullPath = Path.GetFullPath(path);
         byte[] mainBytes = File.ReadAllBytes(fullPath);
+
+        // 序列组文件（barney01.mdl 等 IDSQ 文件）只保存动画表，不能单独渲染。
+        // 直接打开时转到同目录的主模型，而不是把它当损坏的模型报错。
+        if (allowSequenceGroupRedirect
+            && mainBytes.Length >= 4
+            && NameCodec.Decode(mainBytes.AsSpan(0, 4)) == "IDSQ")
+        {
+            string? mainPath = ModelFiles.FindSequenceGroupMain(fullPath);
+            if (mainPath is not null)
+            {
+                return Load(mainPath, allowSequenceGroupRedirect: false);
+            }
+        }
+
         var mainBuffer = new MdlBuffer(mainBytes, fullPath);
 
         var diagnostics = new List<LoadDiagnostic>();
@@ -748,11 +769,13 @@ public static class StudioModelLoader
             {
                 Index = i,
                 Name = buffer.ReadName(offset, ModelNameBytes, "Body part name"),
-                Base = buffer.ReadInt32(offset + 64, "Body part base"),
+                Base = buffer.ReadInt32(offset + BodyPartBaseOffset, "Body part base"),
             };
 
-            int modelCount = buffer.ReadInt32(offset + 68, "Submodel count");
-            int modelIndex = buffer.ReadInt32(offset + 72, "Submodel offset");
+            // GoldSrc 的结构顺序是 nummodels 在 base 之前；读反会让多子模型的部件
+            // （例如 barney 的 gun、hgrunt 的 heads/weapons）只加载第一个子模型。
+            int modelCount = buffer.ReadInt32(offset + BodyPartSubModelCountOffset, "Submodel count");
+            int modelIndex = buffer.ReadInt32(offset + BodyPartSubModelIndexOffset, "Submodel offset");
 
             buffer.EnsureArray(modelIndex, modelCount, SubModelSize, $"Body part {i} submodel");
 

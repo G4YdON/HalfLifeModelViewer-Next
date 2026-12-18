@@ -66,8 +66,8 @@
   <data name="BodyPart_Slot" xml:space="preserve">
     <value>Slot #{0}</value>
   </data>
-  <data name="BodyPart_StartingSubmodel" xml:space="preserve">
-    <value>Starting Submodel</value>
+  <data name="BodyPart_Base" xml:space="preserve">
+    <value>Base</value>
   </data>
   <data name="BodyPart_Submodel" xml:space="preserve">
     <value>Submodel</value>

@@ -91,6 +91,9 @@ public static class StudioModelWriter
     private const int BodyPartCountOffset = 204;
     private const int BodyPartTableOffset = 208;
     private const int BodyPartSize = 76;
+    // mstudiobodyparts_t：name[64]，nummodels 在 +64，base 在 +68，modelindex 在 +72。
+    private const int BodyPartSubModelCountOffset = 64;
+    private const int BodyPartSubModelIndexOffset = 72;
     private const int SubModelSize = 112;
     private const int SubModelVertexCountOffset = 80;
     private const int SubModelVertexOffset = 88;
@@ -458,8 +461,8 @@ public static class StudioModelWriter
         {
             StudioBodyPart bodyPart = document.BodyParts[part];
             int partOffset = partTable + (part * BodyPartSize);
-            int modelCount = buffer.ReadInt32(partOffset + 68, "Submodel count");
-            int modelTable = buffer.ReadInt32(partOffset + 72, "Submodel table offset");
+            int modelCount = buffer.ReadInt32(partOffset + BodyPartSubModelCountOffset, "Submodel count");
+            int modelTable = buffer.ReadInt32(partOffset + BodyPartSubModelIndexOffset, "Submodel table offset");
 
             if (modelCount != bodyPart.SubModels.Count)
             {
@@ -871,8 +874,8 @@ public static class StudioModelWriter
         {
             StudioBodyPart bodyPart = document.BodyParts[part];
             int partOffset = partTable + (part * BodyPartSize);
-            int modelCount = buffer.ReadInt32(partOffset + 68, "Submodel count");
-            int modelTable = buffer.ReadInt32(partOffset + 72, "Submodel table offset");
+            int modelCount = buffer.ReadInt32(partOffset + BodyPartSubModelCountOffset, "Submodel count");
+            int modelTable = buffer.ReadInt32(partOffset + BodyPartSubModelIndexOffset, "Submodel table offset");
 
             if (modelCount != bodyPart.SubModels.Count)
             {

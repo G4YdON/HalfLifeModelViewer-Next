@@ -128,6 +128,36 @@ public sealed class StudioModelWriterTests
     }
 
     [Fact]
+    public void Save_GroupedBodyPartModel_ReloadsEverySubModel()
+    {
+        string directory = TestPaths.CreateTempDirectory();
+        string path = Path.Combine(directory, "grouped.mdl");
+        byte[] bytes = File.ReadAllBytes(TestPaths.PlayerModel);
+        int partTable = BitConverter.ToInt32(bytes, 208);
+        BitConverter.GetBytes(2).CopyTo(bytes, partTable + 64);
+        BitConverter.GetBytes(3).CopyTo(bytes, partTable + 68);
+        File.WriteAllBytes(path, bytes);
+
+        StudioModelDocument document = StudioModelLoader.Load(path).Document;
+        Assert.Equal(3, document.BodyParts[0].Base);
+        Assert.Equal(2, document.BodyParts[0].SubModels.Count);
+
+        // 改动第一个网格的 UV，强制写回走三角形命令与顶点校验路径。
+        StudioMesh mesh = document.BodyParts[0].SubModels[0].Meshes[0];
+        short[] commands = mesh.TriangleCommands.ToArray();
+        commands[3]++;
+        mesh.TriangleCommands = commands;
+
+        IReadOnlyList<string> written = StudioModelWriter.Save(document);
+
+        Assert.Equal(new[] { path }, written);
+        StudioModelDocument reloaded = StudioModelLoader.Load(path).Document;
+        Assert.Equal(3, reloaded.BodyParts[0].Base);
+        Assert.Equal(2, reloaded.BodyParts[0].SubModels.Count);
+        Assert.Equal(commands, reloaded.BodyParts[0].SubModels[0].Meshes[0].TriangleCommands.ToArray());
+    }
+
+    [Fact]
     public void Save_ExternalTextureFileMissing_Throws()
     {
         string path = CopyModel("missing.mdl");
