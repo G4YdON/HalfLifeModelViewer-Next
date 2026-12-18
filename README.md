@@ -154,7 +154,7 @@ Windows 10/11 的 `UserChoice` 若已经指向其他程序，应用不能直接�
 安装界面提供英文与简体中文（跟随系统语言）。免交互安装可用 Inno Setup 的参数指定安装路径与任务：
 
 ```powershell
-.\artifacts\HalfLifeModelViewer-NextSetup-v0.3.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART `
+.\artifacts\HalfLifeModelViewer-NextSetup-v0.3.1.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART `
   /DIR="D:\Apps\HalfLifeModelViewer-Next" /TASKS="desktopicon,associatemdl"
 ```
 
