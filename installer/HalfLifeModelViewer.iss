@@ -11,7 +11,7 @@
 ; 应用把 settings.json 写在 exe 同目录，因此默认装到用户可写目录而不是 Program Files。
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.1"
+  #define MyAppVersion "0.3.0"
 #endif
 
 ; 由 build-installer.ps1 通过 /D 传入绝对路径；手工编译时回退到仓库相对路径。
